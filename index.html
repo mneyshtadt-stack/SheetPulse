@@ -2163,7 +2163,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1796418154";
+const BUILD_ID = "1796426104";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -2267,10 +2267,18 @@ async function sheetUpdate(tab, key, set){
   return res.json();
 }
 // Edit in place when possible (upd = {key, set}), else add the row.
-async function sheetSaveRow(tab, tsv, upd){
-  if(upd){ try{ return await sheetUpdate(tab, upd.key, upd.set); } catch(_){ /* not installed or no such row: add it */ } }
-  return sheetAppend(tab, tsvToRows(tsv));
+// The same row asked for again while the first save is still on its way (a double click) joins it, never adds a second row (5 Dec 2026, sign-off FIN-13).
+const sheetSaving = new Map();
+function sheetSaveRow(tab, tsv, upd){
+  const k = tab + '|' + tsv;
+  if(!sheetSaving.has(k)) sheetSaving.set(k, (async () => {
+    if(upd){ try{ return await sheetUpdate(tab, upd.key, upd.set); } catch(_){ /* not installed or no such row: add it */ } }
+    return sheetAppend(tab, tsvToRows(tsv));
+  })().finally(() => sheetSaving.delete(k)));
+  return sheetSaving.get(k);
 }
+// A tab or line break typed or pasted into a form field would split the saved row into extra cells or rows (sign-off FIN-15).
+document.addEventListener('input', e => { const f = e.target; if(f.closest && f.closest('.shop-form') && /[\t\r\n]/.test(f.value || '')) f.value = f.value.replace(/[\t\r\n]+/g, ' '); });
 // A tab-separated row (as the panels build them) → cells: plain numbers become numbers (not "0123").
 function tsvToRows(tsv){ return String(tsv).split('\n').filter(l => l.length).map(l => l.split('\t').map(c => /^-?(0|[1-9]\d{0,9})(\.\d+)?$/.test(c) ? Number(c) : c)); }
 // Rows already saved from this device (tab + row text), so reopening a panel never adds a row twice.
@@ -2942,7 +2950,7 @@ document.addEventListener('keydown', e => {
   const isOpen = id => document.getElementById(id).classList.contains('open');
   if(isOpen('diagModal')) closeDiagnostics();
   else if(isOpen('universeModal')) closeUniverse();
-  else if(isOpen('marketDetailModal')) closeMarketDetail();
+  else if(isOpen('marketDetailModal')) closeMarketDetailAsk();
 });
 
 // ---- Phone Back button closes the open window ----
@@ -4926,7 +4934,7 @@ function pfHoldingRowsHtml(r){
   const subtitle = TICKER_NAME_MAP[r.name] || '';
   const priceCcy = ISRAELI_TICKERS.includes(r.name) ? 'ILA' : '$';
   // A TASE price is in agorot: shown in shekels, "₪37.30" rather than "ILA3,730.00" (review 19 Nov 2026).
-  const px = n => ISRAELI_TICKERS.includes(r.name) ? '₪' + (n / 100).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '$' + n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const px = n => ISRAELI_TICKERS.includes(r.name) ? '₪' + fmtPx(n / 100) : '$' + fmtPx(n);
   const vsCostCls = (!isNaN(r.price) && !isNaN(r.avgCost)) ? (r.price>=r.avgCost?'up':'down') : '';
   const priceStr = !isNaN(r.price)
     // OWNER'S RULE (9 Nov 2026): the price is green above your average cost, red below it. Removed by the 16 Nov review by
@@ -5074,6 +5082,11 @@ const escAttr = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;',
 // A ticker, sector, role, broker or logo URL read from a sheet. These never need the characters below; dropping them
 // means a cell can never carry HTML into the ~50 places that print them (4 Dec 2026, sign-off XSS finding). A lone &
 // is kept ("Oil & Gas", URL queries): it cannot open a tag. Free text (Universe overviews) is escaped where shown.
+// A share price: 2 decimals, or up to 6 below 1 so a tiny price never rounds to 0 (4 Dec 2026, sign-off UI-06).
+// A chart's gridline step: at most ~5 lines, whatever the values. The charts' own step lists stopped at 10,000, so one
+// huge amount (₪1e12, sign-off FIN-16, 4 Dec 2026) meant 1e8 gridlines and "Invalid string length": the window died.
+function niceStep(max){ const raw = Math.max(max, 1) / 5, p = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 2.5, 5, 10].map(m => m * p).find(x => x >= raw); }
+function fmtPx(n){ return n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: Math.abs(n) > 0 && Math.abs(n) < 1 ? 6 : 2}); }
 function safeLabel(s){ return String(s || '').trim().replace(/[<>"'`]/g, ''); }
 
 function renderMarketDetailTable(){
@@ -5144,7 +5157,7 @@ function renderMarketDetailTable(){
     const avgCost = !isNaN(nativeRatio) ? r.price * nativeRatio : NaN;
     const vsCostCls = (!isNaN(r.price) && !isNaN(avgCost)) ? (r.price>=avgCost?'up':'down') : '';
     const priceCell = !isNaN(r.price)
-      ? `<span class="${vsCostCls} px-vs-cost" title="${!isNaN(avgCost)?(vsCostCls==='up'?'Above':'Below')+' your average cost $'+avgCost.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2}):''}">$${r.price.toLocaleString('en-US',{maximumFractionDigits:2})}</span>`
+      ? `<span class="${vsCostCls} px-vs-cost" title="${!isNaN(avgCost)?(vsCostCls==='up'?'Above':'Below')+' your average cost $'+fmtPx(avgCost):''}">$${fmtPx(r.price)}</span>`
       : '—';
 
     html += `
@@ -5556,6 +5569,13 @@ function tileTextColorFor(c){
   return `var(--${c >= 0 ? 'up' : 'down'}-ink-${Math.min(Math.floor(a*4),4) + 1})`;   // the step's own text colour, per theme
 }
 
+// Esc, × and the backdrop ask first when a form in the window holds typed, unsaved text (5 Dec 2026, sign-off NAV-11/12).
+function closeMarketDetailAsk(){
+  const dirty = [...document.querySelectorAll('#marketDetailModal .shop-form input, #marketDetailModal .shop-form textarea, #marketDetailModal .shop-form select')]
+    .some(f => f.offsetParent && (f.tagName === 'SELECT' ? [...f.options].some(o => o.selected !== o.defaultSelected) : f.type === 'checkbox' || f.type === 'radio' ? f.checked !== f.defaultChecked : f.value !== f.defaultValue));
+  if(dirty && !confirm('Close and lose what you typed?')) return;
+  closeMarketDetail();
+}
 function closeMarketDetail(){
   nwLoadSeq++;   // a Net Worth load still on its way must not reopen the window
   document.getElementById('marketDetailModal').classList.remove('open');
@@ -6253,7 +6273,7 @@ function renderDividendsTab(){
   const stackOrder = [...new Set(pays.map(p => p.broker))].sort((a, b) => brokers.indexOf(a) - brokers.indexOf(b));
   const w = Math.max(280, area.clientWidth || 760), h = 210, padL = 48, padR = 8, padT = 10, padB = 24;
   const max = Math.max(...byMonth.map(m => m.total), 1);
-  const step = max > 200 ? 100 : max > 100 ? 50 : max > 40 ? 20 : max > 20 ? 10 : 5;
+  const step = Math.max(max > 200 ? 100 : max > 100 ? 50 : max > 40 ? 20 : max > 20 ? 10 : 5, niceStep(max));
   const top = Math.ceil(max / step) * step;
   const yOf = v => padT + (h - padT - padB) * (1 - v / top);
   const slot = (w - padL - padR) / months.length, bw = Math.max(3, Math.min(28, slot * 0.62));
@@ -7643,9 +7663,10 @@ function renderContracts(area){
       <div class="pay-confirm-btns"><button type="button" class="pay-btn primary" data-c="save">Add</button><button type="button" class="pay-chip" data-c="cancel">Cancel</button><span class="shop-form-err" hidden>A name is needed.</span></div>`;
     box.hidden = false;
     box.querySelector('[data-c="cancel"]').addEventListener('click', () => { box.hidden = true; });
-    box.querySelector('[data-c="save"]').addEventListener('click', () => {
+    box.querySelector('[data-c="save"]').addEventListener('click', ev => {
       const f = n => (box.querySelector(`[name="${n}"]`).value || '').trim();
       if(!f('name')){ box.querySelector('.shop-form-err').hidden = false; return; }
+      if(ev.currentTarget.disabled) return; ev.currentTarget.disabled = true;   // a double click adds it once
       const a = {name: f('name'), provider: f('provider'), type: f('type') || 'Other', ref: f('ref'), start: f('start'), end: f('end'),
         cost: Number(f('cost')) > 0 ? Number(f('cost')) : '', per: f('per'), covers: f('covers'), notes: f('notes'), link: ''};
       contractsAddedSet(contractsAddedGet().concat([a]));
@@ -8083,8 +8104,8 @@ function renderReceipts(area){
     const box = slot.firstElementChild, f = read(box);
     box.querySelector('[name="end"]').focus();
     box.querySelector('[data-w="cancel"]').addEventListener('click', () => { slot.innerHTML = ''; });
-    box.querySelector('[data-w="save"]').addEventListener('click', () => {
-      if(!f('name')) return;
+    box.querySelector('[data-w="save"]').addEventListener('click', ev => {
+      if(!f('name') || ev.currentTarget.disabled) return; ev.currentTarget.disabled = true;   // a double click adds it once
       const a = {name: f('name'), provider: f('provider'), type: f('type'), ref: '', start: f('start'), end: f('end'), cost: '', per: 'once', covers: f('covers'), notes: f('notes'), link: x.link || ''};
       contractsAddedSet(contractsAddedGet().concat([a]));
       const r = [a.name, a.provider, a.type, a.ref, a.start, a.end, a.cost, a.per, a.covers, a.notes, a.link, localYmd()].join('\t');
@@ -8108,8 +8129,9 @@ function renderReceipts(area){
     const f = read(box);
     box.querySelector('[name="product"]').focus();
     box.querySelector('[data-e="cancel"]').addEventListener('click', () => { box.hidden = true; });
-    box.querySelector('[data-e="save"]').addEventListener('click', () => {
+    box.querySelector('[data-e="save"]').addEventListener('click', ev => {
       if(!f('product') && !f('from')){ box.querySelector('.shop-form-err').hidden = false; return; }
+      if(ev.currentTarget.disabled) return; ev.currentTarget.disabled = true;   // a double click adds it once
       const a = {id: 'manual-' + Date.now(), date: f('date') || ymdOf(Date.now()), from: f('from'), product: f('product'), kind: f('kind'), amount: f('amount') === '' ? '' : Number(f('amount')), cur: f('cur') || 'ILS', notes: f('notes')};
       receiptsAddedSet(receiptsAddedGet().concat([a]));
       receiptsSel = a.id;
@@ -8533,7 +8555,7 @@ function renderPayments(){
     ps.forEach(p => { per[p.category] = (per[p.category] || 0) + p.amount; }); return {k, ps, per, total: sum(ps)}; });
   const w = Math.max(280, box.clientWidth || 600), h = 220, padL = 50, padR = 4, padT = 10, padB = 24;
   const max = Math.max(...byMonth.map(m => m.total), 1);
-  const step = [100, 200, 250, 500, 1000, 2000, 2500, 5000].find(s => max / s <= 5) || 10000;
+  const step = Math.max([100, 200, 250, 500, 1000, 2000, 2500, 5000].find(s => max / s <= 5) || 10000, niceStep(max));
   const top = Math.ceil(max / step) * step;
   const yOf = v => padT + (h - padT - padB) * (1 - v / top);
   const slot = (w - padL - padR) / months.length, bw = Math.max(3, Math.min(30, slot * 0.62));
@@ -9169,7 +9191,7 @@ function renderShopping(){
     os.forEach(o => { const g = groupOf(o.brand); per[g] = (per[g] || 0) + o.ils; }); return {k, os, per, total: spent(os)}; });
   const w = Math.max(280, (box && box.clientWidth) || 600), h = 220, padL = 50, padR = 4, padT = 10, padB = 24;
   const max = Math.max(...byMonth.map(m => m.total), 1);
-  const step = [100, 200, 250, 500, 1000, 2000, 2500, 5000].find(s => max / s <= 5) || 10000;
+  const step = Math.max([100, 200, 250, 500, 1000, 2000, 2500, 5000].find(s => max / s <= 5) || 10000, niceStep(max));
   const topV = Math.ceil(max / step) * step;
   const yOf = v => padT + (h - padT - padB) * (1 - v / topV);
   const slot = (w - padL - padR) / months.length, bw = Math.max(2, Math.min(30, slot * 0.62));
@@ -9351,7 +9373,8 @@ function renderShopping(){
     box.scrollIntoView({block: 'nearest', behavior: 'smooth'});
     const save = () => {
       const a = Math.round(Number(amt.value) * 100) / 100, cur = box.querySelector('[name="cur"]').value;
-      if(!(a > 0)){ box.querySelector('.shop-form-err').hidden = false; return; }
+      // Over 10 million is a typo (1e12 was accepted, sign-off FIN-16, 4 Dec 2026).
+      if(!(a > 0) || a >= 1e7){ const er = box.querySelector('.shop-form-err'); er.textContent = a >= 1e7 ? 'That looks too big: type the amount again.' : 'Type the amount.'; er.hidden = false; return; }
       const m = shopPricesGet(); m[o.key] = {amount: a, cur}; shopPricesSet(m);
       const at = new Date().toISOString();
       const row = [localYmd(), o.store, o.no || '', 'price', o.items || '', a, cur, o.trk[0] || '', 'manual', 'manual ' + at].join('	');
@@ -9409,6 +9432,12 @@ function renderShopping(){
   area.querySelectorAll('.shop-keep').forEach(b => b.addEventListener('click', ev => {
     ev.stopPropagation();
     const o = all.find(x => x.key === b.dataset.key); if(!o) return;
+    // It writes a row to the Receipts tab at once, so the first click only asks (4 Dec 2026, sign-off P3).
+    if(b.dataset.armed !== '1'){
+      b.dataset.armed = '1'; b.textContent = 'Add a row to Receipts? Click again';
+      setTimeout(() => { if(b.isConnected){ b.dataset.armed = ''; b.textContent = 'Move to Receipts →'; } }, 5000);
+      return;
+    }
     const ra = {id: 'order-' + o.key, date: ymd(o.first), from: o.store, product: o.items || o.note || '', kind: 'product',
       amount: o.amount || o.gross, cur: o.cur || 'ILS', notes: o.no && !/^PayPal /.test(o.no) ? 'Order ' + o.no : ''};
     receiptsAddedSet(receiptsAddedGet().concat([ra]));
@@ -9454,11 +9483,12 @@ function renderShopping(){
       <div class="pay-confirm-btns"><button type="button" class="pay-btn primary" data-add="save">Add</button><button type="button" class="pay-chip" data-add="cancel">Cancel</button><span class="shop-form-err" hidden>Date and store are needed.</span></div>`;
     addPanel.hidden = false;
     addPanel.querySelector('[data-add="cancel"]').addEventListener('click', () => { addPanel.hidden = true; });
-    addPanel.querySelector('[data-add="save"]').addEventListener('click', () => {
+    addPanel.querySelector('[data-add="save"]').addEventListener('click', ev => {
       const v = n => (addPanel.querySelector(`[name="${n}"]`).value || '').trim();
       if(!v('date') || !v('store')){ addPanel.querySelector('.shop-form-err').hidden = false; return; }
+      if(ev.currentTarget.disabled) return; ev.currentTarget.disabled = true;   // a double click adds it once
       const a = {date: v('date'), store: v('store'), no: v('no') || 'M' + Date.now().toString(36).toUpperCase(), event: v('event'),
-        items: v('items'), amount: Number(v('amount')) > 0 ? Number(v('amount')) : '', cur: v('cur')};
+        items: v('items'), amount: Number(v('amount')) > 0 && Number(v('amount')) < 1e7 ? Number(v('amount')) : '', cur: v('cur')};   // over 10 million: a typo, left blank (FIN-16)
       shopAddedSet(shopAddedGet().concat([a]));
       shoppingOrders = buildShopOrders(shoppingEvents.concat(shopAddedEvents(shoppingEvents)));
       renderShopping();
@@ -11994,7 +12024,7 @@ function render(rows, totals){
       : `<span class="${n.data.ret>=0?'up':'down'}">${sgnPct(n.data.ret)} (${n.data.ret>=0?'+':'−'}${fmtIlsSmart(n.data.value - n.data.value/(1+n.data.ret/100))})</span>`;
     // Price and average cost (owner, 4 Dec 2026), the price green above / red below the cost as in the tables (owner's rule).
     // Average cost = price x cost/value, the tables' formula; a TASE price is in agorot, shown in shekels.
-    const tIl = ISRAELI_TICKERS.includes(n.data.name), tPx = v => (tIl ? '₪' : '$') + (tIl ? v / 100 : v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    const tIl = ISRAELI_TICKERS.includes(n.data.name), tPx = v => (tIl ? '₪' : '$') + fmtPx(tIl ? v / 100 : v);
     const tAvg = n.data.price > 0 && n.data.cost > 0 && n.data.value > 0 ? n.data.price * n.data.cost / n.data.value : NaN;
     const priceHtml = n.data.price > 0 ? `<br>Price <span class="${isNaN(tAvg) ? '' : n.data.price >= tAvg ? 'up' : 'down'}">${tPx(n.data.price)}</span>${isNaN(tAvg) ? '' : ` (avg cost ${tPx(tAvg)})`}` : '';
     // Names and logo URLs come from the sheet: escape them before they go into HTML (4 Dec 2026, sign-off XSS finding).
@@ -13609,9 +13639,9 @@ document.getElementById('universeRefresh').addEventListener('click', refreshUniv
 document.getElementById('netWorthBtn').addEventListener('click', openNetWorthDetail);
 document.getElementById('paymentsBtn').addEventListener('click', openPaymentsDetail);
 document.getElementById('shoppingBtn').addEventListener('click', openShoppingDetail);
-document.getElementById('marketDetailClose').addEventListener('click', closeMarketDetail);
+document.getElementById('marketDetailClose').addEventListener('click', closeMarketDetailAsk);
 document.getElementById('marketDetailModal').addEventListener('click', (e)=>{
-  if(e.target.id === 'marketDetailModal') closeMarketDetail();
+  if(e.target.id === 'marketDetailModal') closeMarketDetailAsk();
 });
 
 // Every close resets the search, so Market Universe always reopens showing all tickers
