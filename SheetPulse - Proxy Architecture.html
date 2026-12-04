@@ -1,0 +1,559 @@
+<title>SheetPulse — Proxy Architecture</title>
+<style>
+  :root{
+    --ink:#1a2332; --paper:#f7f5f0; --panel:#ffffff; --line:#e2ddd0; --muted:#6b6558; --accent:#8a6d3b;
+    --blue:#4f8fd9; --teal:#118a7e; --red:#a32d2d; --green:#3b8f5c;
+    --code-bg:#f1efe6; --code-ink:#3a3628;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --ink:#e9e6dd; --paper:#171b24; --panel:#1f2430; --line:#333a4a; --muted:#9aa0ad; --accent:#c9a86a;
+      --blue:#7db0f0; --teal:#4fc9b8; --red:#e5807c; --green:#6fc98f; --code-bg:#242938; --code-ink:#d8d4c6;
+    }
+  }
+  :root[data-theme="dark"]{
+    --ink:#e9e6dd; --paper:#171b24; --panel:#1f2430; --line:#333a4a; --muted:#9aa0ad; --accent:#c9a86a;
+    --blue:#7db0f0; --teal:#4fc9b8; --red:#e5807c; --green:#6fc98f; --code-bg:#242938; --code-ink:#d8d4c6;
+  }
+  *{box-sizing:border-box;}
+  body{background:var(--paper); color:var(--ink); font-family:-apple-system,'Helvetica Neue',Arial,sans-serif; line-height:1.6;}
+  .wrap{max-width:760px; margin:0 auto; padding-inline:20px; padding-block:48px 80px;}
+  h1,h2,h3{font-family:'Iowan Old Style','Georgia',serif; font-weight:400; text-wrap:balance; color:var(--ink);}
+  h1{font-size:36px; margin:0 0 6px; letter-spacing:-0.01em;}
+  .subtitle{color:var(--muted); font-size:15px; margin:0 0 40px; max-width:60ch;}
+  h2{font-size:24px; margin:56px 0 6px; border-bottom:1px solid var(--line); padding-bottom:10px;}
+  h2 .eyebrow{display:block; font-family:-apple-system,'Helvetica Neue',Arial,sans-serif; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--accent); margin-bottom:6px;}
+  h3{font-size:17px; margin:26px 0 8px; font-style:italic;}
+  p{margin:0 0 14px; max-width:66ch;}
+  a{color:var(--accent);}
+  code{font-family:'SF Mono','Consolas',monospace; font-size:12.5px; background:var(--code-bg); color:var(--code-ink); padding:1px 5px; border-radius:3px;}
+  pre{font-family:'SF Mono','Consolas',monospace; font-size:12.5px; background:var(--code-bg); color:var(--code-ink); padding:14px 16px; border-radius:6px; overflow-x:auto; line-height:1.55; margin:10px 0 16px;}
+  pre code{background:none; padding:0;}
+  .phase{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:20px 24px; margin:16px 0;}
+  .phase-num{display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:var(--accent); color:var(--panel); font-family:'Iowan Old Style','Georgia',serif; font-size:14px; margin-right:10px; flex-shrink:0;}
+  .phase h3{margin:0 0 10px; font-style:normal; font-weight:700; font-size:16px; display:flex; align-items:center;}
+  .phase ol,.phase ul{margin:0; padding-left:20px;}
+  .phase li{margin-bottom:8px;}
+  .phase li:last-child{margin-bottom:0;}
+  table{width:100%; border-collapse:collapse; margin:12px 0 20px; font-size:13.5px;}
+  th{text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:0.04em; color:var(--muted); padding:0 10px 8px; border-bottom:2px solid var(--line);}
+  td{padding:10px; border-bottom:1px solid var(--line); vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  td code, td a{word-break:break-all;}
+  .note{background:var(--code-bg); border-left:3px solid var(--accent); padding:12px 16px; border-radius:0 6px 6px 0; font-size:13.5px; margin:14px 0;}
+  .note.warn{border-left-color:var(--red);}
+  .diagram-card{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px; margin:20px 0 8px; overflow-x:auto;}
+  .legend{display:flex; flex-wrap:wrap; gap:14px 20px; font-size:12px; color:var(--muted); margin-bottom:32px;}
+  .legend span{display:inline-flex; align-items:center; gap:6px;}
+  .legend i{width:9px; height:9px; border-radius:2px; display:inline-block;}
+  @media (max-width:520px){ .wrap{padding-inline:16px;} h1{font-size:29px;} h2{font-size:20px;} }
+</style>
+
+<div class="wrap">
+  <h1>SheetPulse — Proxy Architecture</h1>
+  <p class="subtitle">How SheetPulse went from a public "anyone with the link" Google Sheet to a private backend that only opens for one signed-in Google account — every component, every URL, and the exact steps that built it.</p>
+
+  <h2><span class="eyebrow">The big picture</span>System map</h2>
+  <p>Every component, grouped by where it runs: your browser, GitHub, a small server rented from Oracle, Google's identity service and Sheets API, and Google's Gemini API for the AI features — with one Google account allowed to sign in.</p>
+  <div class="diagram-card">
+<pre class="mermaid">
+flowchart TB
+  U["Your browser<br/>viewing SheetPulse"]
+  GHP["GitHub Pages<br/>mneyshtadt-stack.github.io/SheetPulse"]
+  GHR[("GitHub repo<br/>index.html + README.md")]
+  PC["Your Windows PC<br/>deploy-to-github.ps1 + PAT"]
+
+  subgraph SSO["Google Sign-In"]
+    GIS["Google Identity Services<br/>Sign In With Google button"]
+    WEBID["Web OAuth client<br/>public Client ID"]
+    GIS --> WEBID
+  end
+
+  subgraph DNS["Spaceship DNS (sheetpulse.org)"]
+    DD["api.sheetpulse.org + n8n.sheetpulse.org<br/>A records &rarr; VM's public IP"]
+  end
+
+  subgraph VM["Oracle Cloud VM &mdash; n8n-server (1 GB + 2 GB swap)"]
+    SL["Oracle Security List &mdash; firewall #1<br/>allows TCP 22 + 80 + 443 in"]
+    IPT["Ubuntu iptables &mdash; firewall #2<br/>allows TCP 22 + 80 + 443 in"]
+    CADDY["Caddy<br/>automatic HTTPS via Let's Encrypt"]
+    PROXY["sheet-proxy (Node.js 24, capped 250 MB)<br/>verifies the ID token + email, every request<br/>+ sheetpulse-ai.js: AI routes, 23:50 brief"]
+    N8N["n8n (Docker, capped 450 MB)<br/>127.0.0.1:5678 only"]
+    SL --> IPT --> CADDY --> PROXY
+    CADDY --> N8N
+  end
+
+  GEM["Google Gemini API (free tier)<br/>receives percentages only"]
+  PROXY -- "AI analysis + daily brief" --> GEM
+
+  subgraph GCP["Google Cloud (Sheets access)"]
+    OAUTH["Desktop OAuth client<br/>Client ID + Secret"]
+    RT["Refresh token"]
+    SHEETS[("Google Sheets API v4<br/>Tracker + Net Worth &mdash; NOT published")]
+    OAUTH --> RT --> PROXY
+  end
+
+  U -- "loads the page" --> GHP
+  GHP --- GHR
+  PC -- "push via GitHub API + PAT" --> GHR
+  U -- "signs in" --> GIS
+  WEBID -- "issues a Google ID token" --> U
+  U -- "fetch + Google ID token,<br/>only from this origin" --> DD
+  DD --> SL
+  PROXY -- "checks the ID token<br/>against Google's own keys" --> WEBID
+  PROXY -- "authenticated read" --> SHEETS
+  SHEETS -. "CSV-shaped data back" .-> U
+</pre>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--green)"></i>Google Sign-In</span>
+    <span><i style="background:var(--blue)"></i>Sheets access (Google Cloud)</span>
+    <span><i style="background:var(--teal)"></i>Oracle VM</span>
+    <span><i style="background:var(--accent)"></i>GitHub</span>
+    <span><i style="background:var(--red)"></i>Firewall layers</span>
+  </div>
+
+  <h2><span class="eyebrow">Why any of this</span>What problem this solves</h2>
+  <p>Stage one: SheetPulse fetched data from Google Sheets' <b>"Publish to web"</b> CSV export. That's a public URL — anyone who ever saw it (browser history, a screenshot, a shared link) could pull the raw numbers directly, forever, with no login and no way to revoke it short of un-publishing.</p>
+  <p>Stage two: the sheets were unpublished, and SheetPulse instead asked a small private server (the "proxy") for the data, accepting an answer only if the request carried a secret token and came from SheetPulse's own web address. That closed the public link, but the token itself still had to live inside this static page's own JavaScript for the browser to send it — anyone who read the page's source could find it and call the proxy directly.</p>
+  <p>Stage three (current): the static token is gone. SheetPulse now requires signing in with <b>Google (SSO)</b>, and every request instead carries the viewer's own Google ID token — a short-lived, digitally signed credential the proxy independently re-verifies against Google's own public keys on every single request, checking both its signature and that its email matches the one allowed account. There is no longer a standing secret anywhere in this page's source for a reader to find and reuse.</p>
+  <div class="note"><b>What's left:</b> the Web OAuth Client ID embedded in the page is meant to be public (Google's own design for browser sign-in flows) — it identifies the app, not a person, and can't be used by itself to read anything. The one thing still worth knowing: anyone with a browser can see and click "Sign in with Google," but the proxy will only ever accept the one allowed email address, so signing in as anyone else simply gets a 401.</div>
+
+  <h2><span class="eyebrow">Step by step</span>How it was built</h2>
+
+  <div class="phase">
+    <h3><span class="phase-num">1</span>Google Cloud — getting API access</h3>
+    <ol>
+      <li>Opened a project at <a href="https://console.cloud.google.com">console.cloud.google.com</a> and enabled the <b>Google Sheets API</b> for it.</li>
+      <li>Tried the "normal" approach first — a service account with a downloadable key. Blocked: this Google account's organization has a policy (<code>iam.disableServiceAccountKeyCreation</code>) that forbids it, with no per-project override available.</li>
+      <li>Switched to <b>OAuth 2.0</b> instead: configured the OAuth consent screen (External, left in "Testing" mode) and added the account's own email as a <b>Test user</b> — this is what lets Google show the "unverified app" warning instead of a hard block.</li>
+      <li>Created an OAuth Client ID of type <b>Desktop app</b> and downloaded its JSON — this contains a <code>client_id</code> and <code>client_secret</code>, the app's own identity to Google (not a login credential by itself).</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">2</span>Trading a one-time login for a permanent refresh token</h3>
+    <ol>
+      <li>Ran a small local Node.js script that: opened Google's consent page in a browser, caught the redirect on a temporary local web server (<code>http://127.0.0.1:53682</code>), and exchanged the returned code for tokens via a direct POST to <code>https://oauth2.googleapis.com/token</code>.</li>
+      <li>Logged in once, as the account that owns the sheets, and approved read-only Sheets access.</li>
+      <li>The script printed a <b>refresh token</b> — a long-lived credential that lets the proxy silently mint a fresh access token forever, without ever storing a password and without logging in again.</li>
+      <li>Deleted the script immediately after, since it briefly held the client secret in plain text.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">3</span>Writing the proxy itself</h3>
+    <ol>
+      <li>A single plain Node.js file (<code>index.js</code>, no framework) using only the built-in <code>http</code> module plus the <code>googleapis</code> package.</li>
+      <li>On every request it: checks the <code>Authorization: Bearer &lt;token&gt;</code> header matches a secret it holds, builds a Google Sheets client from the OAuth Client ID/Secret + refresh token, then calls the Sheets API.</li>
+      <li>Two endpoints: <code>?sheetId=X&amp;sheetName=Y</code> returns one tab's data as CSV text (shaped to match exactly what the old "publish to web" export used to look like, so SheetPulse's parsing code needed zero changes), and <code>?sheetId=X&amp;action=list</code> returns every tab's name — used to auto-detect the Net Worth workbook's year tabs.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">4</span>Hosting it on the Oracle VM</h3>
+    <ol>
+      <li>Used a free-tier Oracle Cloud VM already running for another purpose (hostname <code>n8n-server</code>, Ubuntu 24.04).</li>
+      <li>Installed Node.js and npm, created <code>~/sheet-proxy</code>, ran <code>npm install googleapis</code>.</li>
+      <li>Put every secret in one <code>.env</code> file: <code>PORT</code>, <code>AUTH_TOKEN</code>, <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>, <code>GOOGLE_REFRESH_TOKEN</code> (see the token table below).</li>
+      <li>Wrapped it in a <b>systemd</b> service (<code>sheet-proxy.service</code>) so it starts on boot and restarts on failure. It listens only on <code>127.0.0.1:3000</code> — invisible from the internet by itself.</li>
+    </ol>
+    <pre><code>[Unit]
+Description=Sheet Proxy
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/sheet-proxy
+EnvironmentFile=/home/ubuntu/sheet-proxy/.env
+ExecStart=/usr/bin/node /home/ubuntu/sheet-proxy/index.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+    <p style="margin-top:-6px;"><code>sudo systemctl daemon-reload && sudo systemctl enable --now sheet-proxy</code></p>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">5</span>Giving the VM a real name — DuckDNS</h3>
+    <p>Let's Encrypt (the free HTTPS certificate authority Caddy uses) needs a real domain name — it won't issue a certificate for a bare IP address. <a href="https://www.duckdns.org">DuckDNS</a> gives one away for free.</p>
+    <ol>
+      <li>Registered <code>michaelportfolio.duckdns.org</code> and pointed it at the VM's public IP.</li>
+    </ol>
+    <p style="margin-top:10px;"><b>Superseded in phase 21:</b> the proxy's address is now <code>api.sheetpulse.org</code>, a domain you own. The DuckDNS name was then removed from the Caddyfile, so the proxy no longer answers on it.</p>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">6</span>The public face — Caddy</h3>
+    <p>Caddy is the <i>only</i> thing allowed to listen on the real public ports 80 and 443. It automatically requests, installs, and renews an HTTPS certificate, then silently forwards every request to the private Node app on port 3000.</p>
+    <pre><code>api.sheetpulse.org {
+    reverse_proxy 127.0.0.1:3000
+}</code></pre>
+    <p style="margin-top:-6px;">Current version. It originally named <code>michaelportfolio.duckdns.org</code>; both names ran side by side during the switch in phase 21, then DuckDNS was removed.</p>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">7</span>The firewall gotcha — two separate layers</h3>
+    <p>This is the part that actually took the longest to track down: Oracle Cloud has <i>two independent</i> firewalls stacked in front of the same VM, and both have to allow a port before anything reaches it.</p>
+    <ul>
+      <li><b>Layer 1 — Oracle's own "Security List"</b> (cloud-level, configured in the Oracle Console): had a rule for SSH (22) and one custom app (5678), but nothing for 80/443. Added two ingress rules — TCP 80 and TCP 443, source <code>0.0.0.0/0</code>.</li>
+      <li><b>Layer 2 — Ubuntu's own <code>iptables</code></b> (OS-level, invisible from the Oracle Console): a default-reject policy that also only allowed 22 and 5678. Added the same two rules again, directly on the VM, then made them survive a reboot with <code>iptables-persistent</code>.</li>
+    </ul>
+    <pre><code>sudo iptables -I INPUT 7 -p tcp -m state --state NEW -m tcp --dport 80  -j ACCEPT
+sudo iptables -I INPUT 7 -p tcp -m state --state NEW -m tcp --dport 443 -j ACCEPT
+sudo apt install -y iptables-persistent
+sudo netfilter-persistent save</code></pre>
+    <p style="margin-top:-6px;">The tell-tale sign it was a firewall (not Caddy, DNS, or the app) was Let's Encrypt's own validation servers failing with <code>"Timeout during connect (likely firewall problem)"</code> in <code>sudo journalctl -u caddy</code> — an external server couldn't even open a TCP connection, which rules out anything running on the VM itself.</p>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">8</span>Locking the proxy's front door</h3>
+    <ul>
+      <li><b>CORS:</b> the proxy sends <code>Access-Control-Allow-Origin: https://mneyshtadt-stack.github.io</code> and nothing else — a browser will refuse to hand a response to any page loaded from a different address, even if that page somehow had a valid token.</li>
+      <li><b>Bearer token (superseded in phase 11):</b> at this stage, every request had to carry one shared static secret, or the proxy replied <code>401 Unauthorized</code>.</li>
+      <li><b>Un-published the sheets:</b> turned off "Publish to web" for both workbooks in Google Sheets. The old public CSV links now redirect to a Google login page instead of leaking data — confirmed by testing the live old SheetPulse afterward and watching it fail to load.</li>
+    </ul>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">9</span>Updating SheetPulse</h3>
+    <ul>
+      <li>Every <code>fetch()</code> to an old "publish to web" CSV URL was replaced with a call to the proxy, carrying the bearer token as a header.</li>
+      <li>The old trick of scraping a sheet's public <code>pubhtml</code> page (to auto-discover the Net Worth workbook's year tabs) was replaced by the proxy's own <code>?action=list</code> endpoint.</li>
+      <li>The old "paste your own published CSV URL" Settings panel was removed — it no longer makes sense once the backend is one fixed, token-gated server.</li>
+    </ul>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">10</span>Shipping changes — no git installed here</h3>
+    <p>This machine has no <code>git</code> or <code>gh</code> CLI. Instead, <code>deploy-to-github.ps1</code> pushes straight through GitHub's REST API:</p>
+    <ol>
+      <li>Reads a fine-grained GitHub Personal Access Token from a file kept <i>outside</i> the OneDrive-synced folder (so it never gets uploaded anywhere by accident).</li>
+      <li>Reads the local SheetPulse file, stamps a fresh build ID into it (used by an in-page check that force-refreshes any tab still showing an older version).</li>
+      <li>Pushes the new content directly to <code>index.html</code> in the repo with one authenticated <code>PUT</code> request — no local clone, no commit history to manage by hand.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">11</span>Real login: Google Sign-In (SSO)</h3>
+    <p>The proxy's bearer token and SheetPulse's own client-side password screen were both still standing secrets baked into a public page. This phase replaces both with a real, per-request Google identity check.</p>
+    <ol>
+      <li>Created a <b>second</b> OAuth client in the same Google Cloud project, type <b>Web application</b> this time (not Desktop), with <b>Authorized JavaScript origins</b> set to the GitHub Pages address. Its Client ID is meant to be public — unlike a Desktop client's secret, it's designed to be embedded in browser-side code.</li>
+      <li>Added Google Identity Services (<code>accounts.google.com/gsi/client</code>) to SheetPulse and replaced the old client-side-only SHA-256 password screen entirely with a "Sign in with Google" button and One Tap prompt.</li>
+      <li>On sign-in, the browser receives a Google <b>ID token</b> — a short-lived, digitally signed JWT containing the signed-in email, name, and profile picture. Every call to the proxy now sends this token as the bearer credential instead of a static secret.</li>
+      <li>The proxy verifies that token on <b>every single request</b> using the <code>google-auth-library</code> package's <code>OAuth2Client.verifyIdToken()</code> — checking its signature against Google's own public keys, its audience (the Web Client ID), its expiry, and that its email matches one allowed address. Anyone else's valid Google account gets a clean 401.</li>
+      <li>Added a small account indicator to SheetPulse's header — the signed-in Google profile picture plus a "Sign out" link, which clears the session and calls <code>google.accounts.id.disableAutoSelect()</code> so a different account can be chosen next time.</li>
+      <li>Forced the sign-in UI to English regardless of browser language by adding <code>?hl=en</code> to the Google Identity Services script URL.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">12</span>Installable as an app — PWA on Android</h3>
+    <p>SheetPulse was still just a bookmarked web page — every open meant a browser address bar and tabs around the actual content. This phase makes Chrome (and other browsers) treat it as a real installable app, with no extra hosting or app-store step.</p>
+    <ol>
+      <li>Added a <b>web app manifest</b> (<code>manifest.json</code>) describing the app's name, colors, and start URL, with <code>display: standalone</code> so an installed copy opens full-screen with no browser chrome.</li>
+      <li>Added a minimal <b>service worker</b> (<code>sw.js</code>) with a single no-op <code>fetch</code> listener — it doesn't cache anything or serve offline (SheetPulse always needs a live connection to the proxy anyway), but a registered service worker with a fetch handler is one of Chrome's hard requirements for the actual "Install app" prompt, not just a "Create shortcut" bookmark.</li>
+      <li>Linked the manifest and registered the service worker from SheetPulse's <code>&lt;head&gt;</code>/body, plus added the usual <code>apple-mobile-web-app-*</code> meta tags and touch icon for iOS Safari's own "Add to Home Screen."</li>
+      <li>Generated two PNG icons (<code>icon-192.png</code>, <code>icon-512.png</code>) and pushed them to the repo root. Chrome's install prompt stayed greyed out ("This app cannot be installed") until <i>both</i> sizes existed — a 192×192 icon alone satisfies the manifest schema but not Chrome's actual installability check, which also requires a 512×512 icon.</li>
+      <li>Result: on Android, Chrome now offers a genuine "Install app" action (not just a bookmark shortcut), which places an icon on the home screen that opens SheetPulse full-screen, same as a native app.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">13</span>Renaming the project to SheetPulse</h3>
+    <p>The app was renamed from a generic "Portfolio Dashboard" to <b>SheetPulse</b>, with a new bar-chart logo.</p>
+    <ol>
+      <li>Renamed the GitHub repository itself from <code>portfolio-dashboard</code> to <code>SheetPulse</code>. GitHub Pages automatically moved the live site to a new path under the same <code>mneyshtadt-stack.github.io</code> origin — the old <code>/portfolio-dashboard/</code> URL now 404s, while <code>github.com/mneyshtadt-stack/portfolio-dashboard</code> itself still redirects to the new repo page.</li>
+      <li>Updated the page's <code>&lt;title&gt;</code>, both on-page headers, and <code>manifest.json</code>'s <code>name</code>/<code>short_name</code> to "SheetPulse".</li>
+      <li>Replaced the app icons (<code>icon-192.png</code>, <code>icon-512.png</code>) with a new dark-navy/teal ascending bar-chart mark, with the "SheetPulse" wordmark underneath.</li>
+      <li>Added the same bar-chart mark, in a small dark rounded-square badge, inline next to the "SheetPulse" wordmark on both the sign-in screen and the main dashboard header, matching the app icon's own style.</li>
+      <li>Updated the GitHub repository's own "About" description and website link to match, and renamed the local source file <code>portfolio_dashboard_live.html</code> to <code>SheetPulse.html</code> (with <code>deploy-to-github.ps1</code> repointed at it).</li>
+      <li><b>Nothing else needed reconfiguring</b>: the Google Sign-In client's Authorized JavaScript origin and the proxy's CORS allow-list are both keyed to the origin <code>https://mneyshtadt-stack.github.io</code> only, not the path, so the rename didn't touch either. <code>deploy-to-github.ps1</code>'s hardcoded repo name had to be updated to match.</li>
+      <li>One manual follow-up: anyone who had already installed the old PWA (Android "Add to Home screen") needs to reinstall it from the new URL, since the old shortcut's <code>start_url</code> now points at a dead path.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">14</span>A faster way back in: biometric quick-unlock (WebAuthn)</h3>
+    <p>Google Sign-In is the real identity check and stays the source of truth, but re-running its full flow every time got old on a phone. This phase adds <b>WebAuthn</b> (Face ID / Fingerprint) as a per-device shortcut layered on top — never a replacement for Google Sign-In, since a device that has never signed in with Google can't register one.</p>
+    <ol>
+      <li>Added four new proxy endpoints: <code>/webauthn/register-options</code> and <code>/webauthn/register-verify</code> (both require a real, fresh Google ID token — proves you're actually the account owner before a new device's biometric can be added), plus <code>/webauthn/auth-options</code> and <code>/webauthn/auth-verify</code> (public, since these are literally how you get back in).</li>
+      <li>Registered credentials — a public key and a counter per device, never anything biometric itself — are stored server-side in a flat <code>webauthn-credentials.json</code> file next to the proxy; this app has exactly one allowed user, so a small file does the job of a database.</li>
+      <li>On successful biometric verification, the proxy mints its own short-lived session token (a JWT signed with a new local secret, <code>SESSION_JWT_SECRET</code>, valid 2 hours) instead of a Google ID token. The data endpoints now accept <i>either</i> a real Google ID token <i>or</i> one of these session tokens — both are verified independently on every request, the same as before.</li>
+      <li>On the frontend: a "Sign in with Google" success now offers an "Enable Face ID / Fingerprint" link; approving it runs the browser's native WebAuthn registration ceremony and flips a local flag (<code>localStorage</code>) so that device's lock screen offers "Unlock with Face ID / Fingerprint" from then on, instead of (or alongside) the Google button.</li>
+      <li>Used the raw browser <code>navigator.credentials</code> API directly, with hand-written base64url↔ArrayBuffer helpers, rather than a third-party WebAuthn JS library — the CDN library tried initially turned out to have a runtime incompatibility with this device's Chrome version that a small amount of native code sidesteps entirely.</li>
+      <li>The installed <code>@simplewebauthn/server</code> npm package had to be pinned to <b>major version 9</b> — the VM's Node.js (v18.19.1) doesn't meet v10's minimum (Node &ge;20), and v9's response shapes for registration/authentication (flat <code>credentialID</code>/<code>credentialPublicKey</code> fields) differ from v10's newer nested shape, which the proxy code accounts for explicitly.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">15</span>Testing changes locally before deploying</h3>
+    <p>Every change to <code>SheetPulse.html</code> used to only be testable after it was already pushed live. This phase adds a safe local test loop that exercises everything except biometric unlock, without touching production.</p>
+    <ol>
+      <li>Added <code>http://localhost:8000</code> as a <b>second</b> Authorized JavaScript origin on the same Web OAuth client used in production — one client can list multiple origins, so this needed no new client and no new Client ID.</li>
+      <li>The proxy's CORS check changed from one hardcoded allowed origin to a small allow-list (<code>ALLOWED_ORIGINS</code>), echoing back whichever of the two origins a request actually came from — the standard multi-origin CORS pattern. WebAuthn's own relying-party <code>ORIGIN</code> deliberately stays pinned to the production domain only, since a biometric credential is tied to its exact domain by design and genuinely can't be tested from localhost.</li>
+      <li><code>TestLocal.bat</code> is the local entry point: it copies <code>SheetPulse.html</code> to <code>TestLocal.html</code> fresh on every run — so the test copy can never silently drift out of sync with the real source — starts a local Python server, and opens <code>http://localhost:8000/TestLocal.html</code>, a URL that's unmistakably not production.</li>
+      <li>The resulting workflow: edit <code>SheetPulse.html</code> &rarr; run <code>TestLocal.bat</code> to check Google Sign-In and live data locally &rarr; run <code>deploy-to-github.ps1</code> once satisfied. <code>TestLocal.html</code> and <code>TestLocal.bat</code> are local-only scratch files, never read by the deploy script and never pushed anywhere.</li>
+      <li>Added a visible <b>build/content indicator</b> in the header — e.g. <code>Build: 20/09/2026 16:43:31 &middot; Content: a40b197c</code>. <b>Build</b> is the deploy timestamp (<code>BUILD_ID</code>); local files always show "local (not yet deployed)" since they're never stamped. <b>Content</b> is a short SHA-256 fingerprint of the page's own source with the <code>BUILD_ID</code> line blanked out first, so it reflects the actual bytes independent of when something deployed — comparing this hash between <code>TestLocal.html</code> and the live GitHub Pages URL right after deploying proves the deploy pushed exactly what was tested, not just "something recent."</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">16</span>Intraday log timestamps — matching the project's date convention</h3>
+    <ol>
+      <li>The <code>IntradayLogIL</code>/<code>IntradayLogUS</code> tabs are written by Apps Script time-driven triggers (<code>logIntradayValueIL</code>/<code>logIntradayValueUS</code>, running every minute while each market is open), which append one Timestamp + Value row per tick and prune everything from a prior day the first time a new day's row is logged.</li>
+      <li>A raw <code>Date</code> value written into a cell renders using the spreadsheet's own locale — by default, US-style <code>m/d/yyyy</code> — so both logging functions now explicitly call <code>setNumberFormat('dd/mm/yyyy hh:mm:ss')</code> on the Timestamp cell on every write, keeping the column consistent with dd/mm/yyyy everywhere else in the project regardless of the spreadsheet's own locale setting.</li>
+      <li>That format change meant the dashboard's own CSV parser (<code>fetchIntradayLogRaw</code>) could no longer rely on JavaScript's native <code>new Date(tsStr)</code>, which only reliably understands <code>m/d/yyyy</code> order for slash-separated strings and would otherwise have silently turned every dd/mm/yyyy row into an Invalid Date. A small explicit parser (<code>parseSheetTimestamp</code>) now reads the day/month/year/time components directly off the string instead.</li>
+      <li>Deploying the frontend's dd/mm/yyyy parser ahead of actually pasting the Apps Script's matching format change briefly broke every intraday chart ("logged 0 points so far today") — the sheet was still writing the old m/d/yyyy default, which the new strict parser misread as an invalid month, producing a date that no longer matched "today." <code>parseSheetTimestamp</code> now self-corrects: whenever the "month" slot it read is out of range (&gt;12) and the "day" slot isn't, it swaps them, so a not-yet-migrated m/d/yyyy cell and a correctly-migrated dd/mm/yyyy cell both parse correctly during the transition.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">17</span>Prev. close became a real recorded value, not a live approximation</h3>
+    <ol>
+      <li>The <code>Day Change</code>/<code>Prev. close</code> figures were previously back-calculated as <code>totalValue - dayGain</code>, where <code>dayGain</code> summed every holding's own live <code>Day Change (%)</code> from the Tracker sheet. That's only an algebraic approximation of "vs. previous close" — it has no real connection to the calendar-math label shown next to it, and can drift from what the portfolio's value actually was at that instant (confirmed by comparing it against an actual snapshot taken at a known past close: the two didn't match).</li>
+      <li>Added a <code>LastClose</code> tab, written by a new <code>setLastClose()</code> helper called once a day from inside each logging function's existing close-grace-window branch — the same moment that already captures each market's one definitive closing reading. One row per <i>calendar day</i> (columns <code>Date</code> / <code>TASE market</code> / <code>USA market</code> / <code>USA market$</code> / <code>USD/ILS Rate</code>), rather than per market, since TASE and USA close at different times and each fills in its own columns on that day's row. <code>USA market$</code> and <code>USD/ILS Rate</code> (read live from Tracker!Q1) are both only ever written at USA's own close, never TASE's — the rate column is meant to represent that day's final rate, and TASE closing hours earlier isn't that. (An early version wrote it on both closes, TASE's overwritten by USA's later the same day — same end-of-day result, but a misleadingly-early rate visible in the gap between the two closes.) Kept to a rolling window of the last 7 <i>rows</i> (not 7 calendar days) — since the trigger never fires Saturday/Sunday, that's the last 7 actual trading days, spanning more than a calendar week whenever a weekend falls in between, with no duplicate weekend rows. Both markets' close is dated by the Israel calendar day it falls on, which is simple and correct nearly year-round (USA's ~23:00 Israel-time close is still the same Israel day as TASE's ~17:30 close) but can, for a few weeks each year around mismatched US/Israel DST transitions, push USA's close past Israel midnight into the next date — a known, low-impact edge case (worst case: one row misses a value), not treated as a bug worth the complexity of dating each market by its own local calendar instead.</li>
+      <li>The frontend added <code>fetchLastClose()</code>, run alongside every refresh, populating <code>window.lastCloseIL</code>/<code>window.lastCloseUS</code> (and their real-ish timestamps, <code>window.lastCloseILTs</code>/<code>USTs</code> — reconstructed via <code>approxCloseInstant()</code> from just the day's date plus each market's known close time, since <code>LastClose</code> stores a date, not a full timestamp). It scans rows newest-first and takes each market's own most recent non-blank value independently, since a same-day row can have only one market's column filled in. <code>computeTotals()</code> and <code>splitByMarket()</code> now compute <code>dayGain</code>/<code>gain</code> as <code>totalValue - loggedPrevClose</code> whenever that data is available — a real, reconciled number — falling back to the old summed-%-change approximation only before <code>LastClose</code> has any usable row yet.</li>
+      <li>The <code>Prev. close</code> date/time label (<code>marketPrevCloseReferenceLabel</code>) now also reads the real persisted timestamp when available, rather than deriving a label purely from calendar math — so the value and its "as of" label are now guaranteed to describe the same actual moment, for the IL, US, and combined views alike.</li>
+      <li>Because <code>USA market</code>'s ILS figure is fixed at whatever the rate was at that past close, it can't track today's live USD/ILS movement — and adjusting the flat baseline for live FX was considered and rejected (it would decouple <code>Prev. close</code> from <code>Day Change</code>'s definition, reintroducing exactly the "value and label don't agree" problem this whole phase exists to fix). Instead, <code>fetchLastClose()</code> also captures <code>window.lastCloseFxRate</code> (column E of whichever row supplied <code>window.lastCloseUS</code> — since USA always closes after TASE each day, this is specifically the rate at USA's own close), and the USA and combined <code>Day Change</code> tiles now show it directly next to <code>Prev. close</code> (e.g. "at USD/ILS 3.0221") — pure transparency about which rate the figure is anchored to, with no change to the underlying calculation.</li>
+      <li><code>fetchCombinedIntradayLogRaw</code> had a related bug exposed by TASE and USA opening ~6.5 hours apart: <code>mergeIlUs</code> only emits a combined point once <i>both</i> sides have a value, so the entire stretch before the later-opening market's first log row of the day (e.g. TASE's whole morning, before USA opens at ~16:30 Israel time) was silently dropped from the combined chart, even though the earlier market had real data the whole time. Fixed by prepending a flat synthetic point to whichever side starts later, at the earlier side's own first timestamp — preferring that market's real <code>LastClose</code> value (<code>window.lastCloseIL</code>/<code>US</code>) when available. Getting the fallback right for when <code>LastClose</code> has no data yet took a few attempts: first using <code>ilBaseline</code>/<code>usBaseline</code> as-passed (today's live current total) produced a visible fake dip the moment real data arrived, since a still-forming live number isn't "hasn't moved yet today"; removing the fallback entirely then left the pre-open stretch unplotted, which the user didn't want either. The actual fix was upstream: the caller (<code>openPortfolioDetail</code>) now passes each segment's <i>implied previous close</i> (<code>split.il.value - split.il.gain</code> / <code>split.us.value - split.us.gain</code> — the same estimate already shown as that segment's own "Prev. close") instead of its live current total, so <code>ilBaseline</code>/<code>usBaseline</code> represent the same concept as <code>LastClose</code> (yesterday's close), just less precisely — making them a sound fallback again rather than a wrong-category number. One more gap surfaced by walking through the three-part daily timeline this produces (TASE-only → both open → USA-only) with the user: the "log is completely empty" branch (as opposed to "log exists but starts later than the other side") was still preferring <code>ilBaseline</code>/<code>usBaseline</code> over the real <code>window.lastCloseIL</code>/<code>US</code> unconditionally — both branches now compute one shared <code>flatIl</code>/<code>flatUs</code> (LastClose first, the implied estimate as fallback) and use it consistently everywhere a flat stand-in is needed. The TASE-closed/USA-still-open evening stretch needs no special-casing at all: <code>IntradayLogIL</code> simply stops getting new rows after its close-grace reading, so the merge naturally carries that last point forward as flat — which is numerically the same value that lands in <code>LastClose</code>'s <code>TASE market</code> column, just arrived at via the real per-minute log rather than a literal substitution.</li>
+      <li>The bullet above rejected making the flat baseline track live FX for the <i>header</i> stats (it would decouple <code>Prev. close</code> from <code>Day Change</code>'s definition). Revisited for the <i>chart's plotted line</i> specifically, which has no such constraint — it's a separate rendering concern from the header, not algebraically tied to anything. <code>fetchLastClose()</code> now also captures <code>window.lastCloseUSD</code> (column D, <code>USA market$</code>) and <code>window.lastCloseFxRate</code> (column E), and <code>fetchCombinedIntradayLogRaw</code>'s USA flat stand-in is computed as <code>window.lastCloseUSD * (rate)</code> — yesterday's real USD close re-priced at a real rate — instead of the frozen historical ILS figure, so the pre-open stretch reflects real FX movement even before USA opens.</li>
+      <li>Which rate to use took another iteration: re-pricing at <code>window.lastFxRate</code> (whatever's live <i>right now</i>) meant the pre-open segment's value would silently drift every time the chart was refreshed, rather than being a fixed historical fact — not what "the rate hadn't moved yet today" should mean. Fixed by capturing the rate once, genuinely ahead of TASE's open: <code>isTaseOpenGraceWindow()</code> (a new ~09:58–10:00 window, alongside the existing close-grace windows) lets <code>logIntradayValueIL()</code> stash the live rate into a script property a couple of minutes before the market opens; the first real row logged that day then transfers it onto <code>IntradayLogIL</code>'s own 3rd column, <code>USD/ILS Rate (session open)</code> — added there rather than as a new tab, keeping the sheet count down. The frontend's <code>fetchIntradayLogRaw()</code> picks this up as a side effect into <code>window.todayTaseOpenFxRate</code>, and <code>fetchCombinedIntradayLogRaw</code> prefers it over <code>window.lastFxRate</code>, falling back to the live rate only on the rare day the pre-open capture didn't happen (e.g. right after this shipped).</li>
+      <li>Extended with a matching capture at USA's own open too, since a single 09:59 rate is already ~6.5 hours stale by the time USA is close to opening. <code>isUsOpenGraceWindow()</code> (~09:28–09:30 America/New_York) is checked from inside <code>logIntradayValueIL()</code> itself rather than <code>logIntradayValueUS()</code> — TASE's own trigger is still actively running through that window (USA's isn't, since it hasn't opened yet), so it can piggyback on whichever regular per-~5-minute row it's already about to write, no separate early-return branch needed the way TASE's own capture required. Rather than a 4th column, this reuses the same <code>USD/ILS Rate (session open)</code> column — it just ends up populated on two different rows a day (the first row for TASE's, whichever row lands in the 16:28–16:30 window for USA's), with each row's own <code>Timestamp</code> disambiguating which capture it is (the frontend splits on hour &lt; 13 vs &ge; 13) rather than needing a second column. <code>fetchCombinedIntradayLogRaw</code> prefers <code>window.todayUsOpenFxRate</code> once it exists, falling back to <code>window.todayTaseOpenFxRate</code> earlier in the day.</li>
+      <li><code>mergeIlUs</code> threads an <code>approx</code> flag from either input log through to each combined point (true whenever either side's <code>.approx</code> was set on the row that determined it), and the chart marks the start/end of any approx-flagged stretch with a solid accent-colored dot and a "~" tag — a subtler dashed-ring version proved too easy to miss against the line itself. Hovering an approx point shows a tooltip with both rates side by side ("USD/ILS [whichever capture applies] vs [previous close's own rate] at [date] close"), so the FX-driven portion of the segment is visible at a glance rather than just asserted in prose.</li>
+      <li>Found by the user right as TASE closed for the first time under this system: the moment a market's own close got written into <code>LastClose</code>, <code>fetchLastClose()</code> picked up that <i>same-day</i> row as the reference, comparing today's just-closed value against itself — <code>Day Change</code> collapsed to <code>+₪0 (0.00%)</code> instead of correctly staying anchored to the prior session until a new calendar day actually begins. Fixed by computing today's Israel-calendar date (<code>todayInZone('Asia/Jerusalem')</code>) and skipping any <code>LastClose</code> row whose <code>Date</code> matches it, for both <code>window.lastCloseIL</code> and <code>window.lastCloseUS</code>. Since every view (IL, US, and combined) reads those same two globals rather than querying <code>LastClose</code> independently, the fix applies uniformly with no market-specific duplication — today's row only becomes a valid reference starting tomorrow.</li>
+      <li>The end of the estimated stretch was still landing wherever TASE's own ~5-minute logging cadence (or USA's actual first real row) happened to fall — a few minutes early or late relative to USA's actual nominal open, rather than exactly 16:30 Israel time. Fixed by explicitly inserting an anchor point into <code>usLog</code> at <code>getUsDayRangeMs().open</code> whenever that moment has already passed (<code>&lt;= Date.now()</code>, so it never draws a flat line into the future for a chart viewed before 16:30) and real USA data hasn't started yet — guaranteeing the estimated segment always has a genuine plotted point at that precise instant.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">18</span>Staying signed in — session storage and token lifetime</h3>
+    <ol>
+      <li>The active session token (<code>pf_idToken</code> — either a raw Google ID token or a WebAuthn-issued one) was stored in <code>sessionStorage</code>, which the browser clears the instant a tab or an installed PWA is closed — meaning every reopen forced a fresh sign-in regardless of how long the token itself would otherwise still be valid for. Moved to <code>localStorage</code> instead, across every read/write site in the page; the existing <code>payload.exp &gt; Date.now()/1000</code> check on load is what actually governs whether the stored token is still honored, so this only changes how long the browser keeps it around, not how validity is decided.</li>
+      <li>A Google ID token's own lifetime (~1 hour) is fixed by Google and can't be extended from this side — signing in with Google still means re-authenticating roughly hourly if that's the only credential a device has ever used.</li>
+      <li>The WebAuthn-issued session token, by contrast, is minted by the proxy itself (<code>jwt.sign({ email }, SESSION_JWT_SECRET, { expiresIn: ... })</code>), so its lifetime is fully within this system's control. Extended from 2 hours to <b>30 days</b> — a device that's registered a biometric credential now stays signed in for a month before needing Face ID/Fingerprint again, rather than every couple of hours.</li>
+      <li>Signing out (<code>pfSignOut()</code>) explicitly clears the stored token regardless of which kind it is, so the longer lifetime only affects devices left alone, not an explicit sign-out.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">19</span>One intraday log instead of two, and real opening-point markers instead of an estimated segment</h3>
+    <ol>
+      <li>Replaced <code>IntradayLogIL</code>/<code>IntradayLogUS</code> (two sheets, two Apps Script functions/triggers, split at USA's 16:30 open) with a single <code>IntradayLog</code> sheet and one function, <code>logIntradayValue()</code>, on one trigger spanning both markets' full combined active hours (~09:59–23:10 Israel time). <code>Current Value (ILS)</code> is live on the Tracker sheet for both segments regardless of which market is actually open right now — <code>GOOGLEFINANCE</code> just holds a closed market's last price steady — so reading both every tick produces the correct value everywhere without merging two independently-timed logs on the frontend: IL flat once TASE closes, USA flat-but-FX-refreshed before it opens (yesterday's US close, priced through <code>Current Value ($) &times; Q1</code> with today's live rate), genuinely live for both during the 16:30–17:30 overlap, USA alone live once TASE has closed for the day.</li>
+      <li>This directly replaced the combined chart's "estimated segment" design from phase 17 — the <code>approx</code> flag threaded through <code>mergeIlUs</code>, the accent-dot markers at both ends of the pre-open stretch, and the anchor point forced onto USA's log at exactly 16:30. The pre-16:30 stretch is now genuine live per-tick data (<code>USA Value (ILS, live)</code>, <code>IntradayLog</code>'s 4th column) rather than a synthetic stand-in, so there's nothing left in that stretch to mark as approximate — <code>mergeIlUs</code> itself was removed, since one shared sheet means IL and USA values already share the same timestamps and just get summed per row.</li>
+      <li>In its place: a single small marker + tooltip on each chart's own opening point — the Portfolio chart's own ~10:00 point and the USA chart's own ~16:30 point — showing the FX rate captured just ahead of that market's open (09:59 for TASE, 16:29 for USA) against the previous close's own recorded rate (<code>window.lastCloseFxRate</code>, from <code>LastClose</code>). <code>IntradayLog</code>'s 3rd column, <code>USD/ILS Rate (session open)</code>, still carries both captures on their own respective rows exactly as before (disambiguated by each row's own hour); only the chart's data-sourcing and the marker's meaning changed, not the capture mechanism.</li>
+      <li><code>renderIntradayChart</code> gained a <code>markerKind</code> parameter (<code>'tase-open'</code> / <code>'us-open'</code> / omitted) rather than inferring where to place a marker from a flag threaded through the plotted data itself. The 09:59/16:29 capture timestamps sit a couple of minutes <i>before</i> each chart's own axis-open boundary (10:00, 16:30) and would otherwise be silently dropped by the existing day-range filter before ever rendering — caught while wiring this up. The marker is now tagged onto whichever point actually ends up first on screen, after that filter runs, not onto the raw capture timestamp itself.</li>
+      <li><b>Follow-up, reversing an earlier decision in this same phase:</b> the USA-only chart's own axis was widened to start at TASE's 10:00 open instead of USA's real 9:30 ET (~16:30 Israel time) open. The original reasoning for cutting it off at 16:30 predated the live per-tick <code>USA Value (ILS, live)</code> column existing at all — once that column was real, keeping the axis at 16:30 just meant the chart showed nothing (or a stale "last session" fallback, since <code>IntradayLog</code> is now pruned the moment TASE's first row of the day lands, well before 16:30) for the first ~6.5 hours of every trading day, discarding data that already existed. <code>getUsDayRangeMs()</code>/<code>getUsDayRangeForDate()</code> now borrow <code>getTaseDayRangeMs()</code>/<code>getTaseDayRangeForDate()</code>'s own open time instead of computing their own 9:30 ET boundary; the close boundary (16:00 ET) is untouched, as is the separate <code>getMarketStatus()</code> call the OPEN/CLOSED badge itself relies on. This one change meant the USA open-point FX marker (previous bullet) could no longer assume <code>log[0]</code> was the 16:30 point — the marker-tagging code now scans for the first plotted point at or after the true 9:30 ET open specifically for <code>markerKind === 'us-open'</code>, rather than always tagging whichever point happens to render first.</li>
+      <li><b>Later reverted:</b> the USA-only chart went back to USA's own real session (9:30–16:00 ET, ~16:30–23:00 Israel time). Before USA opens, it now shows the last completed USA session (phase 20), which is more useful during the TASE-only morning than a half-empty axis starting at 10:00. <code>IntradayLog</code> is also no longer wiped when TASE's first row lands; see phase 20.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">20</span>Charts before the market opens: replaying the last session correctly</h3>
+    <p>Until a market has logged at least 2 points today (before it opens, or on a weekend), each intraday chart shows the most recent completed session instead of an empty chart. Several parts of that fallback were showing today's figures against the wrong past session. They're fixed now.</p>
+    <ol>
+      <li><b>Keeping enough history.</b> <code>pruneOldRows</code> in <code>IntradayLogging.gs</code> used to wipe <code>IntradayLog</code> the moment a new day's first row logged. That destroyed yesterday's data at TASE's 10:00 open, hours before the USA chart's own fallback needed it. It now keeps the <b>3 most recent distinct trading dates</b> in the sheet. Nothing logs on Saturday or Sunday, so Friday survives the weekend and all of Monday. The third date is a safety margin in case the trigger misses a whole day's runs. (Later raised to 7 for the 5D chart range; see phase 22.)</li>
+      <li><b>One definition of "today".</b> <code>getUsDayRangeMs()</code> took "today" from New York's clock while TASE used Israel's. Between midnight and about 7am Israel time, New York is still on the previous date, so the USA and Portfolio charts treated yesterday's finished session as "today". That skipped the fallback and left <code>Prev. close</code> comparing the session against itself (0%). Both now use Israel's calendar date, and New York's clock only sets the USA open and close times.</li>
+      <li><b>The replayed session's own <code>Prev. close</code>.</b> <code>fetchLastClose()</code> now also builds <code>window.lastCloseByDate</code>, one entry per <code>LastClose</code> row, instead of only the single most recent close. <code>findPriorClose()</code> looks up the close just before the replayed date, for example Monday's when replaying Tuesday. <code>renderIntradayChart</code> takes it through a new <code>historicalPrevCloseFn</code> parameter.</li>
+      <li><b>The replayed session's own FX marker.</b> The opening FX-rate marker was switched off entirely during a replay. <code>fetchIntradayLogRows()</code> now records every day's captured opening rate in <code>window.intradayOpenRateByDate</code>, not just today's. <code>findPriorFxRate()</code> finds the closing rate of the trading day before, so a replayed session shows its own opening rate against its own previous close.</li>
+      <li><b>The closing value on the chart.</b> A replayed session now shows its final value as a labeled "Close ₪…" callout with an enlarged end dot. The header tiles above show today's live figure, which can differ from that past close once the exchange rate has moved.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">21</span>A real domain: <code>api.sheetpulse.org</code></h3>
+    <p>SheetPulse couldn't load from the office network: every request to the proxy timed out. The VM wasn't down, and nothing in the page was broken.</p>
+    <ol>
+      <li><b>Diagnosis.</b> The office DNS returned a fake address (<code>169.253.253.10</code>) for <code>michaelportfolio.duckdns.org</code> instead of the VM's real IP (<code>151.145.89.129</code>). A direct HTTPS request to the real IP, using the same name, got a normal answer from the proxy. So the network blocks free dynamic-DNS addresses like <code>duckdns.org</code> by name, because malware uses them heavily. It doesn't block the VM itself.</li>
+      <li><b>Fix.</b> Registered <code>sheetpulse.org</code> at Spaceship. Its <code>api</code> subdomain points at the VM, and the bare <code>sheetpulse.org</code> stays free for other uses. Endings popular with spammers (<code>.click</code>, <code>.online</code>, <code>.cfd</code>…) were ruled out, because office filters often block them for the same reason they block DuckDNS.</li>
+      <li><b>No downtime.</b> Caddy serves both names from one site block (phase 6) and got the new certificate automatically on reload. The new address was checked from the office network (DNS, HTTPS certificate, a <code>401</code> from the proxy, and the CORS response) before <code>PROXY_BASE_URL</code> in <code>SheetPulse.html</code> was changed. That was the only code change. Once the dashboard was confirmed working at the office, the DuckDNS name was removed from the Caddyfile.</li>
+      <li><b>Nothing else needed changing.</b> Google Sign-In, the proxy's CORS allow-list and WebAuthn are all tied to the dashboard page's own address (<code>mneyshtadt-stack.github.io</code>), not the proxy's. Registered Face ID/fingerprint devices kept working. A move to Google Cloud Run was considered and dropped, because the domain alone solved the problem with the proxy code untouched.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">22</span>Chart ranges: 5D to MAX, and a price history tab</h3>
+    <p>The detail charts gained Google Finance-style range buttons: 1D, 5D, 1M, 6M, YTD, 1Y, 5Y and MAX. The work was mostly about getting daily history into a form the dashboard can read.</p>
+    <ol>
+      <li><b>The obstacle.</b> <code>GOOGLEFINANCE(symbol,"close",start,end,"DAILY")</code> returns daily history, and Google's docs say it can't be read by the Sheets API or Apps Script. Tested on the real sheet: through the proxy (Sheets API), VOO's history came back <code>#N/A</code>, while the TASE fund IBI.F35's came through. Apps Script could read both.</li>
+      <li><b>Two tabs.</b> <code>History</code> holds the formulas and is edited by hand like the Tracker: a start date in <code>B1</code>, one symbol per column pair in row 3 (<code>CURRENCY:USDILS</code> and every Market Universe ticker), and a history formula under each. <code>PriceHistory</code> holds plain values: <code>Date</code> | <code>USDILS</code> | one column per ticker, one row per trading date. Both tabs list the newest date first; in <code>History</code> that takes a <code>QUERY(…,"select * order by Col1 desc",1)</code> wrapper, because <code>GOOGLEFINANCE</code> returns oldest first. The dashboard sorts by date itself, so it doesn't depend on row order. <code>PriceHistory.gs</code> copies one into the other every morning at 07:00, merging rather than overwriting, so a block that is temporarily <code>#N/A</code> never erases earlier values. <code>createHistoryTab</code> builds a starter <code>History</code> tab once.</li>
+      <li><b>From prices to portfolio value.</b> For 1M and longer, the dashboard computes each day's value as current share count × that day's close × that day's USD/ILS rate (agorot ÷ 100 for the TASE funds), counting each holding only from its Tracker <code>Buy Date</code>, and carrying the last close forward over missing days. The last point is today's live value. It uses current holdings, so sold positions don't appear; a note under the chart says so.</li>
+      <li><b>5D</b> reuses <code>IntradayLog</code>: the last 5 trading dates, each clipped to the view's trading hours. The log now keeps 7 dates instead of 3 (<code>INTRADAY_KEEP_DATES</code>).</li>
+      <li><b>Behaviour.</b> The range bar sits under the chart. The choice survives the window's 5-minute refresh and resets to 1D when a window opens. A late-arriving 1D chart can't overwrite a range picked while it was loading.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">23</span>One log instead of two: <code>LastClose</code> folded into <code>IntradayLog</code></h3>
+    <ol>
+      <li><b>Every row carries more.</b> <code>IntradayLog</code>'s column C now holds the live USD/ILS rate (rounded to 4 decimals) on every row, not just at each market's open. A new column E, <code>USA Value ($)</code>, holds USA's holdings in dollars. That dollar figure was the only thing <code>LastClose</code> had that <code>IntradayLog</code> didn't.</li>
+      <li><b>Close rows.</b> Each market's close is its own row, stamped exactly at the close: TASE 17:30:00 (Friday 14:00:00), USA 16:00:00 New York time (normally 23:00:00 in Israel). It's filled green in the sheet. The dashboard reads each day's closes straight from those rows, and if one was ever missed, the last row before the close stands in. <code>IntradayLog</code> already keeps 7 trading days, the same span <code>LastClose</code> held.</li>
+      <li><b>FX markers.</b> A market's opening rate is taken from the row closest to its open (10:00 for TASE, 16:30 for USA), at or just before it.</li>
+      <li><b>Moving over.</b> A one-time <code>migrateLastCloseIntoIntradayLog</code> copied the dollar values and closing rates from <code>LastClose</code> onto the matching close rows and coloured the existing close rows green. The <code>LastClose</code> tab could then be deleted.</li>
+      <li><b>A bug found on the way.</b> On Fridays the logger treats TASE as open until 14:00, but its close window was 13:50–14:00, so the Friday close row was never written. The window is now 14:01–14:10, with the row stamped 14:00:00.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">24</span>Hardening the VM</h3>
+    <ol>
+      <li><b>SSH.</b> Password login was already off. Root login is now off too, via <code>/etc/ssh/sshd_config.d/00-hardening.conf</code> (<code>PermitRootLogin no</code>). <b>fail2ban</b> blocks repeated SSH login attempts.</li>
+      <li><b>Less exposed.</b> <code>rpcbind</code>, used only for network file sharing, is disabled. The proxy's secret files (<code>.env</code> and <code>webauthn-credentials.json</code>) are readable only by their owner (<code>600</code>). The system is fully updated.</li>
+      <li><b>Node 18 → 24.</b> Ubuntu's own Node 18 was out of support. Node 24, the current long-term version (supported until April 2028), comes from the NodeSource repository. Automatic Ubuntu updates don't cover it, so the Troubleshooting tab has a monthly update command.</li>
+      <li><b>n8n behind HTTPS.</b> n8n used to answer on <code>http://151.145.89.129:5678</code>, which was open to the internet, unencrypted, and had its secure-cookie protection turned off. It now listens on <code>127.0.0.1:5678</code> only. Caddy serves it at <code>https://n8n.sheetpulse.org</code> (a new A record in Spaceship), with <code>N8N_PROTOCOL=https</code> and <code>N8N_PROXY_HOPS=1</code>. The old port 5678 rules are gone from both firewall layers.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">25</span>The freeze, and freeze protection</h3>
+    <ol>
+      <li><b>What happened.</b> One night the VM stopped answering entirely. Connections were accepted, but SSH, Caddy and n8n never replied. The log showed no out-of-memory kill: with 1 GB of memory and <b>no swap</b>, Linux kept re-reading program files from disk ("thrashing") until nothing could run. n8n had read 1.49 GB from disk within hours of a reboot.</li>
+      <li><b>Getting it back.</b> When SSH doesn't answer, Oracle Cloud Shell still works, because it talks to Oracle's API rather than to the VM. The steps are to find the VM (<code>oci search resource structured-search …</code>), soft-reset it, and wait for <code>RUNNING</code>. All of this is in Diagnostics → Troubleshooting → <i>VM frozen or unreachable</i>.</li>
+      <li><b>Protection.</b> A 2 GB swap file, so idle memory can be parked instead of freezing the machine. The proxy is capped at 250 MB with a systemd drop-in (<code>MemoryHigh=150M</code>, <code>MemoryMax=250M</code>). n8n is capped at 450 MB in <code>docker-compose.yml</code> (<code>mem_limit</code>, plus <code>NODE_OPTIONS=--max-old-space-size=350</code>). Free memory after the change went from 187 MB to 586 MB. The system log keeps earlier boots, so the next incident leaves a trace.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">26</span>Diagnostics, a runbook, and smaller fixes</h3>
+    <ol>
+      <li><b>Diagnostics button</b>, also on the sign-in screen. It checks each link in order:
+        <ul>
+          <li>this device's internet;</li>
+          <li><code>api.sheetpulse.org</code> itself (a 12-second timeout detects a frozen VM);</li>
+          <li>the sign-in session and when it expires;</li>
+          <li>the proxy accepting it;</li>
+          <li>the Tracker data;</li>
+          <li>how fresh the newest IntradayLog row is;</li>
+          <li>whether the AI is set up;</li>
+          <li>n8n (its <code>/healthz</code> endpoint);</li>
+          <li>whether a newer build is live.</li>
+        </ul>
+        The first red row is where it breaks, with what to do. <b>Copy report</b> copies the results, never the session token.</li>
+      <li><b>Troubleshooting tab</b>: the commands from each investigation, grouped by where they run (Oracle Cloud Shell or PuTTY), each with a Copy button. A pinned bar at the top searches every command and jumps to a chapter. It's kept up to date with every deploy.</li>
+      <li><b>Sign out</b> finally shows under the title. It was always in the code, but on a restored session it was drawn before its place on the page existed. <b>The phone's Back button</b> now closes the open window instead of leaving the app: each window adds a history entry, and closing it with × removes that entry again.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">27</span>Pre-market and after-hours prices</h3>
+    <ol>
+      <li><b>The limitation.</b> <code>GOOGLEFINANCE()</code> has no extended-hours attribute; <code>price</code> stays at the last regular close. Google Finance's own quote page does show the pre-market or after-hours trade, in plain HTML.</li>
+      <li><b><code>ExtendedHours.gs</code></b> runs every 5 minutes during pre-market (04:00–09:30 New York time, 11:00–16:30 Israel) and after-hours (16:00–20:00 New York). For each current US holding, it reads Google Finance's page, finding the price by its "Pre-market" / "After hours" label rather than Google's generated class names. Each ticker's exchange is found once and remembered. If Google gives nothing for a ticker, Yahoo Finance's chart data is tried as a backup.</li>
+      <li><b>Where it goes.</b> Six columns at the right edge of the Investment Universe tab: <code>Ext Price</code>, <code>Ext Change</code>, <code>Ext Change %</code>, <code>Ext Session</code>, <code>Ext Updated</code>, <code>Ext Source</code>. Only the latest reading is kept. Pre-market values are cleared at the regular open; after-hours values stay until the next pre-market.</li>
+      <li><b>On the dashboard.</b> Market Universe's price card shows the extended-hours trade beside the regular price, in Google Finance's own layout. The Portfolio window's <b>Pre-Market</b> tab is a treemap of just the holdings that traded, sized by portfolio weight and colored by their extended-hours change. A summary line gives the session, the count and the weighted move.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">28</span>AI analysis — Google Gemini, percentages only</h3>
+    <ol>
+      <li><b>Why the proxy.</b> The AI key must never sit in the public page or repository, and the proxy already verifies the sign-in on every request. <code>sheetpulse-ai.js</code> is a module next to <code>index.js</code> (two lines hook it in after the sign-in check). It's published in the repo under <code>proxy/</code> and installed with one <code>curl</code> command.</li>
+      <li><b>Privacy.</b> On Gemini's free tier, Google may use what it's sent to improve its products. So only percentages leave the server: each holding's weight, total return, day change, pre-market change, sector and role, plus the USA/TASE split and the USD/ILS move. The module enforces this with a field whitelist, so no amount, total or share count can reach Google.</li>
+      <li><b>The free tier is often busy.</b> <code>gemini-3.8-flash</code> is tried, tried again after 2.5 seconds, then <code>gemini-3.7-flash</code>, <code>3.6-flash</code>, <code>3.5-flash</code> and <code>3.5-flash-lite</code>; <code>gemini-2.5-flash</code> is closed to new keys. Busy attempts don't count toward the 40-a-day limit. The key is sent in a header (<code>x-goog-api-key</code>), never in the URL.</li>
+      <li><b>On the dashboard.</b> <b>AI analysis</b> in Winners &amp; losers, with a question box and three suggested questions. Its instructions: explain, don't advise.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">29</span>The AI daily brief, written by the server</h3>
+    <ol>
+      <li><b>The problem.</b> A brief written in the morning described "0.00%, markets closed". The dashboard's portfolio day change resets overnight, while each holding still carried the last session's change, so the AI got contradictory numbers.</li>
+      <li><b>The fix.</b> The server writes the brief itself, automatically at <b>23:50 Israel time, Monday to Friday</b>, after both closes. It reads the Tracker directly, computes the portfolio's day move as the size-weighted change of the holdings (so the total always agrees with them), takes the USD/ILS change from <code>Q2</code> and the after-hours moves from the Ext columns, and saves the result in <code>ai-briefs.json</code> on the VM (the last 7 trading days). If Gemini is busy, it retries every 5 minutes until 03:00.</li>
+      <li><b>On the dashboard.</b> <b>AI daily brief</b> shows the saved brief instantly ("Brief for Monday, Sep 28 · written 23:50 automatically"), with a picker for earlier days. <b>Refresh</b> writes a new one: "so far today" while a market trades, otherwise the last finished session.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">30</span>Transactions: one line per purchase</h3>
+    <ol>
+      <li><b>The tab.</b> <code>Transactions</code> has the columns <code>Ticker</code> | <code>Shares</code> | <code>Buy Date</code> | <code>Cost/Share</code> | <code>Commission</code>, one line per purchase. A sale is a line with negative shares and no price.</li>
+      <li><b>The Tracker keeps one row per ticker.</b> For a converted ticker, its Shares, Average Cost and Buy Date are formulas over Transactions, written by hand per ticker:
+        <ul>
+          <li><code>SUMIFS</code> for the total shares;</li>
+          <li><code>SUMPRODUCT</code> for the share-weighted average cost, commissions included;</li>
+          <li><code>MINIFS</code> for the first purchase date.</li>
+        </ul>
+        Total Cost (=B×D) and Total Cost (ILS) (×Q1, today's rate) work unchanged on top of them. POWR was the first ticker converted.</li>
+      <li><b>History charts.</b> The dashboard reads each line as a separate purchase, so a purchase counts only from its own date and its cost is new money, not gain. A lot's ₪ cost is scaled from the row's own Total Cost (ILS), so it follows the Tracker's conventions. If a ticker ever has more than one Tracker row, the dashboard and the AI combine them into one holding.</li>
+    </ol>
+  </div>
+
+  <div class="phase">
+    <h3><span class="phase-num">31</span>Smaller dashboard changes</h3>
+    <ul>
+      <li><b>Always fresh.</b> Every open is a full "Refresh from sheet": on load, after signing in, and when the app returns to the foreground after more than a minute away. Auto-refresh defaults to every 5 minutes.</li>
+      <li><b>Winners &amp; losers.</b> Unchecking a holding (for example a +200% outlier) leaves it out of the bar scale, so the others aren't squashed. The choice is remembered per device.</li>
+      <li><b>Brand.</b> The header and the sign-in screen use the app icon itself (<code>icon-512.png</code>, bars plus the "SheetPulse" wordmark), with the name beside it in the header.</li>
+      <li><b>Design quick wins</b>, from a design audit:
+        <ul>
+          <li>an accurate footer (it still described "Publish to web");</li>
+          <li>a 12 px minimum text size;</li>
+          <li>fixed-width digits everywhere;</li>
+          <li>sentence-case labels;</li>
+          <li>in-page messages instead of <code>alert()</code> pop-ups;</li>
+          <li>balanced line wrapping.</li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+
+  <h2><span class="eyebrow">Design rationale</span>Day Change and currency movement</h2>
+  <p><code>Day Change</code> deliberately includes USD/ILS currency movement, not just each holding's own price movement — a considered design choice, not an oversight.</p>
+  <p>Your net worth is denominated in shekels; that's the currency you'll actually spend. If a US stock's price doesn't move at all but USD strengthens 1% against ILS, you really are 1% richer in ILS terms today — that's real, realizable wealth change, not a measurement quirk. Comparing today's <code>$price &times; today's rate</code> against yesterday's <code>$price &times; yesterday's rate</code> (what <code>LastClose</code> + the live rate does, see phase 17) correctly captures the combined effect of stock performance and currency movement, which is exactly what "how much richer/poorer am I today" has to mean for an ILS-based investor.</p>
+  <p>This is a different convention from Google Finance's own per-security <code>change</code>/<code>changepct</code> (the numbers behind the Holdings table's <code>Day Change (%)</code> column), which compares a security's price only against its own previous local-currency close and never factors in FX at all — the right number for judging a stock's own performance on its own exchange, but the wrong one for a portfolio's real ILS-denominated day-over-day change. SheetPulse deliberately uses two different conventions for two different questions: the per-ticker table answers "how did this stock do," the aggregate header answers "how did my wealth change." The FX-rate markers from phase 19 exist specifically to make the currency-driven portion of that second number visible, rather than leaving it silently blended into one figure.</p>
+  <div class="note"><b>Bottom line — what's actually being compared:</b> every <code>Day Change</code> figure (header stats, the intraday chart's <code>Prev. close</code> reference line, and the FX markers) is <i>today's live ILS value</i> minus <i><code>LastClose</code>'s recorded ILS value</i>. The <code>LastClose</code> side is a real historical figure, written once by Apps Script at the moment each market actually closed and never recalculated afterward — it was already <code>$price &times; that day's closing rate</code> at the instant it was written, not something reconstructed later from separate price/rate columns. The live side always uses whatever rate is live right now. Because one side is frozen at a past rate and the other moves with today's rate, the gap between them is, by construction, the combined effect of price movement and FX movement — there's no separate "FX adjustment" applied anywhere; it falls out of comparing a frozen number to a live one.</div>
+  <p><b>The <code>Market Value (USD)</code> tiles are a different, deliberately narrower question</b> — "how did the stock(s) themselves do, in their own currency" — so they're built to be as FX-clean as possible rather than FX-inclusive:</p>
+  <ul>
+    <li><b>USA-only view:</b> today's $ value is the live sum of each holding's own <code>Current Value ($)</code> (Tracker column H, real per-ticker dollar data, parsed via <code>col('Current Value ($)')</code> into each row's <code>valueUsd</code> and summed in <code>splitByMarket</code>'s <code>calc()</code> as <code>usdValue</code> — not derived by dividing the ILS total through today's rate), compared against <code>LastClose</code>'s recorded <code>USA market$</code> (<code>window.lastCloseUSD</code>) — a genuine dollars-to-dollars comparison with no currency movement mixed in at all. Wired into both <code>renderMarketDetailHeader</code> (initial render) and <code>syncHeaderToIntraday</code> (live intraday ticks, gated on a new <code>isUsSegment</code> parameter so the Portfolio chart's own ticks don't try to apply it).</li>
+    <li><b>Portfolio (combined) view:</b> since TASE holdings have no real independent dollar identity — their "$" figure only ever exists as a function of <i>some</i> exchange rate — <code>renderPortfolioHeader</code> splits into the two segments rather than dividing the whole ILS total by one rate: today's total is <code>(IL's ILS value &divide; today's live rate) + USA's real $ value</code>, and the reference side is <code>(LastClose's IL value &divide; LastClose's own recorded rate) + LastClose's real USA market$</code> — anchoring IL's unavoidable FX component to a frozen historical rate instead of today's live one, while USA's half stays fully FX-clean. This can never be as clean as the USA-only tile (there's no way around IL's FX dependency), but it removes the live-rate drift the naive whole-total-divided-by-today's-rate approach had.</li>
+  </ul>
+  <p>Both tiles fall back to the simpler derived estimate (dividing the ILS total through today's live rate) whenever the real underlying data — <code>Current Value ($)</code>, or <code>LastClose</code>'s <code>USA market$</code>/rate columns — isn't available yet for that day (e.g. before this shipped, or a day <code>LastClose</code>'s $/rate columns happen to be blank).</p>
+
+  <h2><span class="eyebrow">Reference</span>Every secret, and where it actually lives</h2>
+  <table>
+    <tr><th>Secret</th><th>Lives at</th><th>What it's for</th></tr>
+    <tr><td><code>GOOGLE_CLIENT_ID</code> / <code>GOOGLE_CLIENT_SECRET</code> (Desktop client)</td><td>the VM's <code>.env</code> file</td><td>Let the proxy read the Sheets API as the sheet owner</td></tr>
+    <tr><td><code>GOOGLE_REFRESH_TOKEN</code></td><td>the VM's <code>.env</code> file</td><td>Lets the proxy silently re-authenticate as the sheet owner, forever</td></tr>
+    <tr><td><code>ALLOWED_EMAIL</code></td><td>the VM's <code>.env</code> file</td><td>The one Google account the proxy will accept a sign-in from</td></tr>
+    <tr><td><code>WEB_CLIENT_ID</code> (Web OAuth client)</td><td>the VM's <code>.env</code> file, and embedded in SheetPulse's own JavaScript</td><td><i>Not secret</i> — identifies the app to Google Sign-In; safe to be public by design</td></tr>
+    <tr><td><code>SESSION_JWT_SECRET</code></td><td>the VM's <code>.env</code> file</td><td>Signs the short-lived session tokens issued after a successful WebAuthn unlock (phase 14)</td></tr>
+    <tr><td><code>RP_ID</code> / <code>RP_NAME</code> / <code>ORIGIN</code></td><td>the VM's <code>.env</code> file</td><td><i>Not secret</i> — WebAuthn's own relying-party domain/name/origin, checked on every biometric verification</td></tr>
+    <tr><td><code>webauthn-credentials.json</code></td><td>next to <code>index.js</code> on the VM</td><td>One entry per registered device: a public key + counter only — never anything biometric</td></tr>
+    <tr><td><code>GEMINI_API_KEY</code></td><td>the VM's <code>.env</code> file</td><td>Lets <code>sheetpulse-ai.js</code> call Google Gemini (free tier — no billing on its AI Studio project, phase 28). Optional: <code>GEMINI_MODEL</code>, <code>GEMINI_FALLBACK_MODELS</code>, <code>AI_DAILY_LIMIT</code></td></tr>
+    <tr><td><code>ai-briefs.json</code></td><td>next to <code>index.js</code> on the VM</td><td><i>Not secret</i> — the last 7 saved daily briefs (percentages-based text only, phase 29)</td></tr>
+    <tr><td>n8n owner login</td><td>n8n's own database in <code>~/.n8n</code> (backed up as <code>~/n8n-backup-*.tar.gz</code>, readable only by its owner)</td><td>Signs in to <code>https://n8n.sheetpulse.org</code>; the backup also holds n8n's encryption key</td></tr>
+    <tr><td><code>AUTH_TOKEN</code> <span style="color:var(--muted);">(retired)</span></td><td>still present in the VM's <code>.env</code> file, unused</td><td>The old shared static secret, superseded by Google Sign-In in phase 11</td></tr>
+    <tr><td>GitHub fine-grained PAT</td><td><code>C:\Users\michaelne\github-deploy-token.txt</code> (outside the synced folder)</td><td>Lets <code>deploy-to-github.ps1</code> push updates without git installed</td></tr>
+  </table>
+
+  <h2><span class="eyebrow">Reference</span>Every URL in the system</h2>
+  <table>
+    <tr><th>What</th><th>URL</th></tr>
+    <tr><td>SheetPulse (live)</td><td><a href="https://mneyshtadt-stack.github.io/SheetPulse/">mneyshtadt-stack.github.io/SheetPulse</a></td></tr>
+    <tr><td>GitHub repo</td><td><a href="https://github.com/mneyshtadt-stack/SheetPulse">github.com/mneyshtadt-stack/SheetPulse</a></td></tr>
+    <tr><td>Local test URL</td><td><code>http://localhost:8000/TestLocal.html</code> (via <code>TestLocal.bat</code>, phase 15)</td></tr>
+    <tr><td>Proxy base URL</td><td><code>https://api.sheetpulse.org</code> (AI routes: <code>/ai/analyze</code>, <code>/ai/status</code>, <code>/ai/brief</code>, <code>/ai/brief/refresh</code>)</td></tr>
+    <tr><td>n8n</td><td><code>https://n8n.sheetpulse.org</code> (port 5678 is closed to the internet)</td></tr>
+    <tr><td>AI module download (for the VM)</td><td><code>https://raw.githubusercontent.com/mneyshtadt-stack/SheetPulse/main/proxy/sheetpulse-ai.js</code></td></tr>
+    <tr><td>Gemini API key</td><td><a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> (personal Google account, project SheetPulse, no billing)</td></tr>
+    <tr><td>Oracle Cloud Shell (when the VM is frozen)</td><td>Oracle Console &rarr; the <code>&gt;_</code> icon at the top</td></tr>
+    <tr><td>Domain and DNS (<code>sheetpulse.org</code>)</td><td><a href="https://www.spaceship.com">spaceship.com</a> &rarr; Launchpad &rarr; Domain Manager</td></tr>
+    <tr><td>Old proxy name <span style="color:var(--muted);">(retired, no longer served)</span></td><td><code>https://michaelportfolio.duckdns.org</code> &middot; <a href="https://www.duckdns.org">duckdns.org</a></td></tr>
+    <tr><td>Google Cloud Console</td><td><a href="https://console.cloud.google.com">console.cloud.google.com</a></td></tr>
+    <tr><td>OAuth credentials page</td><td><a href="https://console.cloud.google.com/apis/credentials">console.cloud.google.com/apis/credentials</a></td></tr>
+  </table>
+
+  <div class="note">Everything on the Ubuntu/Oracle side is already configured and running on the VM exactly as documented above; nothing here is a pending task:
+    <ul>
+      <li>Node 24 from NodeSource, with <code>google-auth-library</code>, <code>@simplewebauthn/server</code>, <code>jsonwebtoken</code> and the <code>sheetpulse-ai.js</code> module;</li>
+      <li>the systemd unit with its 250 MB memory cap, and the 2 GB swap file;</li>
+      <li>the Caddyfile for <code>api.</code> and <code>n8n.sheetpulse.org</code>;</li>
+      <li>n8n in Docker, bound to 127.0.0.1 and capped at 450 MB;</li>
+      <li>fail2ban, root login off, rpcbind off;</li>
+      <li>both firewall layers.</li>
+    </ul>
+    Diagnostics &rarr; Troubleshooting has the commands to check each of them.</div>
+</div>
+
