@@ -795,6 +795,10 @@
   .pay-grid{border-collapse:separate; border-spacing:4px; font-size:12px; width:100%;}
   .pay-grid thead th{font-weight:500; color:var(--muted); padding:0 0 2px; text-align:center; white-space:nowrap;}
   .pay-grid thead th.pay-now{color:var(--accent); font-weight:700;}
+  .pay-grid .pay-years th:not(:first-child){text-align:left; font-weight:700; letter-spacing:.04em; padding:0 2px 3px; border-bottom:2px solid var(--line);}
+  .pay-grid .pay-years th.pay-yr-now{color:var(--accent); border-bottom-color:var(--accent);}
+  .pay-grid .pay-jan{position:relative;}
+  .pay-grid .pay-jan::before{content:''; position:absolute; left:-3px; top:-2px; bottom:-2px; border-left:1px solid var(--line);}
   .pay-grid thead th:first-child, .pay-grid th.pay-name{position:sticky; left:0; z-index:1; background:var(--panel); text-align:left;}
   .pay-grid th.pay-name{font-weight:500; padding-right:10px; max-width:200px;}
   .pay-name-in{display:flex; align-items:center;}
@@ -2159,7 +2163,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1796417484";
+const BUILD_ID = "1796418154";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -8418,6 +8422,9 @@ function renderPayments(){
 
   // Bill check grid over the chosen range, plus the months ahead with a bill or an expected one.
   const gridMonths = []; for(let k = thisM - paymentsRange + 1; k <= status.lastK; k++) gridMonths.push(k);
+  // Year row above the months (owner, 4 Dec 2026): one cell per year in view, and a line where January starts.
+  const thisY = Math.floor(thisM / 12), jan = k => k % 12 === 0 && k !== gridMonths[0];
+  const yearSpans = []; gridMonths.forEach(k => { const y = Math.floor(k / 12), last = yearSpans[yearSpans.length - 1]; if(last && last.y === y) last.n++; else yearSpans.push({y, n: 1}); });
   const cadenceWord = c => c === 1 ? 'monthly' : c === 12 ? 'yearly' : `every ${c} months`;
   const cellText = {confirmed: c => c.amount > 0 ? fmt(c.amount) : '✓ marked', paid: c => fmt(c.amount), late: () => 'late', due: c => fmt(c.amount), missing: () => 'missing', awaiting: () => 'not yet', expected: () => 'next', off: () => '·'};
   const phoneW = window.matchMedia && window.matchMedia('(max-width:600px)').matches;
@@ -8428,10 +8435,10 @@ function renderPayments(){
         <div class="pay-legs" role="group" aria-label="Bills shown">${status.payees.map(s => `<button type="button" class="pay-leg pay-leg-bill${checkHidden.has(s.payee) ? '' : ' on'}" aria-pressed="${!checkHidden.has(s.payee)}" aria-label="${esc(s.payee)}" data-bill="${esc(s.payee)}"><i style="--c:${colorOf(s.category)}"></i>${esc(s.payee)}</button>`).join('')}</div></details></div>
       <div class="pay-panel-note pay-hint" style="margin:-4px 0 8px;">Bills that state their month are checked month by month; the others by their usual rhythm · hover a month for the charge, card and period · click a bill above to hide or show its row</div>
       <div class="pay-grid-wrap"><table class="pay-grid">
-        <thead><tr><th></th>${gridMonths.map(k => `<th class="${k === thisM ? 'pay-now' : ''}">${monthLabel(k)}</th>`).join('')}</tr></thead>
+        <thead><tr class="pay-years"><th></th>${yearSpans.map(y => `<th colspan="${y.n}" class="${y.y === thisY ? 'pay-yr-now' : ''}">${y.y}</th>`).join('')}</tr><tr><th></th>${gridMonths.map(k => `<th class="${[k === thisM ? 'pay-now' : '', jan(k) ? 'pay-jan' : ''].join(' ').trim()}" aria-label="${monthLabel(k)}">${new Date(Math.floor(k / 12), k % 12, 1).toLocaleDateString('en-US', {month: 'short'})}</th>`).join('')}</tr></thead>
         <tbody>${status.payees.map((s, pi) => checkHidden.has(s.payee) ? '' : `<tr><th scope="row" class="pay-name"><div class="pay-name-in">${dot(s.category)}<span><b>${esc(s.payee)}</b><small>${esc(s.category)}<i> · ${s.byPeriod ? 'by bill month' : cadenceWord(s.cadence) + ', by month charged'}</i></small></span></div></th>${gridMonths.map(k => {
           const c = s.months[k] || {st: 'off'};
-          return `<td class="pay-cell ${c.st}" data-p="${pi}" data-k="${k}" data-payee="${esc(s.payee)}">${cellText[c.st](c)}</td>`; }).join('')}</tr>`).join('')}</tbody>
+          return `<td class="pay-cell ${c.st}${jan(k) ? ' pay-jan' : ''}" data-p="${pi}" data-k="${k}" data-payee="${esc(s.payee)}">${cellText[c.st](c)}</td>`; }).join('')}</tr>`).join('')}</tbody>
       </table></div>
       ${checkHidden.size >= status.payees.length ? '<div class="pm-note">All bills hidden: click one above to show it.</div>' : ''}
       <div id="payConfirm" class="pay-confirm" hidden></div>
