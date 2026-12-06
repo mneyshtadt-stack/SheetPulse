@@ -2163,7 +2163,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1796444424";
+const BUILD_ID = "1796542290";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -8900,7 +8900,8 @@ function buildShopOrders(input){
     if(o.events.some(x => x.event === e.event && Math.abs(x.ms - e.ms) < 86400000 && x.amount === e.amount)) return;   // the same email twice
     o.events.push(e); o.last = Math.max(o.last, e.ms); o.first = Math.min(o.first, e.ms);
     if(e.trk) o.trk.add(e.trk);
-    if(!o.items && e.items && !/^(confirmed|via paypal)$/i.test(e.items) && !/^\[/.test(e.items)) o.items = e.items;
+    // A name cut short ("…Spartak Mos...") gives way to a longer one from a later email (AliExpress, 6 Dec 2026).
+    if((!o.items || (/(\.\.\.|…)$/.test(o.items) && e.items.length > o.items.length)) && e.items && !/^(confirmed|via paypal)$/i.test(e.items) && !/^\[/.test(e.items)) o.items = e.items;
     if(!o.items && e.items === 'via PayPal') o.viaPayPal = true;
   };
   ev.forEach(e => {
