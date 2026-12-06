@@ -2163,7 +2163,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1796542290";
+const BUILD_ID = "1796542989";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -12179,7 +12179,9 @@ function wlPeriodStart(p){
 }
 async function wlPeriodRows(rows, p){
   if(p === 'buy') return rows;
-  if(p === '1D') return rows.map(r => ({...r, ret: r.change, wlDay: true}));
+  // Before the US opens (and all weekend) every US row's change is the dollar's move, the same % for all (6 Dec 2026: every
+  // US holding −0.25%): each ticker's own last-session move instead, as on the holdings map.
+  if(p === '1D'){ const usLast = !usSessionStartedToday(); return rows.map(r => ({...r, ret: usLast && isFinite(r.sessionChange) ? r.sessionChange : r.change, wlDay: true})); }
   const ph = await fetchPriceHistory(), start = wlPeriodStart(p);
   return rows.map(r => {
     const col = ph.cols[r.name];
@@ -12209,7 +12211,7 @@ async function renderWinLosePeriod(){
     }));
   }
   const title = document.getElementById('winloseTitle');
-  if(title) title.innerHTML = `Winners &amp; losers <span class="h2-sub">${meta[2]}</span>`;
+  if(title) title.innerHTML = `Winners &amp; losers <span class="h2-sub">${meta[2]}${wlPeriod === '1D' && !usSessionStartedToday() ? ' · USA: last session' : ''}</span>`;
   if(!wlSrc) return;
   const want = wlPeriod;
   let rows;
