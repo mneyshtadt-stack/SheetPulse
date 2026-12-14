@@ -1,0 +1,326 @@
+{
+ "asOf": "2026-10-16",
+ "note": "Research screens of each company's own filings (finance-skills stock-analysis, Screen mode). Research, not advice.",
+ "stocks": [
+  {
+   "ticker": "BAM",
+   "verdict": "Deeper look",
+   "asOf": "2026-10-16",
+   "valuation": "26.3x P/DE vs 22-37x (2022-25)",
+   "vsHistory": "Fair",
+   "strengths": [
+    "FRE $808m in Q2 2026, +20% YoY; LTM $3,201m, +19%.",
+    "Fee-bearing capital $672bn, +19%; $163bn raised in twelve months."
+   ],
+   "risks": [
+    "$45bn of $77bn Q2 fundraising from affiliate Wealth Solutions.",
+    "Corporate borrowings $3,466m, up from $2,478m at Dec-2025."
+   ],
+   "watch": "Q3 results 06-Nov-2026: FRE on the new non-GAAP definitions."
+  },
+  {
+   "ticker": "BLK",
+   "verdict": "Watch",
+   "asOf": "2026-10-16",
+   "valuation": "26.1x P/E vs 20.9-30.3x (2021-25)",
+   "vsHistory": "Fair",
+   "strengths": [
+    "Q3 2026 revenue $7.75bn, +19% YoY; net inflows $205bn",
+    "Q3 2026 GAAP diluted EPS $10.57 vs $8.43 (+25%)"
+   ],
+   "risks": [
+    "Q3 $564m non-cash contingent-consideration charge (Q3 2025: $93m)",
+    "GAAP operating margin 30.0% in Q3 2026, flat on Q3 2025"
+   ],
+   "watch": "Q4 2026: size of contingent-consideration charge in GAAP EPS"
+  },
+  {
+   "ticker": "BN",
+   "verdict": "Watch",
+   "asOf": "2026-10-16",
+   "valuation": "15.4x P/DE vs 13-22x (2021-25)",
+   "vsHistory": "Fair",
+   "strengths": [
+    "DE before realizations per share $0.61 in Q2 2026, +15% vs $0.53.",
+    "Net income to shareholders $364m vs $272m in Q2 (+34%)."
+   ],
+   "risks": [
+    "Operating Businesses DE LTM $1,547m vs $1,694m (-9%).",
+    "Corporate borrowings $14,711m, up from $14,301m at Dec-2025."
+   ],
+   "watch": "Q3 results 12-Nov-2026: DE/share vs $0.61; simplification close."
+  },
+  {
+   "ticker": "BRK.B",
+   "verdict": "Watch",
+   "asOf": "2026-10-16",
+   "valuation": "1.52x P/B vs 1.31-1.51x (2021-25)",
+   "vsHistory": "Rich",
+   "strengths": [
+    "Book value per B share $348.26 at Jun-26, up 4.7% since Dec-25.",
+    "Float $177.5 bn; cash and T-bills $359.2 bn at Jun-26."
+   ],
+   "risks": [
+    "GEICO pre-tax underwriting profit down 40% to $2.41 bn in 1H-26.",
+    "Insurance investment income after tax down $522 m (8.3%) in 1H-26."
+   ],
+   "watch": "Q3 10-Q: GEICO combined ratio vs 89.3% in 1H-26; cash use."
+  },
+  {
+   "ticker": "CEG",
+   "verdict": "Watch",
+   "asOf": "2026-10-16",
+   "valuation": "25.9x adj. P/E vs 18.6-37.6x (2023-25)",
+   "vsHistory": "Fair",
+   "strengths": [
+    "Adjusted operating EPS $2.55 in Q2 2026, +34% vs $1.91.",
+    "2026 adj. EPS guidance raised to $11.50-12.50 from $11.00-12.00."
+   ],
+   "risks": [
+    "Long-term debt $19,111m vs $7,250m at Dec-2025 (Calpine).",
+    "H1 op. cash flow $1,553m vs $1,584m; capex $2,521m vs $1,573m."
+   ],
+   "watch": "Q3 results: adjusted EPS vs $11.50-12.50 guidance."
+  },
+  {
+   "ticker": "COIN",
+   "verdict": "Watch",
+   "asOf": "2026-10-16",
+   "valuation": "7.7x price/sales vs 2.6-13.5x (2021-25)",
+   "vsHistory": "Fair",
+   "strengths": [
+    "Cash $8,614 m against $6,483 m of debt (30-Jun-26)",
+    "Subscription & services revenue $555.1 m in Q2 2026 (48% of net)"
+   ],
+   "risks": [
+    "H1 2026 net loss $753.6 m; Q2 total revenue $1,220.1 m, -19%",
+    "Q2 spot volume $146.4 bn vs $192.5 bn in Q1 2026"
+   ],
+   "watch": "Q3 transaction revenue vs $599.2 m; new chief accounting officer"
+  },
+  {
+   "ticker": "CRNT",
+   "verdict": "Watch",
+   "asOf": "2026-10-16",
+   "valuation": "0.48x EV/sales vs 0.50-1.02x (2021-25)",
+   "vsHistory": "Cheap",
+   "strengths": [
+    "Q2 2026 revenue $93.9m, up 14.2%; about $120m India bookings YTD",
+    "Net cash about $22.8m at 30-Jun-2026; H1 operating cash flow $11.6m"
+   ],
+   "risks": [
+    "Q2 gross margin 31.7% vs 34.6%; H1 2026 GAAP net loss $3.4m",
+    "India was 48% of Q2 2026 revenue; North America 22%"
+   ],
+   "watch": "Q3 gross margin toward 33.5-34.5% guide; revenue vs $355-385m"
+  },
+  {
+   "ticker": "ENB",
+   "verdict": "Watch",
+   "asOf": "2026-10-16",
+   "valuation": "11.7x P/DCF vs 8.7-11.5x (2021-25)",
+   "vsHistory": "Rich",
+   "strengths": [
+    "Q2 2026 DCF C$2,948m vs C$2,903m; H1 DCF up 1.8% to C$6,799m",
+    "2026 DCF/share guide C$5.70-6.10 reaffirmed; C$41bn secured backlog"
+   ],
+   "risks": [
+    "Debt/EBITDA 5.1x at 30-Jun-2026; C$3.0bn equity issued Sept 2026",
+    "CEO retires 31-Dec-2026; Q2 adjusted EPS C$0.63 vs C$0.65"
+   ],
+   "watch": "Q3 debt/EBITDA back toward 5.0x; Tallgrass closing; DCF/share vs guide"
+  },
+  {
+   "ticker": "FRFHF",
+   "verdict": "Watch",
+   "asOf": "2026-10-16",
+   "valuation": "1.32x P/B vs 0.77-1.51x (2021-25)",
+   "vsHistory": "Fair",
+   "strengths": [
+    "BVPS up 18.9% in 2025 to $1,260.19; $1,304.39 at Jun-26.",
+    "P&C combined ratio 93.6% in 1H-26; underwriting profit $840.2 m."
+   ],
+   "risks": [
+    "Debt to total capital 28.0% at Jun-26, up from 26.2% at Dec-25.",
+    "Pending IDBI (about US$5.6 bn) and Boots (up to US$2.3 bn) deals."
+   ],
+   "watch": "Q3-26: debt to capital vs 28.0%; IDBI and Boots approvals."
+  },
+  {
+   "ticker": "GS",
+   "verdict": "Watch",
+   "asOf": "2026-10-16",
+   "valuation": "12.9x P/E vs 6.4-17.1x (2021-25)",
+   "vsHistory": "Fair",
+   "strengths": [
+    "Q3 2026 net revenues $18.68bn, +23% YoY; ROE 18.7%",
+    "9M 2026 diluted EPS $55.56 vs $37.33 in 9M 2025"
+   ],
+   "risks": [
+    "Standardized CET1 12.4% (prelim.) vs 12.9% at 30-Jun-2026",
+    "9M 2026 EPS includes ~$3.20 from share-award tax benefit"
+   ],
+   "watch": "Q4 2026: final CET1 vs 12.4% prelim.; buyback pace"
+  },
+  {
+   "ticker": "JPM",
+   "verdict": "Watch",
+   "asOf": "2026-10-16",
+   "valuation": "14.4x P/E vs 10.3-16.1x (2021-25)",
+   "vsHistory": "Fair",
+   "strengths": [
+    "Q3 2026 net income $15.3bn; diluted EPS $5.57 vs $5.07",
+    "Q3 2026 GAAP net revenue $50.17bn vs $46.43bn (+8%)"
+   ],
+   "risks": [
+    "Standardized CET1 13.9% at 30-Sep-2026, from 14.1% at 30-Jun",
+    "Q3 $658m pre-tax securities loss; reported ROTCE 20%"
+   ],
+   "watch": "Q4 2026: whether CET1 stabilises at 13.9% and buyback pace"
+  },
+  {
+   "ticker": "L",
+   "verdict": "Watch",
+   "asOf": "2026-10-16",
+   "valuation": "1.17x P/B vs 0.80-1.16x (2021-25)",
+   "vsHistory": "Rich",
+   "strengths": [
+    "Shares outstanding down 24% since Dec-2020; BVPS $93.52 at Jun-26.",
+    "Parent cash and investments $4.4 bn vs debt $1.8 bn at Jun-26."
+   ],
+   "risks": [
+    "CNA P&C combined ratio 99.4% in 1H-26, up from 96.3%.",
+    "Stock at 1.17x book, above its own 2021-25 range top (1.16x)."
+   ],
+   "watch": "Q3 10-Q: CNA combined ratio vs 99.4% and reserve development."
+  },
+  {
+   "ticker": "MCO",
+   "verdict": "Deeper look",
+   "asOf": "2026-10-16",
+   "valuation": "29.2x adj. P/E vs 31.8-39.5x (2021-25)",
+   "vsHistory": "Cheap",
+   "strengths": [
+    "Ratings (MIS) adj. op. margin 68.3%; revenue $1,260 m, +25%",
+    "Analytics ARR $3,661 m, +9%; 99% of MA revenue recurring"
+   ],
+   "risks": [
+    "Transaction revenue $891 m, +34%: cyclical, highest-margin line",
+    "Total equity $3,166 m (30-Jun-26), down from $4,205 m on buybacks"
+   ],
+   "watch": "Q3 2026 MIS transaction revenue vs $891 m; a y/y fall trips trigger"
+  },
+  {
+   "ticker": "MKL",
+   "verdict": "Deeper look",
+   "asOf": "2026-10-16",
+   "valuation": "1.21x P/B vs 1.19-1.46x (2021-25)",
+   "vsHistory": "Cheap",
+   "strengths": [
+    "Markel Insurance combined ratio 92.8% in 1H-26 vs 96.5%.",
+    "BVPS $1,531.53 at Jun-26, up 3.7% since Dec-25."
+   ],
+   "risks": [
+    "$205.3 m credit-loss provision; Financial segment loss $112.7 m.",
+    "Industrial adjusted operating income down 23% to $124.7 m."
+   ],
+   "watch": "Q3 10-Q: further provisions on recoverables; Leadership Council."
+  },
+  {
+   "ticker": "MS",
+   "verdict": "Deeper look",
+   "asOf": "2026-10-16",
+   "valuation": "14.6x P/E vs 12.2-18.0x (2021-25)",
+   "vsHistory": "Fair",
+   "strengths": [
+    "Q3 2026 net revenues $20.34bn, +12% YoY; ROTCE 22.6%",
+    "9M 2026 diluted EPS $9.93 vs $7.53 in 9M 2025"
+   ],
+   "risks": [
+    "Expense efficiency ratio 67% in Q3 2026, flat on Q3 2025",
+    "Q3 provision $148m vs nil a year ago; $105m charge-offs"
+   ],
+   "watch": "Q3 10-Q final CET1 (14.9% estimate) and Q4 credit costs"
+  },
+  {
+   "ticker": "MSCI",
+   "verdict": "Deeper look",
+   "asOf": "2026-10-16",
+   "valuation": "30.7x adj. P/E vs 33.2-61.6x (2021-25)",
+   "vsHistory": "Cheap",
+   "strengths": [
+    "Index revenue $511.0 m, +17.5%; index run rate $2,027 m, +17.4%",
+    "Total run rate $3,479.7 m, +12.0%; retention 95.3%"
+   ],
+   "risks": [
+    "Asset-based fees $233.1 m, +26.6%, tied to equity market levels",
+    "Total debt $6.4 bn vs shareholders' deficit of $2,689.5 m"
+   ],
+   "watch": "Permanent chief accounting officer named; Q3 run-rate growth"
+  },
+  {
+   "ticker": "O",
+   "verdict": "Watch",
+   "asOf": "2026-10-16",
+   "valuation": "12.8x P/AFFO vs 12.7-19.9x (2021-25)",
+   "vsHistory": "Cheap",
+   "strengths": [
+    "AFFO/share up 3.8% in Q2 to $1.09; 2026 guide raised to $4.44-4.45",
+    "Occupancy 98.8%; net debt 5.4x EBITDAre; Fitch 'A' (Aug 2026)"
+   ],
+   "risks": [
+    "Credit-loss provisions $46.4m H1 2026 vs $20.3m; added back to AFFO",
+    "Real estate impairments still $144.4m in H1 2026 (H1 2025: $239.7m)"
+   ],
+   "watch": "Q3 credit-loss provisions vs $46.4m in H1; AFFO vs $4.44-4.45 guide"
+  },
+  {
+   "ticker": "OWL",
+   "verdict": "Watch",
+   "asOf": "2026-10-16",
+   "valuation": "10.4x P/DE vs 18-30x (2022-25)",
+   "vsHistory": "Cheap",
+   "strengths": [
+    "LTM FRE $1,578.6m, +15%; Q2 FRE margin 58.5% (57.0%).",
+    "Permanent capital $225.0bn, +10%; AUM $319.0bn, +12%."
+   ],
+   "risks": [
+    "Elevated redemption requests in some non-traded BDCs (10-Q).",
+    "2026 dividend $0.92 is 106% of LTM DE of $0.87 per share."
+   ],
+   "watch": "Q3 results: FPAUM vs $190.6bn; DE per share vs $0.22."
+  },
+  {
+   "ticker": "SPGI",
+   "verdict": "Deeper look",
+   "asOf": "2026-10-16",
+   "valuation": "24.7x adj. P/E vs 29.3-35.0x (2021-25)",
+   "vsHistory": "Cheap",
+   "strengths": [
+    "Ratings revenue $1,339 m, +17%; operating profit $913 m, +28%",
+    "Pro forma adj. EPS $4.83 Q2, +23%; H1 2026 adj. EPS $9.27"
+   ],
+   "risks": [
+    "Market Intelligence revenue $1,290 m, only +6% y/y in Q2",
+    "Debt $15,170 m vs cash $4,141 m (30-Jun-26, pre-spin)"
+   ],
+   "watch": "Q3 2026 post-spin balance sheet: net debt vs operating profit"
+  },
+  {
+   "ticker": "WPC",
+   "verdict": "Watch",
+   "asOf": "2026-10-16",
+   "valuation": "12.5x P/AFFO vs 11.6-16.0x (2021-25)",
+   "vsHistory": "Fair",
+   "strengths": [
+    "Q2 2026 AFFO/share $1.34; 2026 AFFO guide $5.19-5.27",
+    "Occupancy 98.5%; over $1.9bn 2026 investment visible (10-Sep-2026)"
+   ],
+   "risks": [
+    "Hellweg: binding leases on 9 of 16 stores, 64% of its rent",
+    "Real estate impairments $119.4m in H1 2026; net debt 5.5x EBITDA"
+   ],
+   "watch": "Q3 AFFO/share vs $5.19-5.27 guide; Hellweg re-letting progress"
+  }
+ ]
+}
