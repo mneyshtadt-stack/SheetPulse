@@ -452,6 +452,40 @@
   .pulse-foot{margin-top:8px; font-size:12px; color:var(--muted);}
   .pulse-tip{max-width:380px; font-size:13px; line-height:1.55;}
   #universeHolding{margin:4px 0 18px;}
+  #universeViewBar{margin:0;}
+  .ug-row{display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin:6px 0 16px; font-family:var(--sans);}
+  .ug-box{border:1px solid var(--line); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:6px; background:var(--panel);}
+  .ug-k{font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.03em; color:var(--muted);}
+  .ug-big{font-size:20px; font-weight:700; color:var(--ink);}
+  .ug-sub, .ug-wait{font-size:13px; color:var(--muted); line-height:1.45;}
+  .ug-sub.up{color:var(--up-ink); font-weight:600;} .ug-sub.down{color:var(--down-ink); font-weight:600;}
+  .ug-pills{display:flex; flex-wrap:wrap; gap:6px; align-items:center;}
+  .ug-track{position:relative; height:24px; margin-top:4px;}
+  .ug-track::before{content:''; position:absolute; left:0; right:0; top:10px; height:4px; border-radius:2px; background:var(--line);}
+  .ug-px{position:absolute; top:2px; width:4px; height:20px; margin-left:-2px; border-radius:2px; background:var(--ink);}
+  .ug-cost{position:absolute; top:5px; width:14px; height:14px; margin-left:-7px; border-radius:50%; border:2px solid var(--accent); background:var(--panel); box-sizing:border-box;}
+  .ug-ends{display:flex; justify-content:space-between; font-size:12px; color:var(--muted);}
+  .ug-key-px{display:inline-block; width:4px; height:12px; border-radius:2px; background:var(--ink); vertical-align:-1px;}
+  .ug-key-cost{display:inline-block; width:10px; height:10px; border-radius:50%; border:2px solid var(--accent); vertical-align:-1px;}
+  #universeRoles:empty{display:none;}
+  #universeRoles{display:flex; flex-direction:column; gap:10px; margin:4px 0 18px; font-family:var(--sans);}
+  .ur-intro{margin:0 0 2px; font-size:13px; color:var(--muted);}
+  .ur-row{display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; border:1px solid var(--line); border-radius:12px; padding:12px 16px; background:var(--panel);}
+  .ur-name{flex:0 0 220px; min-width:0; display:flex; flex-direction:column; gap:3px; font-size:15px; color:var(--ink);}
+  .ur-name small{font-size:12px; color:var(--muted); line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .ur-mid{flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:8px;}
+  .ur-bar{height:10px; border-radius:5px; background:var(--hover); overflow:hidden;}
+  .ur-bar i{display:block; height:100%; border-radius:5px; background:var(--accent);}
+  .ur-chips{display:flex; flex-wrap:wrap; gap:6px;}
+  .ur-chip{font:600 13px var(--sans); min-height:32px; padding:0 10px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer;}
+  .ur-chip small{font-weight:500; color:var(--muted);}
+  .ur-chip.watch{background:var(--hover); color:var(--muted); font-weight:500;}
+  .ur-chip:hover{border-color:var(--accent);}
+  .ur-chip:focus-visible{outline:2px solid var(--accent); outline-offset:1px;}
+  .ur-pct{flex:0 0 150px; text-align:right; display:flex; flex-direction:column; gap:2px; font-size:20px; color:var(--ink);}
+  .ur-flag{font-size:12px; font-weight:600;}
+  .ur-flag.warn{color:var(--warn-ink);} .ur-flag.down{color:var(--down-ink);}
+  @media (max-width:600px){ .ur-chip{min-height:44px;} .ur-name, .ur-pct{flex:1 1 100%; text-align:left;} }
   #universeHolding .uh-title{font-family:var(--sans); font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.03em; color:var(--muted); margin-top:6px;}
   #universeHolding .uh-table{margin-top:6px;}
   #universeHolding .uh-table thead th{cursor:default;}
@@ -1132,15 +1166,15 @@
   .price-warn{display:inline-flex; vertical-align:-3px; margin-left:6px; cursor:help;}
   /* One segmented control for every range / period / broker choice (29 Oct 2026 redesign): a tinted track, the
      chosen option a raised white pill; 36 px tall, 44 px on a phone. */
-  #chartRangeBar, #universeRangeBar, #winlosePeriod{display:inline-flex; flex-wrap:wrap; gap:2px; padding:3px; border-radius:10px; background:var(--hover); margin:10px 0 4px; font-family:var(--sans);}
+  #chartRangeBar, #universeRangeBar, #universeViewBar, #winlosePeriod{display:inline-flex; flex-wrap:wrap; gap:2px; padding:3px; border-radius:10px; background:var(--hover); margin:10px 0 4px; font-family:var(--sans);}
   #universeRangeBar{margin:0 0 0 auto;}
   #chartRangeBar{display:flex; width:fit-content; margin:14px 0 0 auto;}
-  #chartRangeBar button, #universeRangeBar button, #winlosePeriod button{background:transparent; border:0; border-radius:8px; min-height:36px; padding:0 13px; white-space:nowrap; font-size:13px; font-weight:500; color:var(--muted); cursor:pointer; font-family:inherit;}
-  #chartRangeBar button:hover, #universeRangeBar button:hover, #winlosePeriod button:hover{color:var(--ink);}
-  #chartRangeBar button.active, #universeRangeBar button.active, #winlosePeriod button.active{background:var(--panel); color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(14,26,43,0.14);}
-  #chartRangeBar button:focus-visible, #universeRangeBar button:focus-visible, #winlosePeriod button:focus-visible{outline:2px solid var(--accent); outline-offset:1px;}
+  #chartRangeBar button, #universeRangeBar button, #universeViewBar button, #winlosePeriod button{background:transparent; border:0; border-radius:8px; min-height:36px; padding:0 13px; white-space:nowrap; font-size:13px; font-weight:500; color:var(--muted); cursor:pointer; font-family:inherit;}
+  #chartRangeBar button:hover, #universeRangeBar button:hover, #universeViewBar button:hover, #winlosePeriod button:hover{color:var(--ink);}
+  #chartRangeBar button.active, #universeRangeBar button.active, #universeViewBar button.active, #winlosePeriod button.active{background:var(--panel); color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(14,26,43,0.14);}
+  #chartRangeBar button:focus-visible, #universeRangeBar button:focus-visible, #universeViewBar button:focus-visible, #winlosePeriod button:focus-visible{outline:2px solid var(--accent); outline-offset:1px;}
   @media (max-width:600px){
-    #chartRangeBar button, #universeRangeBar button, #winlosePeriod button, #mdBrokerFilter button{min-height:44px; padding:0 8px;}
+    #chartRangeBar button, #universeRangeBar button, #universeViewBar button, #winlosePeriod button, #mdBrokerFilter button{min-height:44px; padding:0 8px;}
     #chartRangeBar, #winlosePeriod{flex-wrap:nowrap; max-width:100%; overflow-x:auto;}   /* one row; scrolls if it can't fit */
     .md-tabs{overflow-x:auto; flex-wrap:nowrap; scrollbar-width:none;}
     .md-tab{flex:none; white-space:nowrap; font-size:13px; margin-right:16px;}
@@ -2135,6 +2169,7 @@
     <div id="universeSearchWrap">
       <input type="text" id="universeSearch" placeholder="Search ticker…">
       <span id="universeStatus"></span>
+      <div id="universeViewBar" role="group" aria-label="Show as"></div>
       <div id="universeQuoteCard"></div>
       <div id="universeRangeBar" style="display:none;"></div>
     </div>
@@ -2143,6 +2178,7 @@
       <div id="universeChart"></div>
       <div id="universeHolding"></div>
       <div id="universePulse"></div>
+      <div id="universeRoles"></div>
       <table id="universeTable">
         <thead><tr></tr></thead>
         <tbody></tbody>
@@ -2170,7 +2206,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1797346439";
+const BUILD_ID = "1797348762";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -4059,7 +4095,7 @@ function renderUniverseHolding(row){
   if(!row){ el.innerHTML = ''; return; }
   const r = pfEnrichHolding(row);
   const head = PF_COLS.map(c => `<th class="${c.key === 'name' ? '' : 'num'}">${c.label}</th>`).join('');
-  el.innerHTML = `<div class="uni-facts-phone">${universeFactsHtml(universeRows.find(u => u.ticker === row.name))}</div><div class="uh-title">Your holding</div>
+  el.innerHTML = `<div class="uni-facts-phone">${universeFactsHtml(universeRows.find(u => u.ticker === row.name))}</div>${universeGlanceHtml(r)}<div class="uh-title">Your holding</div>
     <table class="md-holdings-table md-pf-table uh-table">
       <thead><tr><th class="expand-col"></th>${head}</tr></thead>
       <tbody>${pfHoldingRowsHtml(r).replace(/ style="display:none;"/g, '')}</tbody>
@@ -4072,9 +4108,108 @@ function renderUniverseHolding(row){
   el.querySelectorAll('tr.pf-row').forEach(tr => tr.removeAttribute('title'));
   el.querySelectorAll('td.pf-avg').forEach(c => { c.style.cursor = 'help'; attachHoverTooltip(c, () => avgCostExplainHtml(r)); });
   wirePfGainTips(el);
+  fillUniverseRange(el.querySelector('.ug-range'), r);
   if(pfNeedsUsdIls([r])) ensureUsdIlsHistory().then(() => {
     if(usdIlsHistory && universeCardTicker === row.name) renderUniverseHolding(row);
   });
+}
+
+// "At a glance" row above Your holding (15 Dec 2026, owner's pick 3 on the canvas "SheetPulse Market Universe ideas"):
+// where the price sits in its 1-year range with your average cost, your position, and the Pulse Check labels.
+function universeGlanceHtml(r){
+  const total = (window.lastRows || []).reduce((s, h) => s + (h.value > 0 ? h.value : 0), 0);
+  const share = total && r.value > 0 ? r.value / total * 100 : NaN;
+  const {open} = pfOpenLots(r);
+  const dates = open.map(l => l.date).filter(Boolean).sort();
+  const last = dates.length ? txDateMs(dates[dates.length - 1]) : NaN;
+  const ret = !isNaN(r.totalGain) && r.value - r.totalGain > 0 ? r.totalGain / (r.value - r.totalGain) * 100 : r.ret;
+  const p = pulseCheck[String(r.name).toUpperCase()];
+  const ils = n => '₪' + Math.round(n).toLocaleString('en-US');
+  return `<div class="ug-row">
+    <div class="ug-box"><div class="ug-k">Where the price sits (1 year)</div><div class="ug-range"><span class="ug-wait">Loading…</span></div></div>
+    <div class="ug-box"><div class="ug-k">Your position</div>
+      <div class="ug-big">${r.value > 0 ? ils(r.value) : '—'}</div>
+      ${isFinite(ret) ? `<div class="ug-sub ${ret >= 0 ? 'up' : 'down'}">${sgnPct(ret, 1)} since purchase</div>` : ''}
+      <div class="ug-sub">${open.length} open ${open.length === 1 ? 'buy' : 'buys'}${isNaN(last) ? '' : ' · last ' + new Date(last).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'})}${isFinite(share) ? ' · ' + share.toFixed(1) + '% of portfolio' : ''}</div></div>
+    <div class="ug-box"><div class="ug-k">Pulse Check</div>
+      ${p ? `<div class="ug-pills">${pulseBadgeHtml(p)}</div><div class="ug-sub">Checked ${pulseAsOfLabel(p)}; details below</div>` : '<div class="ug-sub">Not researched yet</div>'}</div>
+  </div>`;
+}
+// The range bar: low and high of the last year's PriceHistory closes (with today's price), a tick for the price
+// and a ring for your average cost, both in the ticker's own currency.
+async function fillUniverseRange(box, r){
+  if(!box) return;
+  const money = n => (ISRAELI_TICKERS.includes(r.name) ? '' : '$') + n.toLocaleString('en-US', {maximumFractionDigits: 2}) + (ISRAELI_TICKERS.includes(r.name) ? ' ILA' : '');
+  let closes = [];
+  try{
+    const ph = await fetchPriceHistory(), col = ph.cols[r.name] || [], from = Date.now() - 365 * 86400000;
+    closes = col.filter((v, i) => ph.dates[i] >= from && v > 0);
+  } catch(_){}
+  if(r.price > 0) closes.push(r.price);
+  if(closes.length < 2){ box.innerHTML = '<span class="ug-sub">No price history yet</span>'; return; }
+  let lo = Math.min(...closes), hi = Math.max(...closes);
+  const cost = r.avgCost > 0 ? r.avgCost : NaN;
+  if(isFinite(cost)){ lo = Math.min(lo, cost); hi = Math.max(hi, cost); }   // a cost outside the year's range sits at its end
+  const pos = v => hi > lo ? ((v - lo) / (hi - lo) * 100).toFixed(1) + '%' : '50%';
+  box.innerHTML = `<div class="ug-track" role="img" aria-label="Price ${money(r.price)} in a 1-year range of ${money(Math.min(...closes))} to ${money(Math.max(...closes))}">
+      ${isFinite(cost) ? `<span class="ug-cost" style="left:${pos(cost)}"></span>` : ''}<span class="ug-px" style="left:${pos(r.price)}"></span></div>
+    <div class="ug-ends"><span>Low ${money(Math.min(...closes))}</span><span>High ${money(Math.max(...closes))}</span></div>
+    <div class="ug-sub"><span class="ug-key-px"></span> price ${money(r.price)}${isFinite(cost) ? ` &nbsp;<span class="ug-key-cost"></span> your average cost ${money(cost)}` : ''}</div>`;
+}
+
+// "Roles" view of Market Universe (15 Dec 2026, owner's pick 2 on the same canvas): tickers grouped by the first part
+// of their Role Group (Growth / Core and Growth / Global count as Growth), each group's share of the portfolio, the
+// markets it helps in, and what stands out: nothing held, or a holding whose Pulse Check fails.
+function universeRolesHtml(){
+  const held = {};
+  (window.lastRows || []).forEach(h => { if(h.value > 0) held[h.name] = (held[h.name] || 0) + h.value; });
+  const total = Object.values(held).reduce((a, b) => a + b, 0);
+  const groups = new Map();
+  universeRows.forEach(u => {
+    const key = (u.roleGroup || 'Other').split('/')[0].trim() || 'Other';
+    if(!groups.has(key)) groups.set(key, {name: key, value: 0, held: [], watch: [], helps: []});
+    const g = groups.get(key);
+    if(held[u.ticker]){ g.value += held[u.ticker]; g.held.push(u); } else g.watch.push(u);
+    if(u.whenItHelps && !g.helps.includes(u.whenItHelps)) g.helps.push(u.whenItHelps);
+  });
+  const list = [...groups.values()].sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
+  const max = Math.max(...list.map(g => g.value), 1);
+  const chip = (u, isHeld) => {
+    const pc = isHeld && total ? ` <small>${(held[u.ticker] / total * 100).toFixed(1)}%</small>` : '';
+    return `<button type="button" class="ur-chip${isHeld ? '' : ' watch'}" data-t="${escAttr(u.ticker)}" title="${escAttr((u.roleName ? u.roleName + ': ' : '') + (u.name || ''))}${isHeld ? '' : ' (watchlist)'}">${escAttr(u.ticker)}${pc}</button>`;
+  };
+  return `<p class="ur-intro">Grouped by the Role Group in your Tracker. Bars are each role's share of what you hold; grey tickers are on the watchlist only.</p>`
+    + list.map(g => {
+      const fails = g.held.filter(u => { const p = pulseCheck[u.ticker.toUpperCase()]; return p && pulseVerdictClass(p.verdict) === 'fails'; });
+      const flag = !g.held.length ? '<span class="ur-flag warn">Nothing held</span>'
+        : fails.length ? `<span class="ur-flag down">${fails.map(u => escAttr(u.ticker)).join(', ')} ${fails.length === 1 ? 'fails' : 'fail'} Pulse Check</span>` : '';
+      return `<div class="ur-row">
+        <div class="ur-name"><b>${escAttr(g.name)}</b>${g.helps.length ? `<small title="${escAttr(g.helps.join('; '))}">Helps in: ${escAttr(g.helps[0])}</small>` : ''}</div>
+        <div class="ur-mid"><div class="ur-bar"><i style="width:${(g.value / max * 100).toFixed(1)}%"></i></div>
+          <div class="ur-chips">${g.held.sort((a, b) => held[b.ticker] - held[a.ticker]).map(u => chip(u, true)).join('')}${g.watch.map(u => chip(u, false)).join('')}</div></div>
+        <div class="ur-pct"><b>${total ? (g.value / total * 100).toFixed(1) + '%' : '—'}</b>${flag}</div>
+      </div>`;
+    }).join('');
+}
+let universeView = (() => { try{ return localStorage.getItem('sp_uniView') === 'roles' ? 'roles' : 'table'; } catch(_){ return 'table'; } })();
+function renderUniverseView(){
+  const bar = document.getElementById('universeViewBar'), roles = document.getElementById('universeRoles'), table = document.getElementById('universeTable');
+  if(!bar || !roles || !table) return;
+  bar.innerHTML = [['table', 'Table'], ['roles', 'Roles']].map(([k, l]) => `<button type="button" data-view="${k}" class="${k === universeView ? 'active' : ''}" aria-pressed="${k === universeView}">${l}</button>`).join('');
+  bar.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    universeView = b.dataset.view;
+    try{ localStorage.setItem('sp_uniView', universeView); } catch(_){}
+    renderUniverseView();
+  }));
+  const isRoles = universeView === 'roles';
+  table.style.display = isRoles ? 'none' : '';
+  roles.innerHTML = isRoles ? universeRolesHtml() : '';
+  roles.querySelectorAll('.ur-chip').forEach(c => c.addEventListener('click', () => {
+    const h = (window.lastRows || []).find(x => x.name === c.dataset.t);
+    if(h){ openUniverseForTicker(h); document.getElementById('universeCard').scrollTo({top: 0, behavior: 'smooth'}); return; }
+    universeView = 'table'; universeFilter = c.dataset.t; document.getElementById('universeSearch').value = c.dataset.t;
+    renderUniverseTable();
+  }));
 }
 
 // The card's pre-market / after-hours part, from the Ext columns ExtendedHours.gs keeps in the
@@ -13540,7 +13675,7 @@ const UNIVERSE_COLS = [
 // from the Investment Universe sheet, same tab used for treemap logo lookups.
 let universeRows = UNIVERSE_DATA.map(d => ({
   ticker:d[0], name: TICKER_NAME_MAP[d[0]] || '', sector:d[1], subtheme:d[2], category:d[3], roleInPortfolio:d[4],
-  overview:d[5], roleName:d[7], whenItHelps:d[9]
+  overview:d[5], roleGroup:d[6], roleName:d[7], whenItHelps:d[9]
 }));
 let universeSort = {key:'ticker', dir:1};
 let universeFilter = '';
@@ -13554,7 +13689,7 @@ async function fetchUniverseRows(){
   const col = name => headers.indexOf(name);
   const cTicker = col('Ticker'), cName = col('Name'), cSector = col('Sector'), cSubtheme = col('Sub Theme'),
         cCategory = col('Category'), cRoleInPortfolio = col('Role in Portfolio'), cOverview = col('Overview'),
-        cRoleName = col('Role Name'), cWhenItHelps = col('When It Helps'),
+        cRoleName = col('Role Name'), cRoleGroup = col('Role Group'), cWhenItHelps = col('When It Helps'),
         cLogo = headers.findIndex(h => h.toLowerCase() === 'logo'),
         cExtPrice = col('Ext Price'), cExtChange = col('Ext Change'), cExtPct = col('Ext Change %'),
         cExtSession = col('Ext Session'), cExtUpdated = col('Ext Updated'), cExtSource = col('Ext Source');
@@ -13574,6 +13709,7 @@ async function fetchUniverseRows(){
       roleInPortfolio: cRoleInPortfolio>=0 ? (r[cRoleInPortfolio]||'').trim() : '',
       overview: cOverview>=0 ? (r[cOverview]||'').trim() : '',
       roleName: cRoleName>=0 ? (r[cRoleName]||'').trim() : '',
+      roleGroup: cRoleGroup>=0 ? (r[cRoleGroup]||'').trim() : '',
       whenItHelps: cWhenItHelps>=0 ? (r[cWhenItHelps]||'').trim() : '',
       logoUrl: cLogo>=0 ? (r[cLogo]||'').trim() : '',
       // Pre-market / after-hours quote kept by ExtendedHours.gs (blank outside those sessions).
@@ -13691,6 +13827,7 @@ function renderUniverseTable(){
       renderUniverseTable();
     });
   });
+  renderUniverseView();
 }
 
 document.getElementById('universeSearch').addEventListener('input', (e)=>{
