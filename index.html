@@ -132,6 +132,7 @@
   .hdr-seg.sep{background:transparent; border:0; padding:0; gap:8px;}
   .hdr-seg.sep button{background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:9px 13px;}
   .hdr-seg.sep button:hover{background:var(--hover);}
+  .ut-dot{width:9px; height:9px; border-radius:50%; background:var(--up-4); box-shadow:0 0 0 2px var(--panel); flex:none;}
   .hdr-seg button svg{width:15px; height:15px; color:var(--muted); flex:none;}
   .hdr-seg button:hover{background:var(--hover);}
   .hdr-seg button:hover svg{color:var(--accent);}
@@ -2231,7 +2232,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1797351466";
+const BUILD_ID = "1797352074";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -4283,11 +4284,24 @@ function universeTargetsHtml(){
     ${rows.length ? `<div class="x-scroll"><table class="ut-table"><thead><tr><th>Ticker</th><th>Pulse</th><th class="num">Price</th><th class="num">Target</th><th>Distance</th><th>Why</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`
       : '<p class="ur-intro">No targets yet. Pick a ticker and the price you would buy it at.</p>'}`;
 }
+// Home page: a green dot on the Market Universe button while a buy target is reached (15 Dec 2026, owner's request),
+// redrawn with every price refresh (render) and every target change. Its title names the tickers.
+function updateTargetDot(){
+  const b = document.getElementById('universeBtn');
+  if(!b) return;
+  const hit = uniTargetRows().filter(r => r.gap <= 0).map(r => r.t);
+  let d = b.querySelector('.ut-dot');
+  if(!hit.length){ if(d) d.remove(); b.title = 'Browse the full research watchlist'; return; }
+  if(!d){ d = document.createElement('span'); d.className = 'ut-dot'; b.appendChild(d); }
+  const msg = `Buy target reached: ${hit.join(', ')}`;
+  d.setAttribute('role', 'img'); d.setAttribute('aria-label', msg); b.title = msg;
+}
 let universeView = (() => { try{ const v = localStorage.getItem('sp_uniView'); return ['matrix', 'roles', 'targets'].includes(v) ? v : 'table'; } catch(_){ return 'table'; } })();
 function renderUniverseView(){
   const bar = document.getElementById('universeViewBar'), alt = document.getElementById('universeAlt'), table = document.getElementById('universeTable');
   if(!bar || !alt || !table) return;
   const hit = uniTargetRows().filter(r => r.gap <= 0).length;
+  updateTargetDot();
   bar.innerHTML = [['table', 'Table'], ['matrix', 'Matrix'], ['roles', 'Roles'], ['targets', 'Targets' + (hit ? ` · ${hit} reached` : '')]].map(([k, l]) => `<button type="button" data-view="${k}" class="${k === universeView ? 'active' : ''}" aria-pressed="${k === universeView}">${l}</button>`).join('');
   bar.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
     universeView = b.dataset.view;
@@ -12229,6 +12243,7 @@ function render(rows, totals){
   if(!window.namesAsked){ window.namesAsked = true; fetchUniverseRows().then(r => { universeRows = r; if(document.getElementById('marketDetailModal').classList.contains('open') && document.querySelector('.md-pf-table')) renderMarketDetailTable(); }).catch(() => { window.namesAsked = false; }); }
   window.lastRows = rows;
   window.lastTotals = totals;
+  updateTargetDot();
   window.snap = {rows, split: splitByMarket(rows)};
   renderGauge(rows, totals);
   const fmt = n => "₪" + n.toLocaleString('en-US',{maximumFractionDigits:0});
