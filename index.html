@@ -281,6 +281,12 @@
   }
   .nw-year-btn:hover{color:var(--ink); border-color:var(--accent);}
   .nw-year-btn.active{border-color:var(--accent); color:var(--accent); font-weight:600;}
+  /* Net Worth "Show <last year> behind" box and the chart key for it (15 Dec 2026). */
+  .nw-behind{display:inline-flex; align-items:center; gap:6px; font-family:var(--sans); font-size:12px; color:var(--ink); margin-left:6px; min-height:30px; cursor:pointer;}
+  .nw-behind input{width:16px; height:16px; accent-color:var(--accent); margin:0;}
+  .nw-behind-key{display:inline-flex; gap:14px; margin-left:14px; font-size:12px; font-weight:400; color:var(--muted); vertical-align:middle;}
+  .nw-behind-key span{display:inline-flex; align-items:center; gap:6px;}
+  .nw-behind-key i{display:inline-block; width:16px; height:0;}
   #marketDetailClose:hover{color:var(--ink);}
   /* Portfolio window's Broker filter (Tracker column R "Platform"), between the title and the close button. */
   #mdBrokerFilter{display:none; margin:4px 16px 0 auto; align-items:center; gap:8px; font-family:var(--sans);}
@@ -1441,6 +1447,7 @@
     #marketDetailHeader > div:first-child, #universeHeader > div:first-child, #diagHeader > div:first-child{display:flex; align-items:baseline; column-gap:10px; flex-wrap:wrap; min-width:0;}
     #marketDetailHeader h3, #universeHeader h3, #diagHeader h3{font-size:17px; margin:0;}
     #nwYearSwitcher.open{margin:2px 0 4px;}
+    .nw-year-btn, .nw-behind{min-height:44px;}
     #marketDetailBody{padding:8px 16px 14px;}
     #marketDetailBody .md-tabs{position:sticky; top:-8px; z-index:3; background:var(--paper);}
     #universeCard{overflow-y:auto; overflow-x:hidden;}
@@ -2163,7 +2170,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1797279339";
+const BUILD_ID = "1797346439";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -6719,19 +6726,33 @@ function nwEndLabelSvg(p, v, color){
 // Every month while there are 30 px for one, else every 2nd or 3rd, counted back from the latest so it always shows (31 Oct 2026:
 // at phone width "AprMayJun" ran together).
 function nwLabelEvery(stepX){ return Math.max(1, Math.ceil(30 / Math.max(stepX, 1))); }
+const NW_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function nwMonthIdx(m){ return NW_MONTHS.indexOf(String(m.month).trim().slice(0, 3)); }
+// Joined views: a dashed line and the year where a new year's months start.
+function nwYearMarksSvg(months, xFor, h, pad){
+  return months.map((m, i) => i && m.year && m.year !== months[i - 1].year ? (x => `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="6" y2="${(h - pad + 6).toFixed(1)}" stroke="var(--accent)" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>`
+    + `<text x="${(x + 5).toFixed(1)}" y="14" font-size="11" font-weight="600" fill="var(--accent)" font-family="system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif">${m.year}</text>`)((xFor(i) + xFor(i - 1)) / 2) : '').join('');
+}
 function buildNwTrendChart(opts){
   const {title, svgId, color, months, getValue, hasIncompleteHistory, foot} = opts;
   const w = nwChartWidth(), h = 150, pad = 30, padL = 60, padR = 70;   // room for the axis values and the last value (29 Oct 2026)
-  const vals = months.map(getValue);
-  const min = Math.min(...vals), max = Math.max(...vals);
+  // A year view with last year behind it (15 Dec 2026): twelve calendar slots, each month at its own month, last year dashed.
+  const behind = opts.behind && months.every(m => nwMonthIdx(m) >= 0) ? opts.behind.months.filter(m => nwMonthIdx(m) >= 0) : null;
+  const vals = months.map(getValue), behindVals = behind ? behind.map(getValue).filter(isFinite) : [];
+  const min = Math.min(...vals, ...behindVals), max = Math.max(...vals, ...behindVals);
   const range = (max - min) || 1;
-  const stepX = months.length>1 ? (w - padL - padR)/(months.length-1) : 0;
+  const stepX = behind ? (w - padL - padR) / 11 : months.length>1 ? (w - padL - padR)/(months.length-1) : 0;
+  const xFor = (m, i) => padL + (behind ? nwMonthIdx(m) : i) * stepX;
+  const yFor = v => h - pad - ((v - min)/range)*(h - 2*pad);
   const points = months.map((m,i)=>({
-    x: padL + i*stepX,
-    y: h - pad - ((getValue(m) - min)/range)*(h - 2*pad),
+    x: xFor(m, i),
+    y: yFor(getValue(m)),
     m,
     idx: i
   }));
+  const bPts = behind ? behind.map(m => ({x: xFor(m), y: yFor(getValue(m))})).filter(p => isFinite(p.y)) : [];
+  const behindSvg = bPts.length ? `<path d="${bPts.map((p, i) => (i ? 'L' : 'M') + p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ')}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.8"/>`
+    + bPts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2" fill="var(--muted)" opacity="0.8"/>`).join('') : '';
   const path = points.map((p,i)=>(i===0?'M':'L')+p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ');
   const areaPath = path
     + ` L${points[points.length-1].x.toFixed(1)},${(h-pad).toFixed(1)}`
@@ -6741,12 +6762,16 @@ function buildNwTrendChart(opts){
     <circle data-idx="${p.idx}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="${color}" style="pointer-events:none;"/>
   `).join('');
   const every = nwLabelEvery(stepX);
-  const labels = points.filter((p, i) => (points.length - 1 - i) % every === 0).map(p=>`<text x="${p.x.toFixed(1)}" y="${h-8}" font-size="11" fill="var(--muted)" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI Variable Text','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif">${p.m.month.slice(0,3)}</text>`).join('')
-    + nwAxisSvg(min, max, h, pad, w, padL) + nwEndLabelSvg(points[points.length-1], vals[vals.length-1], color);
+  const font = `font-family="system-ui,-apple-system,'Segoe UI Variable Text','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"`;
+  const labels = (behind
+      ? NW_MONTHS.map((mo, i) => Math.abs(nwMonthIdx(months[months.length - 1]) - i) % every ? '' : `<text x="${(padL + i * stepX).toFixed(1)}" y="${h-8}" font-size="11" fill="var(--muted)" text-anchor="middle" ${font}>${mo}</text>`).join('')
+      : points.filter((p, i) => (points.length - 1 - i) % every === 0).map(p=>`<text x="${p.x.toFixed(1)}" y="${h-8}" font-size="11" fill="var(--muted)" text-anchor="middle" ${font}>${p.m.month.slice(0,3)}</text>`).join(''))
+    + nwAxisSvg(min, max, h, pad, w, padL) + nwYearMarksSvg(months, i => points[i].x, h, pad) + nwEndLabelSvg(points[points.length-1], vals[vals.length-1], color);
+  const key = bPts.length ? `<span class="nw-behind-key"><span><i style="border-top:2px solid ${color};"></i>${opts.behind.thisYear}</span><span><i style="border-top:2px dashed var(--muted);"></i>${opts.behind.year}</span></span>` : '';
   return `
-    <div class="chart-title">${title}</div>
+    <div class="chart-title">${title}${key}</div>
     <svg id="${svgId}" viewBox="0 0 ${w} ${h}" style="width:100%; height:${h}px;">
-
+      ${behindSvg}
       <path d="${path}" fill="none" stroke="${color}" stroke-width="2"/>
       ${dots}
       ${labels}
@@ -6789,7 +6814,7 @@ function buildNwMultiTrendChart(opts){
   ).join('') : `<text x="${w/2}" y="${(h-pad)/2+4}" font-size="12" fill="var(--muted)" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI Variable Text','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif">All lines hidden — click a legend item to show it</text>`;
   const every = nwLabelEvery(months.length > 1 ? xFor(1) - xFor(0) : 99);
   const labels = months.map((m,i)=>(months.length - 1 - i) % every ? '' : `<text x="${xFor(i).toFixed(1)}" y="${h-8}" font-size="11" fill="var(--muted)" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI Variable Text','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif">${m.month.slice(0,3)}</text>`).join('')
-    + (visible.length ? nwAxisSvg(min, max, h, pad, w, padL) : '')
+    + (visible.length ? nwAxisSvg(min, max, h, pad, w, padL) : '') + nwYearMarksSvg(months, xFor, h, pad)
     + (visible.find(s => s.bold) ? (b => nwEndLabelSvg({x: xFor(months.length - 1), y: yFor(b.getValue(months[months.length - 1]))}, b.getValue(months[months.length - 1]), b.color))(visible.find(s => s.bold)) : '');
   const legend = series.map(s=>{
     const off = hidden.has(s.key);
@@ -6934,7 +6959,7 @@ function renderNetWorth(nw, crossYearPrev){
   const netWorthTrendHtml = nw.months.length>=1
     ? buildNwTrendChart({
         title: 'Net Worth Trend', svgId: 'nwTrendSvg', color: 'var(--accent)', months: nw.months,
-        getValue: m => m.netWorth, hasIncompleteHistory: nwHasIncompleteHistory(nw.months, NW_CORE_KEYS)
+        getValue: m => m.netWorth, hasIncompleteHistory: nwHasIncompleteHistory(nw.months, NW_CORE_KEYS), behind: nw.behind
       })
     : '';
 
@@ -6944,7 +6969,7 @@ function renderNetWorth(nw, crossYearPrev){
   const portfolioTrendHtml = nw.months.length>=1
     ? buildNwTrendChart({
         title: 'Securities Trend', svgId: 'nwPortfolioTrendSvg', color: NW_GROUP_COLORS['Portfolio'], months: nw.months,
-        getValue: m => nwSum(m.assets, NW_PORTFOLIO_KEYS), hasIncompleteHistory: nwHasIncompleteHistory(nw.months, NW_PORTFOLIO_KEYS),
+        getValue: m => nwSum(m.assets, NW_PORTFOLIO_KEYS), hasIncompleteHistory: nwHasIncompleteHistory(nw.months, NW_PORTFOLIO_KEYS), behind: nw.behind,
         foot: `The Net Worth sheet's Securities line, entered once a month, so it differs from the live total on the home page.`
       })
     : '';
@@ -7041,7 +7066,8 @@ function wireNetWorthGroupTooltips(nw, latest, totalForBar){
   });
 }
 
-function renderNetWorthBody(nw, crossYearPrev, crossYearAgo){
+function renderNetWorthBody(nw, crossYearPrev, crossYearAgo, opts){
+  const multi = !!(opts && opts.multi);   // Last 12 months / All: compare with a year ago (crossYearAgo), not the window's first month
   const body = document.getElementById('marketDetailBody');
   const fmt = n => "₪" + Math.round(Math.abs(n)).toLocaleString('en-US');
   const latest = nw.months[nw.months.length-1];
@@ -7049,10 +7075,9 @@ function renderNetWorthBody(nw, crossYearPrev, crossYearAgo){
   const prev = nw.months.length>1 ? nw.months[nw.months.length-2] : (crossYearPrev || null);
 
   const momLine = prev ? nwChangeLine(latest.netWorth, prev.netWorth, 'previous month', {big:true}) : '';
-  const ytdLine = nw.months.length > 1 ? nwChangeLine(latest.netWorth, first.netWorth, first.month, {big:true}) : '';
-  // Year-over-year comparison, only relevant for January's own point (where the in-year YTD line
-  // above is empty since there's nothing before it yet this year).
-  const yearlyLine = (nw.months.length === 1 && crossYearAgo) ? nwChangeLine(latest.netWorth, crossYearAgo.netWorth, crossYearAgo.month, {big:true}) : '';
+  const ytdLine = nw.months.length > 1 && !(multi && crossYearAgo) ? nwChangeLine(latest.netWorth, first.netWorth, first.month, {big:true}) : '';
+  // Year-over-year comparison: January's own point in a year view (the in-year line above is empty then), and always in the joined views.
+  const yearlyLine = ((multi || nw.months.length === 1) && crossYearAgo) ? nwChangeLine(latest.netWorth, crossYearAgo.netWorth, crossYearAgo.month, {big:true}) : '';
 
   const coreAssets = nwSum(latest.assets, NW_CORE_KEYS);
   const pensionTotal = nwSum(latest.assets, NW_PENSION_KEYS);
@@ -7092,16 +7117,44 @@ function renderNetWorthBody(nw, crossYearPrev, crossYearAgo){
   renderNetWorth(nw, crossYearPrev);
 }
 
-function renderNwYearSwitcher(currentYear, years){
+// Views (15 Dec 2026, owner's choice from the canvas "SheetPulse Net Worth: next year"): "Last 12 months" (default, runs
+// across the year change so January isn't a lone dot), each year tab (Jan-Dec, with last year's line behind it, `nwBehind`)
+// and "All" (every year tab joined). `view` is '12m', 'all' or a year.
+function renderNwYearSwitcher(view, years){
   const el = document.getElementById('nwYearSwitcher');
   if(years.length <= 1){ el.classList.remove('open'); el.innerHTML=''; return; }
   el.classList.add('open');
-  el.innerHTML = years.map(y =>
-    `<button type="button" class="nw-year-btn${y===currentYear?' active':''}" data-year="${y}">${y}</button>`
-  ).join('');
-  el.querySelectorAll('.nw-year-btn').forEach(btn=>{
-    btn.addEventListener('click', ()=> loadNetWorthYear(btn.dataset.year));
+  const btn = (v, label) => `<button type="button" class="nw-year-btn${v===view?' active':''}" data-year="${v}" aria-pressed="${v===view}">${label}</button>`;
+  const prevYear = String(Number(view) - 1);
+  el.innerHTML = btn('12m', 'Last 12 months') + years.map(y => btn(y, y)).join('') + btn('all', 'All')
+    + (/^\d{4}$/.test(view) && years.includes(prevYear)
+      ? `<label class="nw-behind"><input type="checkbox" id="nwBehindBox"${nwBehind ? ' checked' : ''}> Show ${prevYear} behind</label>` : '');
+  el.querySelectorAll('.nw-year-btn').forEach(b=>{
+    b.addEventListener('click', ()=> loadNetWorthYear(b.dataset.year));
   });
+  const box = document.getElementById('nwBehindBox');
+  if(box) box.addEventListener('change', () => {
+    nwBehind = box.checked;
+    try{ localStorage.setItem('sp_nwBehind', nwBehind ? '1' : '0'); } catch(_){}
+    loadNetWorthYear(view);
+  });
+}
+let nwBehind = true;
+try{ nwBehind = localStorage.getItem('sp_nwBehind') !== '0'; } catch(_){}
+// One fetch per year tab while the window is open; openNetWorthDetail() clears it, so reopening reads the sheet again.
+const nwYearCache = new Map();
+function nwYearTable(year){
+  if(!nwYearCache.has(year)) nwYearCache.set(year, fetchNetWorthTable(netWorthUrlForYear(year)).catch(e => { nwYearCache.delete(year); throw e; }));
+  return nwYearCache.get(year);
+}
+// Every readable year tab joined, oldest first; month names gain their year ("Jan 2027") and each month keeps `year`.
+// Items, liabilities and fees come from the newest tab. An empty or unreadable tab (a new year not filled in yet) adds nothing.
+async function nwJoinedYears(years){
+  const asc = [...years].sort((a, b) => Number(a) - Number(b));
+  const tables = await Promise.all(asc.map(y => nwYearTable(y).catch(() => null)));
+  const ok = asc.map((y, i) => tables[i] && {y, t: tables[i]}).filter(Boolean);
+  if(!ok.length) throw new Error('No year tab could be read');
+  return {...ok[ok.length - 1].t, months: ok.flatMap(({y, t}) => t.months.map(m => ({...m, month: `${m.month} ${y}`, year: y})))};
 }
 function hideNwYearSwitcher(){
   const el = document.getElementById('nwYearSwitcher');
@@ -7126,7 +7179,8 @@ async function loadNetWorthYear(year){
   const allYears = await getNetWorthYears();
   if(stale()) return;
   const years = sortedNetWorthYears(allYears);
-  const url = year ? netWorthUrlForYear(year) : null;
+  const multi = year === '12m' || year === 'all';
+  const url = multi ? (years.length ? 'joined' : null) : year ? netWorthUrlForYear(year) : null;
 
   document.getElementById('marketDetailTitle').textContent = 'Net Worth';
   document.getElementById('marketDetailSubtitle').textContent = 'Assets, liabilities and pension by month';
@@ -7153,10 +7207,31 @@ async function loadNetWorthYear(year){
   document.getElementById('marketDetailModal').classList.add('open');
 
   try{
-    const nw = await fetchNetWorthTable(url);
+    if(multi){
+      // Last 12 months / All: the year tabs joined; the comparisons reach back past the window's first month.
+      // Every year tab is read (empty placeholder tabs like 2029 add nothing), so the 12 months are the latest filled-in ones.
+      // shortcut: one fetch per year tab; fine for a handful of years, read only the newest few if it ever gets slow.
+      const joined = await nwJoinedYears(years);
+      if(stale()) return;
+      NW_FEES = joined.fees;
+      if(!joined.months.length) throw new Error('No monthly rows with data found in the sheet');
+      const all = joined.months, n = all.length;
+      const nw = {...joined, months: year === '12m' ? all.slice(-12) : all};
+      const before = n > nw.months.length ? all[n - nw.months.length - 1] : null;   // the month just before the window
+      renderNetWorthBody(nw, before, n > 12 ? all[n - 13] : null, {multi: true});
+      return;
+    }
+    const nw = await nwYearTable(year);
     if(stale()) return;
     NW_FEES = nw.fees;
     if(!nw.months.length) throw new Error(`No monthly rows with data found in the${year?' '+year:''} sheet`);
+    // Last year's months, drawn behind this year's Net Worth and Securities lines (by calendar month).
+    const prevYearTab = String(Number(year) - 1);
+    let behind = null;
+    if(nwBehind && allYears.includes(prevYearTab)){
+      try{ const p = await nwYearTable(prevYearTab); if(p.months.length) behind = {year: prevYearTab, thisYear: year, months: p.months}; } catch(_){}
+      if(stale()) return;
+    }
 
     // January has no "previous month" within this year's own data — borrow December from the
     // prior year's tab so the "vs previous month" line still has something to compare against.
@@ -7168,7 +7243,7 @@ async function loadNetWorthYear(year){
       const prevYear = String(Number(year) - 1);
       if(allYears.includes(prevYear)){
         try{
-          const prevNw = await fetchNetWorthTable(netWorthUrlForYear(prevYear));
+          const prevNw = await nwYearTable(prevYear);
           if(prevNw.months.length){
             const prevLatest = prevNw.months[prevNw.months.length-1];
             crossYearPrev = {...prevLatest, month: `${prevLatest.month} ${prevYear}`};
@@ -7180,7 +7255,7 @@ async function loadNetWorthYear(year){
     }
 
     if(stale()) return;
-    renderNetWorthBody(nw, crossYearPrev, crossYearAgo);
+    renderNetWorthBody({...nw, behind}, crossYearPrev, crossYearAgo);
   } catch(err){
     if(stale()) return;
     body.innerHTML = `
@@ -9524,11 +9599,9 @@ async function openNetWorthDetail(){
     await loadNetWorthYear(null);
     return;
   }
-  // Default to the real current year (not just the highest tab found) — future years like 2028/2029
-  // may exist as placeholders long before they're the year you actually want to see on open.
-  const realYear = String(new Date().getFullYear());
-  const year = years.includes(realYear) ? realYear : years[0];
-  await loadNetWorthYear(year);
+  // Opens on Last 12 months (15 Dec 2026), so the trend runs across the year change; reopening reads the sheet again.
+  nwYearCache.clear();
+  await loadNetWorthYear('12m');
 }
 
 // ---- Value-rule checks (VALUE_SOURCES.md part 4, 27 Oct 2026) ----
