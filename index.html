@@ -467,8 +467,33 @@
   .ug-ends{display:flex; justify-content:space-between; font-size:12px; color:var(--muted);}
   .ug-key-px{display:inline-block; width:4px; height:12px; border-radius:2px; background:var(--ink); vertical-align:-1px;}
   .ug-key-cost{display:inline-block; width:10px; height:10px; border-radius:50%; border:2px solid var(--accent); vertical-align:-1px;}
-  #universeRoles:empty{display:none;}
-  #universeRoles{display:flex; flex-direction:column; gap:10px; margin:4px 0 18px; font-family:var(--sans);}
+  #universeAlt:empty{display:none;}
+  .um-wrap{overflow-x:auto;}
+  .um-grid{display:grid; grid-template-columns:140px repeat(3, minmax(0, 1fr)); gap:8px; min-width:620px;}
+  .um-col{padding:6px 4px; font-size:13px; font-weight:600; color:var(--muted);} .um-col small, .um-rowh small{font-weight:400; color:var(--muted);}
+  .um-col.cheap{color:var(--up-ink);} .um-col.rich{color:var(--down-ink);}
+  .um-rowh{padding:10px 4px; font-size:13px; font-weight:600; color:var(--ink); display:flex; flex-direction:column; gap:3px;}
+  .um-cell{background:var(--hover); border:2px solid transparent; border-radius:12px; padding:10px; min-height:72px; display:flex; flex-direction:column; gap:8px;}
+  .um-cell.best{background:var(--up-1); border-color:var(--up-4);} .um-cell.review{background:var(--down-1); border-color:var(--down-4);}
+  .um-tag{font-size:11px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase;}
+  .um-cell.best .um-tag{color:var(--up-ink-1);} .um-cell.review .um-tag{color:var(--down-ink-1);}
+  .um-empty{color:var(--muted); font-size:13px;}
+  .um-dot{display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent); margin-left:6px; vertical-align:1px;}
+  .um-none{font-size:13px; color:var(--muted); display:flex; flex-direction:column; gap:8px; border-top:1px solid var(--line); padding-top:12px;} .um-none b{color:var(--ink);}
+  .ut-add{display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; font-size:12px; color:var(--muted);}
+  .ut-add label{display:flex; flex-direction:column; gap:4px; font-weight:600;}
+  .ut-add select, .ut-add input{font:14px var(--sans); min-height:36px; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink);}
+  .ut-add input[name="p"]{width:110px;} .ut-why-in{flex:1 1 200px;}
+  .ut-add button{min-height:36px; padding:0 16px; border:0; border-radius:8px; background:var(--accent); color:var(--on-accent); font:600 13px var(--sans); cursor:pointer;}
+  .ut-table{width:100%; border-collapse:collapse; font-size:13px;} .ut-table th{text-align:left; font-weight:600; color:var(--muted); padding:8px; border-bottom:1px solid var(--line);}
+  .ut-table td{padding:8px; border-bottom:1px solid var(--line); color:var(--ink); vertical-align:middle;} .ut-table .num{text-align:right; white-space:nowrap;}
+  .ut-dist{display:flex; align-items:center; gap:10px; min-width:200px;} .ut-dist .ur-bar{flex:1;} .ut-dist span{flex:0 0 90px; font-weight:600;} .ut-dist span.up{color:var(--up-ink);}
+  .ur-bar i.hit{background:var(--up-4);}
+  .ut-why{color:var(--muted);}
+  .ut-del{min-height:32px; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:transparent; color:var(--muted); font:500 12px var(--sans); cursor:pointer;}
+  @media (max-width:600px){ .ut-add select, .ut-add input, .ut-add button, .ut-del{min-height:44px;} }
+
+  #universeAlt{display:flex; flex-direction:column; gap:10px; margin:4px 0 18px; font-family:var(--sans);}
   .ur-intro{margin:0 0 2px; font-size:13px; color:var(--muted);}
   .ur-row{display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; border:1px solid var(--line); border-radius:12px; padding:12px 16px; background:var(--panel);}
   .ur-name{flex:0 0 220px; min-width:0; display:flex; flex-direction:column; gap:3px; font-size:15px; color:var(--ink);}
@@ -2178,7 +2203,7 @@
       <div id="universeChart"></div>
       <div id="universeHolding"></div>
       <div id="universePulse"></div>
-      <div id="universeRoles"></div>
+      <div id="universeAlt"></div>
       <table id="universeTable">
         <thead><tr></tr></thead>
         <tbody></tbody>
@@ -2206,7 +2231,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1797348762";
+const BUILD_ID = "1797351466";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -4191,24 +4216,102 @@ function universeRolesHtml(){
       </div>`;
     }).join('');
 }
-let universeView = (() => { try{ return localStorage.getItem('sp_uniView') === 'roles' ? 'roles' : 'table'; } catch(_){ return 'table'; } })();
+// "Matrix" view (15 Dec 2026, owner's pick 1 on the canvas "SheetPulse Market Universe ideas"): every ticker placed by its
+// Pulse Check, verdict down the side and price against its own 5 years across. Deeper look + Cheap is the spot to look first;
+// a holding that fails and is rich is marked for review. Tickers without both labels are listed under the grid.
+function universeMatrixHtml(){
+  const heldSet = new Set((window.lastRows || []).filter(h => h.value > 0).map(h => h.name));
+  const V = [['deeper', 'Deeper look', 'passed the screen'], ['watch', 'Watch', 'one open question'], ['fails', 'Fails', 'a disqualifier']];
+  const H = [['cheap', 'Cheap', 'below its 5-year range'], ['fair', 'Fair', 'middle of it'], ['rich', 'Rich', 'above it']];
+  const cells = {}, none = [];
+  universeRows.forEach(u => {
+    const p = pulseCheck[u.ticker.toUpperCase()];
+    const v = p ? pulseVerdictClass(p.verdict) : '', h = p ? String(p.vsHistory || '').trim().toLowerCase() : '';
+    if(v && H.some(x => x[0] === h)) (cells[v + h] = cells[v + h] || []).push(u); else none.push(u);
+  });
+  const chip = u => `<button type="button" class="ur-chip${heldSet.has(u.ticker) ? '' : ' watch'}" data-t="${escAttr(u.ticker)}" title="${escAttr(u.name || '')}${heldSet.has(u.ticker) ? ' (you hold it)' : ' (watchlist)'}">${escAttr(u.ticker)}${heldSet.has(u.ticker) ? '<i class="um-dot" aria-label="you hold it"></i>' : ''}</button>`;
+  let grid = '<div></div>' + H.map(([k, l, s]) => `<div class="um-col ${k}">${l} <small>${s}</small></div>`).join('');
+  V.forEach(([v, l, s]) => {
+    grid += `<div class="um-rowh">${l}<small>${s}</small></div>`;
+    H.forEach(([h]) => {
+      const list = cells[v + h] || [], heldHere = list.filter(u => heldSet.has(u.ticker)).length;
+      const cls = v === 'deeper' && h === 'cheap' ? ' best' : v === 'fails' && h === 'rich' && heldHere ? ' review' : '';
+      const tag = cls === ' best' ? `<div class="um-tag">Look here first · ${list.length}</div>` : cls === ' review' ? `<div class="um-tag">Review · you hold ${heldHere}</div>` : '';
+      grid += `<div class="um-cell${cls}">${tag}<div class="ur-chips">${list.map(chip).join('') || '<span class="um-empty">—</span>'}</div></div>`;
+    });
+  });
+  return `<p class="ur-intro">Each ticker by its Pulse Check: the verdict down the side, its price against its own last 5 years across. <i class="um-dot"></i> you hold it.</p>
+    <div class="um-wrap"><div class="um-grid">${grid}</div></div>`
+    + (none.length ? `<div class="um-none"><b>Not on the grid (${none.length})</b> <span>not researched yet, or without a price label</span><div class="ur-chips">${none.map(chip).join('')}</div></div>` : '');
+}
+
+// "Targets" view (15 Dec 2026, owner's pick 4): the price you'd buy a ticker at, closest first. Saved on this device only
+// (localStorage sp_uniTargets, {TICKER: {price, why}}); prices are the Tracker's live ones, in the ticker's own currency.
+// Nothing is ever ordered.
+function uniTargets(){ try{ const t = JSON.parse(localStorage.getItem('sp_uniTargets') || '{}'); return t && typeof t === 'object' ? t : {}; } catch(_){ return {}; } }
+function saveUniTargets(t){ try{ localStorage.setItem('sp_uniTargets', JSON.stringify(t)); } catch(_){} }
+function uniMoney(t, n){ const il = ISRAELI_TICKERS.includes(t); return (il ? '' : '$') + n.toLocaleString('en-US', {maximumFractionDigits: 2}) + (il ? ' ILA' : ''); }
+function uniTargetRows(){
+  return Object.entries(uniTargets()).map(([t, v]) => {
+    const h = (window.lastRows || []).find(x => x.name === t), px = h && h.price > 0 ? h.price : NaN;
+    return {t, target: Number(v.price), why: String(v.why || ''), px, gap: px > 0 ? (px - v.price) / px * 100 : NaN};
+  }).filter(r => r.target > 0).sort((a, b) => (isNaN(a.gap) ? 1e9 : a.gap) - (isNaN(b.gap) ? 1e9 : b.gap));
+}
+function universeTargetsHtml(){
+  const rows = uniTargetRows();
+  const opts = universeRows.map(u => u.ticker).sort().map(t => `<option value="${escAttr(t)}">${escAttr(t)}</option>`).join('');
+  const body = rows.map(r => {
+    const p = pulseCheck[r.t.toUpperCase()], reached = r.gap <= 0;
+    const w = isNaN(r.gap) ? 0 : reached ? 100 : Math.max(0, 100 - r.gap * 4);   // 25% or more away = an empty bar
+    return `<tr>
+      <td class="ticker"><button type="button" class="ur-chip" data-t="${escAttr(r.t)}">${escAttr(r.t)}</button></td>
+      <td>${p ? pulseBadgeHtml(p) : '<span class="pulse-none">—</span>'}</td>
+      <td class="num">${r.px > 0 ? uniMoney(r.t, r.px) : '—'}</td>
+      <td class="num">${uniMoney(r.t, r.target)}</td>
+      <td><div class="ut-dist"><div class="ur-bar"><i class="${reached ? 'hit' : ''}" style="width:${w.toFixed(0)}%"></i></div><span class="${reached ? 'up' : ''}">${isNaN(r.gap) ? 'no price' : reached ? 'Reached' : r.gap.toFixed(1) + '% to go'}</span></div></td>
+      <td class="ut-why">${escAttr(r.why)}</td>
+      <td><button type="button" class="ut-del" data-del="${escAttr(r.t)}" aria-label="Remove the ${escAttr(r.t)} target">Remove</button></td>
+    </tr>`;
+  }).join('');
+  return `<p class="ur-intro">The price you'd buy at, closest first. Saved on this device only; nothing is ever ordered.</p>
+    <form class="ut-add">
+      <label>Ticker<select name="t" required>${opts}</select></label>
+      <label>Buy at<input name="p" type="number" min="0" step="any" required inputmode="decimal" placeholder="price"></label>
+      <label class="ut-why-in">Why (optional)<input name="w" type="text" maxlength="80" placeholder="e.g. fills the Defensive gap"></label>
+      <button type="submit">Add target</button>
+    </form>
+    ${rows.length ? `<div class="x-scroll"><table class="ut-table"><thead><tr><th>Ticker</th><th>Pulse</th><th class="num">Price</th><th class="num">Target</th><th>Distance</th><th>Why</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`
+      : '<p class="ur-intro">No targets yet. Pick a ticker and the price you would buy it at.</p>'}`;
+}
+let universeView = (() => { try{ const v = localStorage.getItem('sp_uniView'); return ['matrix', 'roles', 'targets'].includes(v) ? v : 'table'; } catch(_){ return 'table'; } })();
 function renderUniverseView(){
-  const bar = document.getElementById('universeViewBar'), roles = document.getElementById('universeRoles'), table = document.getElementById('universeTable');
-  if(!bar || !roles || !table) return;
-  bar.innerHTML = [['table', 'Table'], ['roles', 'Roles']].map(([k, l]) => `<button type="button" data-view="${k}" class="${k === universeView ? 'active' : ''}" aria-pressed="${k === universeView}">${l}</button>`).join('');
+  const bar = document.getElementById('universeViewBar'), alt = document.getElementById('universeAlt'), table = document.getElementById('universeTable');
+  if(!bar || !alt || !table) return;
+  const hit = uniTargetRows().filter(r => r.gap <= 0).length;
+  bar.innerHTML = [['table', 'Table'], ['matrix', 'Matrix'], ['roles', 'Roles'], ['targets', 'Targets' + (hit ? ` · ${hit} reached` : '')]].map(([k, l]) => `<button type="button" data-view="${k}" class="${k === universeView ? 'active' : ''}" aria-pressed="${k === universeView}">${l}</button>`).join('');
   bar.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
     universeView = b.dataset.view;
     try{ localStorage.setItem('sp_uniView', universeView); } catch(_){}
     renderUniverseView();
   }));
-  const isRoles = universeView === 'roles';
-  table.style.display = isRoles ? 'none' : '';
-  roles.innerHTML = isRoles ? universeRolesHtml() : '';
-  roles.querySelectorAll('.ur-chip').forEach(c => c.addEventListener('click', () => {
-    const h = (window.lastRows || []).find(x => x.name === c.dataset.t);
+  table.style.display = universeView === 'table' ? '' : 'none';
+  alt.innerHTML = universeView === 'roles' ? universeRolesHtml() : universeView === 'matrix' ? universeMatrixHtml() : universeView === 'targets' ? universeTargetsHtml() : '';
+  alt.querySelectorAll('.ur-chip').forEach(c => c.addEventListener('click', () => {
+    const h = (window.lastRows || []).find(x => x.name === c.dataset.t && x.value > 0);
     if(h){ openUniverseForTicker(h); document.getElementById('universeCard').scrollTo({top: 0, behavior: 'smooth'}); return; }
     universeView = 'table'; universeFilter = c.dataset.t; document.getElementById('universeSearch').value = c.dataset.t;
     renderUniverseTable();
+  }));
+  const form = alt.querySelector('.ut-add');
+  if(form) form.addEventListener('submit', e => {
+    e.preventDefault();
+    const t = form.t.value, p = parseFloat(form.p.value);
+    if(!universeRows.some(u => u.ticker === t) || !(p > 0)) return;
+    const all = uniTargets(); all[t] = {price: p, why: form.w.value.trim().slice(0, 80)}; saveUniTargets(all);
+    renderUniverseView();
+  });
+  alt.querySelectorAll('.ut-del').forEach(b => b.addEventListener('click', () => {
+    const all = uniTargets(); delete all[b.dataset.del]; saveUniTargets(all); renderUniverseView();
   }));
 }
 
