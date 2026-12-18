@@ -879,7 +879,7 @@
   .pay-cell.awaiting{color:var(--warn-ink); box-shadow:inset 0 0 0 2px var(--warn); font-weight:600;}
   .pay-cell.expected{color:var(--muted); box-shadow:inset 0 0 0 1px var(--line);}
   .pay-cell.off{color:var(--line); cursor:default;}
-  .pay-cell.missing, .pay-cell.confirmed{cursor:pointer;}
+  .pay-cell.missing, .pay-cell.confirmed, .pay-cell.awaiting, .pay-cell.late, .pay-cell.due, .pay-cell.expected{cursor:pointer;}
   .pay-cell.confirmed{background:var(--up-1); color:var(--tile-ink-up); box-shadow:inset 0 0 0 1.5px var(--up-4);}
   .pay-confirm{margin-top:12px; padding:12px 14px; border-radius:10px; background:var(--hover); font-size:13px; color:var(--ink); line-height:1.5; display:flex; flex-direction:column; gap:8px;}
   .pay-confirm[hidden]{display:none;}
@@ -2232,7 +2232,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1797352074";
+const BUILD_ID = "1797605791";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -8525,7 +8525,7 @@ function payBillStatus(list, now, monthKey){
       const ks = Object.keys(months).map(Number).sort((a, b) => a - b);
       const lags = bills.map((p, i) => monthKey(p.charge) - pm[i]).filter(x => !isNaN(x));
       const lag = Math.min(3, Math.max(0, ...lags));
-      ks.forEach(k => { const m = months[k]; m.st = m.bills.every(p => p.manual) ? 'confirmed' : m.bills.some(p => p.charge > now) ? 'due' : 'paid'; m.amount = m.bills.reduce((a, p) => a + p.amount, 0);
+      ks.forEach(k => { const m = months[k]; m.st = m.bills.some(p => p.manual) ? 'confirmed' : m.bills.some(p => p.charge > now) ? 'due' : 'paid'; m.amount = m.bills.reduce((a, p) => a + p.amount, 0);
         if(m.st === 'due') m.bills.filter(p => p.charge > now && !p.manual).forEach(p => issues.due.push(p)); });
       let shownNext = false;
       for(let k = ks[0] + 1; k <= Math.max(thisM, ks[ks.length - 1] + 1); k++){
@@ -8547,7 +8547,7 @@ function payBillStatus(list, now, monthKey){
     const gaps = ks.slice(1).map((k, i) => k - ks[i]).sort((a, b) => a - b);
     // A routine bill's rhythm is what you entered (every 1/2/3/12 months), not guessed from its charges.
     const cadence = bills.every(p => p.routine && p.every > 0) ? bills[0].every : gaps.length ? Math.max(1, Math.min(12, gaps[Math.floor((gaps.length - 1) / 2)])) : 1;
-    ks.forEach(k => { const m = months[k]; m.st = m.bills.every(p => p.manual) ? 'confirmed' : m.bills.some(p => p.charge > now) ? 'due' : 'paid'; m.amount = m.bills.reduce((a, p) => a + p.amount, 0);
+    ks.forEach(k => { const m = months[k]; m.st = m.bills.some(p => p.manual) ? 'confirmed' : m.bills.some(p => p.charge > now) ? 'due' : 'paid'; m.amount = m.bills.reduce((a, p) => a + p.amount, 0);
       if(m.st === 'due') m.bills.filter(p => p.charge > now && !p.manual).forEach(p => issues.due.push(p)); });
     const end = Math.max(thisM + (cadence > 1 ? 0 : 1), ks[ks.length - 1]);
     lastK = Math.max(lastK, ks[ks.length - 1]);
@@ -8608,6 +8608,9 @@ function payDeletedKeys(){
   return new Set(Object.keys(best).filter(k => best[k].act === 'deleted'));
 }
 function payStamp(){ const d = new Date(); return localYmd(d) + ' ' + d.toTimeString().slice(0, 8); }
+// Bill check cells you can mark paid by hand (18 Dec 2026, owner's request: every state, not only missing). A month with a
+// manual mark counts as "marked paid by you" even when an email bill is also there (it shows that bill's amount).
+const PAY_MARKABLE = ['missing', 'awaiting', 'late', 'due', 'expected'];
 function payConfirmedGet(){ try{ return JSON.parse(localStorage.getItem('sp_payConfirmed') || '{}') || {}; } catch(_){ return {}; } }
 function payConfirmedSet(m){ try{ localStorage.setItem('sp_payConfirmed', JSON.stringify(m)); } catch(_){} }
 // "Ask SheetPulse" (24 Nov 2026, owner's choice: in-app only, no AI): a plain question about bills is read for a bill
@@ -8746,7 +8749,9 @@ function renderPayments(){
   // whether anything is missing, and the last 12 months. Each figure comes from the same lists as the panels below.
   const ups = paidNow.map(p => { const prev = past.filter(x => x.payee === p.payee && x.charge < p.charge).sort((a, b) => b.charge - a.charge)[0];
     return prev ? {p, prev, d: p.amount - prev.amount} : null; }).filter(x => x && x.d > 0 && x.d / x.prev.amount >= 0.03).sort((a, b) => b.d - a.d);
-  const ahead = list.filter(p => p.charge > now).sort((a, b) => a.charge - b.charge), nextUp = ahead[0];
+  // A month you marked paid has nothing ahead: neither the mark itself (dated the 15th, maybe in the future) nor that month's invoice.
+  const markedMonths = new Set(list.filter(p => p.manual).flatMap(p => [p.payee + '|' + monthKey(p.charge), p.payee + '|' + payPeriodMonth(p.period)]));
+  const ahead = list.filter(p => p.charge > now && !p.manual && !markedMonths.has(p.payee + '|' + monthKey(p.charge)) && !markedMonths.has(p.payee + '|' + payPeriodMonth(p.period))).sort((a, b) => a.charge - b.charge), nextUp = ahead[0];
   const daysTo = ms => { const d = Math.ceil((ms - now) / 86400000); return d <= 1 ? 'tomorrow' : `in ${d} days`; };
   const cards = `
     <div class="pay-cards pay-top-cards">
@@ -8791,7 +8796,7 @@ function renderPayments(){
       </table></div>
       ${checkHidden.size >= status.payees.length ? '<div class="pm-note">All bills hidden: click one above to show it.</div>' : ''}
       <div id="payConfirm" class="pay-confirm" hidden></div>
-      <div class="pay-key"><span><i style="background:var(--up-1)"></i>paid</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--accent)"></i>invoice received, card charge ahead</span><span><i style="background:var(--up-1); box-shadow:inset 0 0 0 1.5px var(--warn)"></i>late: billed the month after</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--warn)"></i>expected this month, no bill yet</span><span><i style="background:var(--down-1)"></i>missing (click to mark paid)</span><span><i style="background:var(--up-1); box-shadow:inset 0 0 0 1.5px var(--up-4)"></i>marked paid by you</span><span><i style="box-shadow:inset 0 0 0 1px var(--line)"></i>next bill expected</span><span>· no bill due that month</span></div>
+      <div class="pay-key"><span><i style="background:var(--up-1)"></i>paid</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--accent)"></i>invoice received, card charge ahead</span><span><i style="background:var(--up-1); box-shadow:inset 0 0 0 1.5px var(--warn)"></i>late: billed the month after</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--warn)"></i>expected this month, no bill yet</span><span><i style="background:var(--down-1)"></i>missing</span><span><i style="background:var(--up-1); box-shadow:inset 0 0 0 1.5px var(--up-4)"></i>marked paid by you (click any month that is not paid to mark it)</span><span><i style="box-shadow:inset 0 0 0 1px var(--line)"></i>next bill expected</span><span>· no bill due that month</span></div>
     </details>`;
 
   // Categories, last 12 months vs the 12 before.
@@ -9017,14 +9022,14 @@ function renderPayments(){
     // The first month start that still leaves this month whole; a part-month only ever shows on the right, among the months ahead.
     const need = now ? now.offsetLeft + now.offsetWidth - gw.clientWidth : want, starts = ths.slice(1).map(th => th.offsetLeft - pin).filter(x => x >= need - 1);
     gw.scrollLeft = starts.length ? Math.max(0, Math.min(...starts)) : want; }
-  const stWord = {confirmed: 'Marked paid by you (no email)', paid: 'Paid', late: 'No bill this month; it came the month after', due: 'Invoice received · card charge ahead', missing: 'Missing: no bill found for this month', awaiting: 'Expected this month, no bill yet', expected: 'Next bill expected'};
+  const stWord = {confirmed: 'Marked paid by you', paid: 'Paid', late: 'No bill this month; it came the month after', due: 'Invoice received · card charge ahead', missing: 'Missing: no bill found for this month', awaiting: 'Expected this month, no bill yet', expected: 'Next bill expected'};
   area.querySelectorAll('.pay-cell:not(.off)').forEach(td => {
     const s = status.payees[Number(td.dataset.p)], k = Number(td.dataset.k), c = s.months[k];
     attachHoverTooltip(td, () => `<b>${esc(s.payee)} · ${monthLabel(k)}</b><div>${stWord[c.st]}</div>` + (c.bills || []).map(p =>
       p.manual ? `<div style="color:var(--muted)">${p.local ? 'saved on this device · click to undo or copy the sheet row' : 'a manual row in the Payments tab'}${p.amount > 0 ? ' · ' + fmt2(p.amount) : ''}</div>` :
       `<div>${fmt2(p.amount)} ${p.charge > now ? '· card charge on' : 'charged'} ${day(p.charge)}${p.card ? ' · card ' + esc(p.card) : ''}${p.period ? `<br><span style="color:var(--muted)">period ${esc(p.period)}</span>` : ''}</div>`).join('')
       + (c.st === 'late' ? `<div style="color:var(--muted)">billed in ${monthLabel(c.coveredBy)}</div>` : '')
-      + (c.st === 'missing' ? '<div style="color:var(--muted)">click to mark it paid</div>' : ''));
+      + (PAY_MARKABLE.includes(c.st) ? '<div style="color:var(--muted)">click to mark it paid</div>' : ''));
   });
   // Marking a missing bill paid: one click saves it on this device; the panel then offers the row to
   // paste into the Payments tab so every device sees it. Clicking a month you marked offers Undo.
@@ -9116,8 +9121,11 @@ function renderPayments(){
     const sheetRow = `<div class="pay-confirm-row">To keep it on every device, insert a row under the header of the Payments tab and paste it there (the amount is left empty; type it if you know it; the daily run keeps the tab sorted by date):
         <code>${esc(row.replace(/\t/g, ' │ '))}</code>
         <button type="button" class="pay-chip" data-act="copy">Copy row</button> <span class="pay-copied" hidden>Copied</span></div>`;
-    if(c && c.st === 'missing'){
-      panel.innerHTML = `<div>${what}: no bill found in Gmail. Paid it another way?</div>
+    if(c && PAY_MARKABLE.includes(c.st)){
+      const why = {missing: 'no bill found in Gmail. Paid it another way?', awaiting: 'no bill yet this month. Already paid it?',
+        late: 'no bill this month (it came the month after). Mark this month paid anyway?', due: 'invoice received, card charge still ahead. Already paid it?',
+        expected: 'the next bill, not here yet. Already paid it?'}[c.st];
+      panel.innerHTML = `<div>${what}: ${why}</div>
         <div class="pay-confirm-btns"><button type="button" class="pay-btn primary" data-act="mark">Mark as paid</button><button type="button" class="pay-chip" data-act="close">Cancel</button></div>`;
     } else if(c && c.st === 'confirmed' && mine){
       panel.innerHTML = `<div>${what}: marked paid on this device.</div>${sheetRow}
@@ -9139,7 +9147,7 @@ function renderPayments(){
       if(act === 'mark'){ const again = document.querySelector(`.pay-cell[data-k="${k}"][data-payee="${CSS.escape(s.payee)}"]`); if(again) again.click(); }
     }));
   };
-  area.querySelectorAll('.pay-cell.missing, .pay-cell.confirmed').forEach(td => td.addEventListener('click', () => {
+  area.querySelectorAll('.pay-cell.confirmed, ' + PAY_MARKABLE.map(x => '.pay-cell.' + x).join(', ')).forEach(td => td.addEventListener('click', () => {
     const s = status.payees[Number(td.dataset.p)]; openConfirm(s, Number(td.dataset.k));
   }));
   area.querySelectorAll('.pay-hit').forEach(r => {
