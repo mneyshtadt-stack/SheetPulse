@@ -2232,7 +2232,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1797782106";
+const BUILD_ID = "1797782551";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -8086,7 +8086,10 @@ function receiptsMerged(){
 // store, or whose name or Covers mentions what was bought. "+ Add a warranty" adds such a contract.
 const RC_BIG = 1000;
 function rcCoverFor(x){
-  const list = (contractsList || []).concat(contractsAddedGet().map(a => ({...a, start: payDateMs(a.start), end: payDateMs(a.end)})));
+  const ed = ctEditsGet();   // edits typed here or in Contracts win, as in renderContracts
+  const list = (contractsList || []).concat(contractsAddedGet().map(a => ({...a, start: payDateMs(a.start), end: payDateMs(a.end)})))
+    .map(k => { const e = ed[ctKey(k)]; return !e ? k : {...k, provider: e.provider, type: e.type || 'Other', start: payDateMs(e.start), end: payDateMs(e.end),
+      cost: e.cost === '' ? NaN : Number(e.cost), per: e.per || 'once', covers: e.covers, notes: e.notes}; });
   const hid = new Set(ctHiddenGet()), n = s => String(s || '').trim().toLowerCase();
   const from = n(x.from), prod = n(x.product);
   return list.filter(k => !hid.has(ctKey(k)) && /warrant|insur|service plan|other/i.test(k.type || 'Other')).filter(k => {
@@ -8198,7 +8201,7 @@ function renderReceipts(area){
       <div class="rc-p-amt rc-mono">${x.amount > 0 ? money(x.amount, x.cur) : '<span class="rc-flag">No amount yet</span>'}${x.cur === 'USD' || x.cur === 'EUR' ? `<small> ≈ ${fmt(ils(x))}</small>` : ''}</div>
       ${x.dup ? `<div class="rc-p-warn">Same amount as the ${day(x.dup.ms)} receipt (${esc(x.dup.product || x.dup.from)}): an invoice and its receipt? Set one to Don't count.</div>` : ''}
       <section><h4>Covered by</h4>${covers.length ? covers.map(c => { const live = isNaN(c.end) || c.end >= now, left = !isNaN(c.end) && live ? Math.round((c.end - now) / (365.25 * 86400000) * 10) / 10 : 0;
-        return `<div class="rc-cover ${live ? 'on' : 'off'} big">${esc(c.name)}${c.provider ? ' · ' + esc(c.provider) : ''}${isNaN(c.end) ? '' : live ? ' · until ' + day(c.end) + (left >= 1 ? ` · ${left} year${left === 1 ? '' : 's'} left` : ` · ${Math.max(1, Math.round((c.end - now) / (30.4 * 86400000)))} months left`) : ' · ended ' + day(c.end)}</div>`; }).join('')
+        return `<div class="rc-cover ${live ? 'on' : 'off'} big">${esc(c.name)}${c.provider ? ' · ' + esc(c.provider) : ''}${isNaN(c.end) ? '' : live ? ' · until ' + day(c.end) + (left >= 1 ? ` · ${left} year${left === 1 ? '' : 's'} left` : ` · ${Math.max(1, Math.round((c.end - now) / (30.4 * 86400000)))} months left`) : ' · ended ' + day(c.end)} <button type="button" class="pay-btn text rc-cv-edit" data-key="${esc(ctKey(c))}" aria-label="Edit ${esc(c.name)}">Edit</button></div>`; }).join('')
         : ''}<button type="button" class="pay-btn text rc-warranty">+ ${covers.length ? 'Add another' : 'Add a warranty or insurance'}</button><div class="rc-wslot"></div></section>
       <section><h4>Documents</h4>${x.subject ? `<div dir="auto">${esc(x.subject)}</div>` : ''}${files.length ? files.map(f => `<div class="pay-sub" dir="auto">📎 ${esc(f)}</div>`).join('') : x.link ? '' : '<div class="pay-sub">No email: added by hand</div>'}</section>
       <section><h4>Note</h4>${x.notes ? `<div class="shop-note" dir="auto">${esc(x.notes)}</div>` : ''}<button type="button" class="pay-btn text rc-note-btn">${x.notes ? 'Edit note' : '+ Add a note'}</button></section>
@@ -8449,6 +8452,39 @@ function renderReceipts(area){
       }
     });
   });
+  // Edit a "Covered by" contract here: same fields and saving as Edit in Contracts (Name and Reference identify its row).
+  P.querySelectorAll('.rc-cv-edit').forEach(b => b.addEventListener('click', () => {
+    const k = rcCoverFor(sel).find(c => ctKey(c) === b.dataset.key), slot = P.querySelector('.rc-wslot'); if(!k) return;
+    const ymdMs = ms => isNaN(ms) ? '' : ymdOf(ms);
+    const types = ['Warranty', 'Insurance', 'Service plan', 'Other'];
+    slot.innerHTML = `<div class="pay-confirm rc-edit"><div>Edit <b dir="auto">${esc(k.name)}</b></div><div class="shop-form">
+        <label>Type<select name="type">${(types.includes(k.type) ? types : [k.type].concat(types)).map(t => `<option${t === k.type ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+        <label>Provider<input name="provider" value="${esc(k.provider || '')}"></label>
+        <label>Start<input type="date" name="start" value="${ymdMs(k.start)}"></label>
+        <label>Until<input type="date" name="end" value="${ymdMs(k.end)}"></label>
+        <label style="grid-column:1 / -1;">Covers<input name="covers" dir="auto" value="${esc(k.covers || '')}" placeholder="what it covers: only purchases with this in their name"></label>
+        <label style="grid-column:1 / -1;">Notes<input name="notes" dir="auto" value="${esc(k.notes || '')}" placeholder="phone, conditions, where the card is"></label>
+      </div><div class="pay-confirm-btns"><button type="button" class="pay-btn primary" data-v="save">Save</button><button type="button" class="pay-btn text" data-v="cancel">Cancel</button></div></div>`;
+    const box = slot.firstElementChild, f = read(box);
+    box.querySelector('[name="covers"]').focus();
+    box.querySelector('[data-v="cancel"]').addEventListener('click', () => { slot.innerHTML = ''; });
+    box.querySelector('[data-v="save"]').addEventListener('click', ev => {
+      if(ev.currentTarget.disabled) return; ev.currentTarget.disabled = true;
+      const e = {provider: f('provider'), type: f('type') || 'Other', start: f('start'), end: f('end'), cost: k.cost > 0 ? k.cost : '', per: k.per || 'once', covers: f('covers'), notes: f('notes')};
+      const m = ctEditsGet(); m[ctKey(k)] = e; ctEditsSet(m);
+      const nm = ctNotesGet(); if(ctKey(k) in nm){ delete nm[ctKey(k)]; ctNotesSet(nm); }
+      const row = [k.name, e.provider, e.type, k.ref || '', e.start, e.end, e.cost, e.per, e.covers, e.notes, k.link || '', localYmd()].join('\t');
+      rerender();
+      refreshPayTabs();
+      const s2 = area.querySelector('.rc-panel .rc-wslot'); if(!s2) return;
+      s2.innerHTML = `<div class="pay-confirm rc-edit"><div><b dir="auto">${esc(k.name)}</b> saved.</div><div class="pay-confirm-row">To keep it on every device, paste this row at the bottom of the Contracts tab:<code>${esc(row).replace(/\t/g, ' │ ')}</code></div><div class="pay-confirm-btns"><button type="button" class="pay-btn text" data-v="close">Close</button></div></div>`;
+      const b2 = s2.firstElementChild;
+      b2.querySelector('[data-v="close"]').addEventListener('click', () => { s2.innerHTML = ''; });
+      autoSaveSheet(b2, 'Contracts', row, {key: {Name: k.name, Reference: k.ref || ''},
+        set: {Provider: e.provider, Type: e.type, Start: e.start, End: e.end, Cost: e.cost, Per: e.per, Covers: e.covers, Notes: e.notes}});
+      setTimeout(() => { if(b2.isConnected && b2.querySelector('.sheet-ok')) s2.innerHTML = ''; }, 3500);
+    });
+  }));
   // Add a receipt with no email (paid in a shop, paper receipt).
   area.querySelector('.rc-add').addEventListener('click', () => {
     const box = document.getElementById('rcAdd');
