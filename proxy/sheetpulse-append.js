@@ -20,9 +20,9 @@
 // rows of 20 cells per append. Both routes sit after the shared Google ID-token check in index.js, so only the
 // allowed account can call them.
 //
-// Cells: numbers are written as numbers, a yyyy-mm-dd string as a date, and any other string that Sheets
-// would turn into a number, date or formula (an order no. like 405-1244688, a message id like 188e20, "2026-07",
-// "=...") is written as text (a leading apostrophe), so nothing is reinterpreted.
+// Cells: numbers are written as numbers, a yyyy-mm-dd string as a date, a link as a link, and every other string as
+// text (a leading apostrophe, which Sheets doesn't show), so Sheets never turns it into a number, date or formula: an
+// order no. like 405-1244688, "=...", or a note like "Dec 2026", "5 May" or "₪100" (22 Dec 2026).
 
 const PAYMENTS_SHEET_ID = '1CYWfMLK8oJTz7LA85iaoVoYcDYia5uN3I6TEuz0unaA';
 const ALLOWED_TABS = ['Payments', 'Shopping', 'Contracts', 'Receipts', 'Routine bills'];
@@ -45,9 +45,8 @@ function cellValue(v){
   if(typeof v === 'boolean') return v;
   const s = String(v);
   if(s.length > MAX_LEN) throw new SheetPulseAppendError('A cell is too long');
-  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;                        // a date
-  if(/^[=+\-@]/.test(s) || /^[\d\s.,:\/eE%$-]+$/.test(s) || /^(true|false)$/i.test(s)) return "'" + s;
-  return s;
+  if(s === '' || /^\d{4}-\d{2}-\d{2}$/.test(s) || /^https?:\/\/\S+$/.test(s)) return s;   // empty, a date, a link
+  return "'" + s;
 }
 
 function checkSheetAndTab(body, tabs){
