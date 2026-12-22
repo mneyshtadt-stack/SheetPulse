@@ -2232,7 +2232,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1797934145";
+const BUILD_ID = "1797937194";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -4248,14 +4248,21 @@ function universeMatrixHtml(){
 
 // "Targets" view (15 Dec 2026, owner's pick 4): the price you'd buy a ticker at, closest first. Saved on this device only
 // (localStorage sp_uniTargets, {TICKER: {price, why}}); prices are the Tracker's live ones, in the ticker's own currency.
+// A ticker not in the Tracker (sold, or watch-only) uses its latest PriceHistory close, dated (22 Dec 2026).
 // Nothing is ever ordered.
 function uniTargets(){ try{ const t = JSON.parse(localStorage.getItem('sp_uniTargets') || '{}'); return t && typeof t === 'object' ? t : {}; } catch(_){ return {}; } }
 function saveUniTargets(t){ try{ localStorage.setItem('sp_uniTargets', JSON.stringify(t)); } catch(_){} }
 function uniMoney(t, n){ const il = ISRAELI_TICKERS.includes(t); return (il ? '' : '$') + n.toLocaleString('en-US', {maximumFractionDigits: 2}) + (il ? ' ILA' : ''); }
+// Latest close of the past 10 days (a holiday week fits); older means the History tab stopped following the ticker.
+function uniLastClose(t){
+  const ph = _priceHistoryCache && _priceHistoryCache.data, col = ph && ph.cols[t];
+  for(let i = col ? col.length - 1 : -1; i >= 0 && ph.dates[i] >= Date.now() - 10 * 86400000; i--) if(col[i] > 0) return {px: col[i], at: ph.dates[i]};
+  return null;
+}
 function uniTargetRows(){
   return Object.entries(uniTargets()).map(([t, v]) => {
-    const h = (window.lastRows || []).find(x => x.name === t), px = h && h.price > 0 ? h.price : NaN;
-    return {t, target: Number(v.price), why: String(v.why || ''), px, gap: px > 0 ? (px - v.price) / px * 100 : NaN};
+    const h = (window.lastRows || []).find(x => x.name === t), last = h && h.price > 0 ? null : uniLastClose(t), px = h && h.price > 0 ? h.price : last ? last.px : NaN;
+    return {t, target: Number(v.price), why: String(v.why || ''), px, closeAt: last && last.at, gap: px > 0 ? (px - v.price) / px * 100 : NaN};
   }).filter(r => r.target > 0).sort((a, b) => (isNaN(a.gap) ? 1e9 : a.gap) - (isNaN(b.gap) ? 1e9 : b.gap));
 }
 function universeTargetsHtml(){
@@ -4267,9 +4274,9 @@ function universeTargetsHtml(){
     return `<tr>
       <td class="ticker"><button type="button" class="ur-chip" data-t="${escAttr(r.t)}">${escAttr(r.t)}</button></td>
       <td>${p ? pulseBadgeHtml(p) : '<span class="pulse-none">—</span>'}</td>
-      <td class="num">${r.px > 0 ? uniMoney(r.t, r.px) : '—'}</td>
+      <td class="num">${r.px > 0 ? uniMoney(r.t, r.px) : '—'}${r.closeAt ? `<div class="pay-sub">close ${new Date(r.closeAt).toLocaleDateString('en-US', {day: 'numeric', month: 'short'})}</div>` : ''}</td>
       <td class="num">${uniMoney(r.t, r.target)}</td>
-      <td><div class="ut-dist"><div class="ur-bar"><i class="${reached ? 'hit' : ''}" style="width:${w.toFixed(0)}%"></i></div><span class="${reached ? 'up' : ''}">${isNaN(r.gap) ? 'no price' : reached ? 'Reached' : r.gap.toFixed(1) + '% to go'}</span></div></td>
+      <td><div class="ut-dist"><div class="ur-bar"><i class="${reached ? 'hit' : ''}" style="width:${w.toFixed(0)}%"></i></div><span class="${reached ? 'up' : ''}">${isNaN(r.gap) ? '<span title="Not in the Tracker, and no recent close in PriceHistory: add the ticker to the History tab">no price</span>' : reached ? 'Reached' : r.gap.toFixed(1) + '% to go'}</span></div></td>
       <td class="ut-why">${escAttr(r.why)}</td>
       <td><button type="button" class="ut-del" data-del="${escAttr(r.t)}" aria-label="Remove the ${escAttr(r.t)} target">Remove</button></td>
     </tr>`;
@@ -4289,6 +4296,8 @@ function universeTargetsHtml(){
 function updateTargetDot(){
   const b = document.getElementById('universeBtn');
   if(!b) return;
+  // Needed only for a target with no Tracker price; the cache is then set, so this runs once.
+  if(!_priceHistoryCache && uniTargetRows().some(r => isNaN(r.gap))) fetchPriceHistory().then(renderUniverseView).catch(() => {});
   const hit = uniTargetRows().filter(r => r.gap <= 0).map(r => r.t);
   let d = b.querySelector('.ut-dot');
   if(!hit.length){ if(d) d.remove(); b.title = 'Browse the full research watchlist'; return; }
