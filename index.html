@@ -2232,7 +2232,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1797782551";
+const BUILD_ID = "1797934145";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -8788,8 +8788,9 @@ function renderPayments(){
   const ups = paidNow.map(p => { const prev = past.filter(x => x.payee === p.payee && x.charge < p.charge).sort((a, b) => b.charge - a.charge)[0];
     return prev ? {p, prev, d: p.amount - prev.amount} : null; }).filter(x => x && x.d > 0 && x.d / x.prev.amount >= 0.03).sort((a, b) => b.d - a.d);
   // A month you marked paid has nothing ahead: neither the mark itself (dated the 15th, maybe in the future) nor that month's invoice.
-  const markedMonths = new Set(list.filter(p => p.manual).flatMap(p => [p.payee + '|' + monthKey(p.charge), p.payee + '|' + payPeriodMonth(p.period)]));
-  const ahead = list.filter(p => p.charge > now && !p.manual && !markedMonths.has(p.payee + '|' + monthKey(p.charge)) && !markedMonths.has(p.payee + '|' + payPeriodMonth(p.period))).sort((a, b) => a.charge - b.charge), nextUp = ahead[0];
+  // Same months as the Bill check grid (22 Dec 2026): marking December also hid November's invoice, charged in December.
+  const markedBills = new Set(status.payees.flatMap(s => Object.values(s.months).filter(m => m.st === 'confirmed').flatMap(m => m.bills)));
+  const ahead = list.filter(p => p.charge > now && !p.manual && !markedBills.has(p)).sort((a, b) => a.charge - b.charge), nextUp = ahead[0];
   const daysTo = ms => { const d = Math.ceil((ms - now) / 86400000); return d <= 1 ? 'tomorrow' : `in ${d} days`; };
   const cards = `
     <div class="pay-cards pay-top-cards">
