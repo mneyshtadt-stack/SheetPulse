@@ -2240,7 +2240,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798048370";
+const BUILD_ID = "1798053479";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -12287,10 +12287,15 @@ function noDollarTipHtml(rows, totals, fmt){
   const n = dayGainNoDollar(rows, totals);
   if(!n) return '';
   const line = (label, v, top) => `<div style="display:flex; justify-content:space-between; gap:18px;${top ? ' margin-top:4px; padding-top:4px; border-top:1px solid var(--line); font-weight:700;' : ''}"><span>${label}</span><span>${v >= 0 ? '+' : '−'}${fmt(Math.abs(v))}</span></div>`;
-  return `<b>Today without the dollar</b><div style="margin:4px 0 8px; max-width:300px;">What your shares gained or lost today from their prices alone. USA price changes are converted to shekels at today's rate (${window.lastFxRate.toFixed(4)}); the dollar's own move since yesterday's close is counted separately below.</div>`
-    + line('Israel', n.il) + line('USA share prices', n.us) + line('Without the dollar', n.v, true)
-    + line(`Dollar's move (${n.prevRate.toFixed(4)} → ${window.lastFxRate.toFixed(4)})`, n.dollar) + line('Today', totals.dayGain, true)
-    + `<div style="margin-top:8px; max-width:300px; color:var(--muted); font-size:12px;">The same as Day Gain in the Tracker tab.</div>`;
+  const fx = window.lastFxRate, usd = v => `${v >= 0 ? '+' : '−'}$${Math.abs(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+  // The example is the USA holding whose value moved the most today (23 Dec 2026, the owner asked for the calculation itself).
+  const move = r => (r.price - r.prevClose) * r.shares;
+  const ex = rows.filter(r => !ISRAELI_TICKERS.includes(r.name) && r.price > 0 && r.prevClose > 0 && r.shares > 0).sort((a, b) => Math.abs(move(b)) - Math.abs(move(a)))[0];
+  return `<b>Today without the dollar</b><div style="margin:4px 0 8px; max-width:320px;">What your shares gained or lost today from their own prices only. For each holding:<br><b>shares × (price now − previous close)</b></div>`
+    + (ex ? `<div style="margin-bottom:8px; max-width:320px; color:var(--muted);">Example, ${ex.name}: ${ex.shares.toLocaleString('en-US')} × ($${fmtPx(ex.price)} − $${fmtPx(ex.prevClose)}) = ${usd(move(ex))}</div>` : '')
+    + line('Israel', n.il) + line(`USA: ${usd(n.us / fx)} × ${fx.toFixed(4)} (today's rate)`, n.us) + line('Without the dollar', n.v, true)
+    + line(`Dollar's move (${n.prevRate.toFixed(4)} → ${fx.toFixed(4)})`, n.dollar) + line('Today', totals.dayGain, true)
+    + `<div style="margin-top:8px; max-width:320px; color:var(--muted); font-size:12px;">The same as Day Gain in the Tracker tab.</div>`;
 }
 // "Meitav −₪3,174 · Psagot −₪379": named parts of the day change.
 function gainPartsHtml(parts){
