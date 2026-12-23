@@ -2238,7 +2238,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798021313";
+const BUILD_ID = "1798023622";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -5726,23 +5726,21 @@ function populateFxTile(){
   }
   const asOfEl = document.getElementById('ilsxTileAsOf');
   if(asOfEl) asOfEl.textContent = window.lastFxAsOf || '';
-  fetchIntradayFxRaw().then(pts => {
-    const el = document.getElementById('ilsxSpark');
-    if(el) el.innerHTML = fxSparkHtml(pts, rate - change, window.usCloseTs, cls);
-  }).catch(() => {});   // no log: the tile stays without a graph
+  // The rows the page already loaded: reading the log again froze each window for about 2 s more. None yet: no graph until the redraw.
+  document.getElementById('ilsxSpark').innerHTML = fxSparkHtml(window.logRows || [], rate - change, window.usCloseTs, cls);
 }
 // The tile's small graph (23 Dec 2026, owner's request): the logged rates since the previous close, readings only
 // (nothing filled in); the dotted line is that close, so it draws the same move as the tile's arrow.
-function fxSparkHtml(pts, prevClose, closeTs, cls){
+function fxSparkHtml(rows, prevClose, closeTs, cls){
   const now = Date.now(), from = closeTs instanceof Date ? closeTs.getTime() : now - 86400000;
-  const p = pts.filter(x => x.t >= from && x.t <= now && x.v > 0).sort((a, b) => a.t - b.t);
+  const p = rows.filter(r => r.t >= from && r.t <= now && r.fx > 0);
   if(p.length < 2) return '';
-  const vals = p.map(x => x.v).concat(prevClose), lo = Math.min(...vals), span = Math.max(...vals) - lo || 1;
+  const vals = p.map(r => r.fx).concat(prevClose), lo = Math.min(...vals), span = Math.max(...vals) - lo || 1;
   const x = t => ((t - p[0].t) / (p[p.length - 1].t - p[0].t || 1) * 100).toFixed(1), y = v => (43 - (v - lo) / span * 40).toFixed(1);
   const color = {up: 'var(--up-ink)', down: 'var(--down-ink)'}[cls] || 'var(--muted)', label = `USD/ILS since the previous close, ${prevClose.toFixed(4)} (dotted line)`;
   return `<svg viewBox="0 0 100 46" preserveAspectRatio="none" role="img" aria-label="${label}"><title>${label}</title>`
     + `<line x1="0" x2="100" y1="${y(prevClose)}" y2="${y(prevClose)}" stroke="var(--muted)" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>`
-    + `<polyline points="${p.map(q => x(q.t) + ',' + y(q.v)).join(' ')}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+    + `<polyline points="${p.map(r => x(r.t) + ',' + y(r.fx)).join(' ')}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
 // USD/ILS window: the live rate; 1D from IntradayLog's live rate (about every 5 minutes), longer
@@ -10814,6 +10812,7 @@ async function fetchIntradayLogRows(){
   rows.sort((a,b) => a.t - b.t);
   // The newest row, set here so a refresh draws with it (not with the row the saved snapshot restored, 24 Oct 2026).
   window.lastLogRow = rows.length ? rows[rows.length - 1] : null;
+  window.logRows = rows;
   // The logger also writes rows on Saturday and Sunday (the rate, 24 Oct 2026). Those rows feed the live rate and the current
   // value, but a weekend day is never a session: settles, closes and per-day values come from weekday rows only.
   const sessionRows = rows.filter(r => !isWeekendIL(r.t));
