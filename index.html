@@ -2196,7 +2196,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798065657";
+const BUILD_ID = "1798066282";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -5454,6 +5454,8 @@ function renderMarketDetailHeader(marketKey){
   }
   // usValFx: the rate the headline's shekel value is at (4 Nov 2026, the user asked to see it): the replayed session's close
   // rate before 07:00, else the latest IntradayLog reading's.
+  let fxDays = [];   // the replayed session's day and the one before it, for the USD/ILS box (24 Dec 2026)
+  if (marketKey === 'il' && taseLastSessionFreeze()) { const tk = new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Jerusalem'}); fxDays = Object.keys(window.ilDaySettle || {}).filter(k => k < tk).sort().slice(-2); }
   let usPrevOverride = null, usPrevFx = null, usValFx = marketKey === 'us' ? window.lastFxRate || null : null;
   if (marketKey === 'us' && window.usDayLast) {
     const dayKeyOf = t => new Date(t).toLocaleDateString('en-CA', {timeZone: 'Asia/Jerusalem'});
@@ -5465,6 +5467,7 @@ function renderMarketDetailHeader(marketKey){
         const val = window.usDayLast[past[past.length - 1]], prior = window.usDayLast[past[past.length - 2]];
         seg = {...seg, value: val, gain: val - prior, pct: prior ? (val - prior) / prior * 100 : 0};
         usPrevOverride = prior;
+        fxDays = past.slice(-2);
         usPrevFx = (window.usDayLastFx || {})[past[past.length - 2]];
         usValFx = (window.usDayLastFx || {})[past[past.length - 1]];
       }
@@ -5586,7 +5589,7 @@ function renderMarketDetailHeader(marketKey){
       : marketKey === 'il' ? '<div id="chartRangeBar"></div><div id="intradayChart"></div>' : ''}
     <div id="marketDetailTableArea"></div>
   `;
-  populateFxTile();
+  populateFxTile(...fxDays);
   // Opened in the first seconds, before IntradayLog has loaded: the previous close isn't known yet, so no day change rather than
   // a ₪0 against the wrong close (31 Oct 2026). openMarketDetail fetches the log and redraws.
   if(!window.usdDayLast){
@@ -5661,17 +5664,20 @@ function fxTileHtml(){
         <div id="ilsxSpark"></div>
       </div>`;
 }
-function populateFxTile(){
+// While the window replays the last session, the box shows that session too: its closing rate against the close before it
+// (owner, 24 Dec 2026: Dec 24's live rate stood beside Dec 23's figures). Live otherwise.
+function populateFxTile(prevDay, day){
   const valEl = document.getElementById('ilsxTileVal');
   const subEl = document.getElementById('ilsxTileSub');
   if(!valEl) return;
-  const rate = window.lastFxRate;
+  const F = window.usDayLastFx || {}, T = window.usdDayLastT || {}, replay = F[day] > 0 && F[prevDay] > 0 && T[day] > 0 && T[prevDay] > 0;
+  const rate = replay ? F[day] : window.lastFxRate;
   if(!rate){
     valEl.textContent = 'unavailable';
     if(subEl) subEl.textContent = '';
     return;
   }
-  const {change, changePct} = getFxDayChange(rate);
+  const {change, changePct} = replay ? {change: rate - F[prevDay], changePct: (rate / F[prevDay] - 1) * 100} : getFxDayChange(rate);
   const mv = fxMove(change, changePct), cls = mv.cls;
   valEl.className = 'md-stat-tile-val ' + cls;
   valEl.textContent = rate.toFixed(4);
@@ -5680,14 +5686,14 @@ function populateFxTile(){
     subEl.textContent = `${mv.arrow} ${mv.chgText} (${mv.pctText})`;   // as on the home strip: no sign right after the arrow
   }
   const asOfEl = document.getElementById('ilsxTileAsOf');
-  if(asOfEl) asOfEl.textContent = window.lastFxAsOf || '';
+  if(asOfEl) asOfEl.textContent = replay ? formatPrevCloseLabel(new Date(T[day])) : window.lastFxAsOf || '';
   // The rows the page already loaded: reading the log again froze each window for about 2 s more. None yet: no graph until the redraw.
-  document.getElementById('ilsxSpark').innerHTML = fxSparkHtml(window.logRows || [], rate - change, window.usCloseTs, cls);
+  document.getElementById('ilsxSpark').innerHTML = fxSparkHtml(window.logRows || [], rate - change, replay ? new Date(T[prevDay]) : window.usCloseTs, cls, replay ? T[day] : Date.now());
 }
 // The tile's small graph (23 Dec 2026, owner's request): the logged rates since the previous close, readings only
 // (nothing filled in); the dotted line is that close, so it draws the same move as the tile's arrow.
-function fxSparkHtml(rows, prevClose, closeTs, cls){
-  const now = Date.now(), from = closeTs instanceof Date ? closeTs.getTime() : now - 86400000;
+function fxSparkHtml(rows, prevClose, closeTs, cls, now){
+  const from = closeTs instanceof Date ? closeTs.getTime() : now - 86400000;
   const p = rows.filter(r => r.t >= from && r.t <= now && r.fx > 0);
   if(p.length < 2) return '';
   const vals = p.map(r => r.fx).concat(prevClose), lo = Math.min(...vals), span = Math.max(...vals) - lo || 1;
@@ -6144,7 +6150,7 @@ function renderPortfolioHeader(){
     <div id="mdDividendsArea" style="display:none; padding-top:12px;"></div>
     <div id="mdPerformanceArea" style="display:none; padding-top:4px;"></div>
   `;
-  populateFxTile();
+  populateFxTile(...(pfParts ? [pfParts.prev.day, pfParts.now.day] : []));
   body.querySelectorAll('.md-tab').forEach(b => b.addEventListener('click', () => {
     portfolioTab = b.dataset.tab;
     applyPortfolioTab();
