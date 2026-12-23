@@ -1085,6 +1085,7 @@
   .mstrip .msep{width:1px; align-self:stretch; background:var(--line);}
   /* "Market Value: ..." repeats the tiles; kept in the DOM (the live sync still writes it) but hidden here. */
   .mstrip #gaugePortfolioSub, .mstrip #gaugeIlSub, .mstrip #gaugeUsSub{display:none;}
+  .mstrip .us-split{font-size:12px; color:var(--muted);}   /* share prices · dollar under USA while it is open (23 Dec 2026, the owner's request) */
   /* Strip as four equal cells (29 Oct 2026 redesign): Portfolio · Israel · USA · USD/ILS, each a small label over its
      figure, with TASE / USA open-closed above their own cells. Same elements and ids as before; only the layout. */
   #gaugePanel{padding:12px 8px;}
@@ -1164,6 +1165,7 @@
     .cards .card:last-child{grid-column:auto;}   /* Total gain and Holdings side by side (Today is the phone hero) */
     #buildInfo{display:none;}                      /* desktop and Diagnostics still show the build */
     .mstrip .msep{display:none;}
+    .mstrip .us-split{display:none;}               /* the phone hero just above shows the same line */
     .mstrip .mitem{white-space:normal;}
   }
 
@@ -2238,7 +2240,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798039158";
+const BUILD_ID = "1798042195";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -2455,8 +2457,9 @@ const DIAG_CHECKS = [
   }},
 
   {name: 'Server api.sheetpulse.org', run: async () => {
-    // no-cors: any answer at all (even a 401) proves the VM and Caddy are alive.
-    const r = await diagFetch(PROXY_BASE_URL + '/?diag=' + Date.now(), {mode:'no-cors'});
+    // no-cors: any answer at all proves the VM and Caddy are alive. /healthz needs no sign-in (asking for "/" without one
+    // logged a 401 in the console on every run).
+    const r = await diagFetch(PROXY_BASE_URL + '/healthz?diag=' + Date.now(), {mode:'no-cors'});
     if(r.res) return r.ms > 5000
       ? {status:'warn', ms:r.ms, detail:'The server answered, but slowly — it may be short on memory (SSH in: free -h; uptime).'}
       : {status:'ok', ms:r.ms, detail:'The Oracle VM and Caddy are answering.'};
@@ -3013,6 +3016,8 @@ function openWindowFromHash(){
   const route = WINDOW_ROUTES[location.hash.slice(1).toLowerCase()];
   if(!route) return;
   if(!window.lastRows){ setTimeout(openWindowFromHash, 500); return; }   // after sign-in and the first data
+  // Already open: the address only came back to it (a window over it closed, or it opened while another was closing).
+  if(['marketDetailModal', 'universeModal', 'diagModal'].some(id => document.getElementById(id).classList.contains('open') && windowSlug(id) === location.hash.slice(1).toLowerCase())) return;
   history.replaceState(null, '', location.pathname + location.search);   // the window adds its own #entry, so Back closes it
   route();
 }
@@ -3043,18 +3048,33 @@ document.addEventListener('keydown', e => {
   const stack = [];            // open windows that own a history entry, bottom to top
   const returnFocus = {};
   const closedByBack = new Set();
-  let ignoreNextPop = false;
+  // Going back in the history takes a moment. A window opened before that finishes gets its entry afterwards; added right
+  // away, the step back removed the new window's entry and its address (23 Dec 2026).
+  let toPush = [], owedBacks = 0, goingBack = false;
+  function settleHistory(){
+    if(goingBack) return;
+    if(owedBacks){ goingBack = true; history.go(-owedBacks); owedBacks = 0; return; }
+    toPush.forEach(id => { const slug = windowSlug(id); history.pushState({spWindow: id}, '', slug ? '#' + slug : location.href); });
+    toPush = [];
+  }
 
   const observer = new MutationObserver(records => {
-    let closedByUi = 0;
+    const seen = new Set();
     records.forEach(rec => {
       const id = rec.target.id;
+      if(seen.has(id)) return;   // several changes at once: only before (the first record) and after (now) count
+      seen.add(id);
       const wasOpen = /(^|\s)open(\s|$)/.test(rec.oldValue || '');
       const isOpen = rec.target.classList.contains('open');
-      if(!wasOpen && isOpen){
+      if(wasOpen && isOpen){   // closed and opened again at once
+        if(closedByBack.has(id)){ closedByBack.delete(id); toPush.push(id); }   // Back used up its entry
+        else if(!toPush.includes(id) && !goingBack && stack[stack.length - 1] === id){   // keeps its entry, with the new window's address
+          const slug = windowSlug(id);
+          if(slug && location.hash !== '#' + slug) history.replaceState({spWindow: id}, '', '#' + slug);
+        }
+      } else if(!wasOpen && isOpen){
         stack.push(id);
-        const slug = windowSlug(id);
-        history.pushState({spWindow: id}, '', slug ? '#' + slug : location.href);
+        toPush.push(id);
         // Focus moves into the window and comes back to what opened it (31 Oct 2026, screen readers and keyboards).
         returnFocus[id] = document.activeElement;
         const closeBtn = rec.target.querySelector('[aria-label="Close"], #diagClose');
@@ -3065,13 +3085,11 @@ document.addEventListener('keydown', e => {
         const i = stack.lastIndexOf(id);
         if(i !== -1) stack.splice(i, 1);
         if(closedByBack.has(id)) closedByBack.delete(id);
-        else if(i !== -1) closedByUi++;
+        else if(toPush.includes(id)) toPush.splice(toPush.lastIndexOf(id), 1);   // closed before it had an entry
+        else if(i !== -1) owedBacks++;
       }
     });
-    if(closedByUi){
-      ignoreNextPop = true;
-      history.go(-closedByUi);
-    }
+    settleHistory();
   });
   Object.keys(closers).forEach(id => {
     const el = document.getElementById(id);
@@ -3079,7 +3097,7 @@ document.addEventListener('keydown', e => {
   });
 
   window.addEventListener('popstate', () => {
-    if(ignoreNextPop){ ignoreNextPop = false; return; }
+    if(goingBack){ goingBack = false; settleHistory(); return; }
     const top = stack[stack.length - 1];
     if(!top) return;
     closedByBack.add(top);
@@ -10045,7 +10063,7 @@ function renderGauge(rows, totals){
       <span class="msep"></span>
       <span class="mitem mlink" id="portfolioDetailTrigger"><span class="glabel"><span class="glabel-strong">Portfolio</span></span> <span class="gval ${dayChange(totals.dayGain, value, fmt).cls}" id="gaugePortfolioVal">${dayChange(totals.dayGain, value, fmt).text}</span> <span class="gval-sub" id="gaugePortfolioSub">Market Value: ${fmt(totals.totalValue)}</span></span>
       <span class="mitem mlink" id="ilDetailTrigger"><span class="glabel">Israel<button type="button" class="m-info" data-mtip="il" aria-label="Israel close details">i</button></span> <span class="gval ${dayChange(split.il.gain, split.il.pct, fmt).cls}" id="gaugeIlVal">${dayChange(split.il.gain, split.il.pct, fmt).text}</span> <span class="gval-sub" id="gaugeIlSub">Market Value: ${fmt(split.il.value)}</span></span>
-      <span class="mitem mlink" id="usDetailTrigger"><span class="glabel">USA<button type="button" class="m-info" data-mtip="us" aria-label="USA close details">i</button></span> <span class="gval ${dayChange(split.us.gain, split.us.pct, fmt).cls}" id="gaugeUsVal">${dayChange(split.us.gain, split.us.pct, fmt).text}</span> <span class="gval-sub" id="gaugeUsSub">Market Value: ${fmt(split.us.value)}</span></span>
+      <span class="mitem mlink" id="usDetailTrigger"><span class="glabel">USA<button type="button" class="m-info" data-mtip="us" aria-label="USA close details">i</button></span> <span class="gval ${dayChange(split.us.gain, split.us.pct, fmt).cls}" id="gaugeUsVal">${dayChange(split.us.gain, split.us.pct, fmt).text}</span> <span class="gval-sub" id="gaugeUsSub">Market Value: ${fmt(split.us.value)}</span>${usOpen ? usSplitLine(rows, 'us-split', '') : ''}</span>
       <span class="mitem mlink" id="fxDetailTrigger"><span class="glabel">USD/ILS<button type="button" class="m-info" data-mtip="fx" aria-label="USD/ILS rate details">i</button></span> <span id="gaugeFxRate">${window.fxFromCache ? '<span class="gval-sub">Updating…</span>' : window.lastFxRate ? formatFxLine(window.lastFxRate) : '<span class="gval-sub">unavailable</span>'}</span></span>
     </div>
   `;
@@ -10618,8 +10636,24 @@ function getCombinedDayRangeMs(){
 // (it closes at 14:00 then): one rule for the logger's settle row, the strip, the popup and the chart (23 Oct 2026).
 // Saturday or Sunday in Israel: the logger writes rate rows then, but no market has a session (24 Oct 2026).
 function isWeekendIL(ms){
-  const wd = new Date(ms).toLocaleDateString('en-US', {timeZone: 'Asia/Jerusalem', weekday: 'short'});
+  const wd = ilParts(ms).wd;
   return wd === 'Sat' || wd === 'Sun';
+}
+// A moment's Israel day ("2026-12-23"), time ("16:30:05") and weekday, worked out once and remembered (23 Dec 2026: the log's
+// ~3,900 rows were formatted up to 8 times each, about 1.1 s on every read).
+const IL_PARTS_FMT = new Intl.DateTimeFormat('en-US', {timeZone: 'Asia/Jerusalem', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'});
+const ilPartsCache = new Map();
+function ilParts(ms){
+  let p = ilPartsCache.get(ms);
+  if(!p){
+    const o = {};
+    IL_PARTS_FMT.formatToParts(ms).forEach(x => { o[x.type] = x.value; });
+    p = {day: `${o.year}-${o.month}-${o.day}`, hms: `${o.hour}:${o.minute}:${o.second}`, wd: o.weekday};
+    if(ilPartsCache.size > 20000) ilPartsCache.clear();
+    ilPartsCache.set(ms, p);
+  }
+  return p;
 }
 // No session at that time for one market's chart: the weekend, or that market's holiday (26 Nov 2026, Thanksgiving: the USA
 // window's header showed Wednesday while its chart drew Thursday's rate-only rows against a "Prev. close" equal to Wednesday's).
@@ -10821,8 +10855,7 @@ async function fetchIntradayLogRows(){
   window.ilDaySettle = {}; window.ilDaySettleT = {};
   sessionRows.forEach(r => {
     if (typeof r.il !== 'number' || !(r.il > 0)) return;
-    const k = new Date(r.t).toLocaleDateString('en-CA', {timeZone: 'Asia/Jerusalem'});
-    const hm = new Date(r.t).toLocaleTimeString('en-GB', {timeZone: 'Asia/Jerusalem', hourCycle:'h23'});
+    const {day: k, hms: hm} = ilParts(r.t);
     if (hm >= '18:30:00' && !(k in window.ilDaySettle)) { window.ilDaySettle[k] = r.il; window.ilDaySettleT[k] = r.t; }
   });
   {
@@ -10844,12 +10877,12 @@ async function fetchIntradayLogRows(){
   // Each Israel day's last USA reading (₪), the day's close for a replayed session's previous close (22 Oct 2026).
   window.usDayLast = {};
   window.usDayLastFx = {};   // and its rate, for the "(at USD/ILS …)" note of a replayed session's previous close (4 Nov 2026)
-  sessionRows.forEach(r => { if (typeof r.us === 'number' && r.us > 0) { const k = new Date(r.t).toLocaleDateString('en-CA', {timeZone: 'Asia/Jerusalem'}); window.usDayLast[k] = r.us; window.usDayLastFx[k] = r.fx; } });
+  sessionRows.forEach(r => { if (typeof r.us === 'number' && r.us > 0) { const k = ilParts(r.t).day; window.usDayLast[k] = r.us; window.usDayLastFx[k] = r.fx; } });
   // The same for the dollars (column E): the previous close's dollar value is the last reading of the previous session,
   // or the one before it until 07:00 Israel time (22 Oct 2026).
   window.usdDayLast = {};
   window.usdDayLastT = {};
-  sessionRows.forEach(r => { if (typeof r.usd === 'number' && r.usd > 0) { const k = new Date(r.t).toLocaleDateString('en-CA', {timeZone: 'Asia/Jerusalem'}); window.usdDayLast[k] = r.usd; window.usdDayLastT[k] = r.t; } });
+  sessionRows.forEach(r => { if (typeof r.usd === 'number' && r.usd > 0) { const k = ilParts(r.t).day; window.usdDayLast[k] = r.usd; window.usdDayLastT[k] = r.t; } });
   {
     const todayK = new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Jerusalem'});
     const pastK = Object.keys(window.usdDayLast).filter(k => k < todayK).sort();
@@ -10862,7 +10895,7 @@ async function fetchIntradayLogRows(){
   {
     // The USA close is the last logged reading of the Israel day (the real end of day, 23:59), per the owner's rule (22 Oct 2026).
     // Until that day is over, the previous session's last reading is the close.
-    const ilDayKey = t => new Date(t).toLocaleDateString('en-GB', {timeZone: 'Asia/Jerusalem'});
+    const ilDayKey = t => ilParts(t).day;
     const lastOfDay = key => sessionRows.filter(r => ilDayKey(r.t) === key && typeof r.fx === 'number').pop();
     const nowIlHms = new Date().toLocaleTimeString('en-GB', {timeZone: 'Asia/Jerusalem', hourCycle:'h23'});
     const dayOver = nowIlHms >= '23:59:00';
