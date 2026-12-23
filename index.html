@@ -24,7 +24,7 @@
        nothing to download, and Windows no longer falls back to Arial for 'Helvetica Neue'. */
     --sans:system-ui,-apple-system,'Segoe UI Variable Text','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
     /* No serif any more: headings use the system sans too (the old --serif name is kept so nothing
-       breaks). Figures use the system monospace, so digits line up and read like a terminal. */
+       breaks). Figures use the same font (--mono below). */
     --serif:var(--sans);
     --mono:var(--sans);   /* one typeface for every figure (13 Nov 2026 review); digits still line up: body sets tabular-nums */
     /* Gain/loss TEXT (and lines) has its own tokens: the up/down 1-5 ramps are tile fills, and in
@@ -311,11 +311,6 @@
   .md-headline{font-size:32px; font-weight:600; color:var(--ink); margin-bottom:2px; font-family:var(--mono); letter-spacing:-0.01em;}
   .md-headline-change{font-size:15px; font-weight:600;}
   .md-headline-label{font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:0.03em; margin-bottom:8px;}
-  .md-stat-row{display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--line); font-size:15px;}
-  .md-stat-row:last-of-type{border-bottom:none;}
-  .md-stat-label{color:var(--muted);}
-  .md-stat-val{font-weight:600;}
-  .md-chart-section-title{margin:18px 0 10px; padding-top:16px; border-top:1px solid var(--line); font-size:13px; font-weight:600; color:var(--ink); font-family:var(--sans); text-transform:uppercase; letter-spacing:0.03em;}
   .md-holdings-table{width:100%; border-collapse:separate; border-spacing:0; margin-top:18px; font-family:var(--sans); font-size:13px;}
   .md-holdings-table thead th{
     position:sticky; top:0; background:var(--paper); z-index:var(--z-sticky);
@@ -327,7 +322,7 @@
   .md-holdings-table thead th.num{text-align:right;}
   .md-holdings-table tbody td{padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:top;}
   .md-holdings-table tbody tr:last-child td{border-bottom:none;}
-  .md-holdings-table tbody tr:not(.pf-detail-row):hover td{background:var(--hover);}
+  .md-holdings-table tbody tr:hover td{background:var(--hover);}
   .md-holdings-table td.num{text-align:right; font-variant-numeric:tabular-nums;}
   /* Holding cards (phones only, 29 Oct 2026). */
   .pf-cards{display:none;}
@@ -416,12 +411,6 @@
   }
   .pf-expand-btn:hover{color:var(--accent);}
   .pf-expand-btn.open{transform:rotate(90deg);}
-  .pf-detail-row td{background:var(--paper); padding:16px 16px 20px 36px; border-bottom:1px solid var(--line);}
-  .pf-detail-grid{
-    display:grid; grid-template-columns:repeat(auto-fit, minmax(120px,1fr)); gap:14px 20px;
-    font-family:var(--sans);
-  }
-  .pf-detail-grid .md-tc-item-val{font-weight:400;}
   /* Expanded holding: one row per purchase, in the holding row's own columns. */
   .md-pf-table tr.pf-lot-head td{background:var(--paper); font-size:13px; font-weight:600; color:var(--ink); padding-top:10px; padding-bottom:8px; border-bottom:1px solid var(--line);}
   .md-pf-table tr.pf-lot-row td{background:var(--paper); font-size:13px;}
@@ -521,15 +510,6 @@
   #universeHolding .uh-title{font-family:var(--sans); font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.03em; color:var(--muted); margin-top:6px;}
   #universeHolding .uh-table{margin-top:6px;}
   #universeHolding .uh-table thead th{cursor:default;}
-  /* Each Transactions-tab line for the holding, under the summary (see applyTransactionLots). */
-  .pf-detail-row .pf-lots{width:auto; min-width:min(560px, 100%); margin-top:16px; border-collapse:collapse; font-family:var(--sans); font-size:13px;}
-  .pf-detail-row .pf-lots th{font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.03em; color:var(--muted); text-align:left; padding:0 14px 6px 0; border-bottom:1px solid var(--line);}
-  .pf-detail-row .pf-lots td{background:none; padding:6px 14px 6px 0; border-bottom:1px solid var(--line); color:var(--ink);}
-  .pf-detail-row .pf-lots tr:last-child td{border-bottom:none;}
-  .pf-detail-row .pf-lots .num{text-align:right;}
-  .pf-detail-row .pf-lot-sale td{color:var(--muted);}
-  .pf-detail-row .pf-lot-tag{font-size:11px; color:var(--down-ink); margin-left:4px;}
-  .pf-detail-row .pf-lot-tag.gain{color:var(--up-ink);}
   #universeCard{
     background:var(--paper); width:min(1400px, 96vw); max-height:85vh; display:flex; flex-direction:column;
     box-shadow:var(--shadow-modal); transition:width 0.15s ease, height 0.15s ease, max-height 0.15s ease;
@@ -631,9 +611,6 @@
   .pay-view-btn svg{width:16px; height:16px; flex:none;}
   .pay-view-btn.on{color:var(--ink); font-weight:650; box-shadow:inset 0 -2.5px 0 var(--accent);}
   .pay-view-btn:not(.on):hover{color:var(--ink);}
-  .pay-sum-grid{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px 20px;}
-  .pay-sum-line{display:flex; justify-content:space-between; gap:8px; font-size:13px; margin-top:6px;}
-  .pay-sum-line span{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .pay-ask-form{display:flex; gap:8px;} .pay-ask-form .pay-ask-in{flex:1; min-width:0;}
   .pay-ask-eg{margin-top:8px;}
   .pay-ask-out:not(:empty){margin-top:12px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--paper);}
@@ -641,7 +618,6 @@
   .pay-ask-head{font-size:15px; margin:4px 0 6px;}
   .pay-ask-rows > div{display:flex; justify-content:space-between; gap:8px; font-size:13px; padding:3px 0; border-top:1px solid var(--line);}
   .pay-ask-rows > div.pay-ask-sum{font-weight:600; border-top:2px solid var(--line);}
-  @media (max-width:600px){ .pay-sum-grid{grid-template-columns:1fr;} }
   .pay-badge{font-size:12px; font-weight:600; border-radius:999px; padding:1px 7px; background:var(--paper); color:var(--muted); font-variant-numeric:tabular-nums;}
   .pay-badge.warn{background:color-mix(in srgb, var(--warn) 22%, var(--panel)); color:var(--tile-ink-flat);}
   .pay-badge.bad{background:var(--down-1); color:var(--tile-ink-down);}
@@ -680,7 +656,7 @@
   .ct-tl-year{position:absolute; top:5px; font-size:12px; color:var(--muted); font-family:var(--mono); padding-left:4px;}
   .ct-tl-grid{position:absolute; top:0; bottom:0; width:1px; background:var(--line);}
   .ct-tl-today{position:absolute; top:0; bottom:0; width:2px; background:var(--accent);}
-  .ct-tl-bar{position:absolute; top:17px; height:24px; border-radius:6px; box-sizing:border-box; padding:0 8px; display:flex; align-items:center; font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; color:var(--ink);}
+  .ct-tl-bar{position:absolute; top:17px; height:24px; border-radius:6px; box-sizing:border-box; padding:0 8px; display:flex; align-items:center; font-size:12px; font-weight:600; white-space:nowrap; color:var(--ink);}
   .ct-tl-bar.fixed{background:color-mix(in srgb, var(--accent) 24%, var(--panel));}
   .ct-tl-bar.soon{background:color-mix(in srgb, var(--warn) 38%, var(--panel));}
   .ct-tl-bar.open{background:var(--paper); border:1.5px dashed var(--axis);}
@@ -711,18 +687,7 @@
   .rc-tray-row{display:grid; grid-template-columns:220px minmax(0, 1fr) 120px; gap:14px; align-items:center; padding:6px 0;}
   .rc-tray-row input{min-height:40px; border:1px solid var(--line); border-radius:8px; padding:0 12px; font:inherit; font-size:15px; color:var(--ink); background:var(--panel); width:100%; box-sizing:border-box;}
   .rc-tray-row .rc-amt{text-align:right; font-size:15px;}
-  .rc-bar{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px 16px; margin:0 0 12px;}
-  .rc-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:12px; font-family:var(--sans);}
-  .rc-card{background:var(--panel); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:7px; min-height:150px; box-sizing:border-box; min-width:0;}
-  .rc-card.skip{opacity:.6;}
-  .rc-card-top{display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--muted); font-family:var(--mono);}
-  .rc-card .rc-kind{margin:0; font-family:var(--sans);}
-  .rc-card b{font-size:15px; font-weight:650; line-height:1.3; color:var(--ink);}
-  .rc-card small{font-size:13px; color:var(--muted);}
-  .rc-card-foot{margin-top:auto; display:flex; justify-content:space-between; align-items:center;}
   .rc-amt{font-size:15px; font-weight:700; font-family:var(--mono); color:var(--ink); font-variant-numeric:tabular-nums;}
-  .rc-slot{grid-column:1 / -1;}
-  .rc-slot:empty{display:none;}
   @media (max-width:600px){ .rc-tray-row{grid-template-columns:minmax(0, 1fr) auto;} .rc-tray-row input{grid-column:1 / -1; grid-row:2;} }
   /* Receipts window, design D: year summary + month tiles, big buys strip, needs-a-look chips, list + details panel. */
   .rc-mono{font-family:var(--mono); font-variant-numeric:tabular-nums;}
@@ -741,7 +706,7 @@
   .rc-tile-box b{font-size:13px;}
   .rc-tile-box span{font-size:11px; font-family:var(--mono); white-space:nowrap;}
   .rc-tile.l1 .rc-tile-box{background:color-mix(in srgb, var(--accent) 22%, var(--panel));}
-  .rc-tile.l2 .rc-tile-box{background:color-mix(in srgb, var(--accent) 62%, var(--panel)); color:var(--on-accent);}
+  .rc-tile.l2 .rc-tile-box{background:color-mix(in srgb, var(--accent) 45%, var(--panel)); color:var(--ink);}
   .rc-tile.l3 .rc-tile-box{background:var(--accent-hover); color:var(--on-accent);}
   .rc-tile:not(:disabled):hover .rc-tile-box{box-shadow:0 0 0 2px var(--accent);}
   .rc-tile-m{font-size:12px; color:var(--muted);}
@@ -1065,8 +1030,7 @@
   #universeTable th[data-key="category"], #universeTable td[data-col="category"]{width:210px;}
   #universeTable th[data-key="whenItHelps"], #universeTable td[data-col="whenItHelps"]{width:260px;}
   /* KPI tiles: separate panels (the v1c layout). */
-  .cards{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; cursor:pointer;}
-  .cards.headline-card{grid-template-columns:1fr !important;}
+  .cards{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:12px; cursor:pointer;}
   .card{background:var(--panel); padding:14px 16px; position:relative; border:1px solid var(--line); border-radius:10px; transition:border-color 0.15s ease;}
   .cards:hover .card{border-color:color-mix(in srgb, var(--accent) 45%, var(--line));}
   .card .label{font-family:var(--sans); font-size:11px; color:var(--muted); letter-spacing:0.08em; text-transform:uppercase; margin-bottom:6px;}
@@ -1248,7 +1212,6 @@
   /* Home sections as panels (v1c phase 5): same surface, border and radius as the tiles above. */
   section.psec{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:16px 0 0; min-width:0;}
   section.psec h2{font-size:20px; font-weight:700; color:var(--ink); letter-spacing:-0.005em;}
-  section.psec-note{border-left:3px solid var(--accent); padding:14px 18px; font-family:var(--sans); font-size:13px; line-height:1.7; color:var(--ink);}
   .wf-head{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; margin-bottom:10px;}
   #wfSwitch{display:inline-flex; gap:2px; padding:3px; border-radius:10px; background:var(--hover); font-family:var(--sans);}
   #wfSwitch button{background:transparent; border:0; border-radius:8px; min-height:36px; padding:0 13px; font-size:13px; font-weight:500; color:var(--muted); cursor:pointer; font-family:inherit;}
@@ -1273,7 +1236,6 @@
   #customTooltip .down{color:var(--down-ink); font-weight:600;}
   .tile .t-name{font-weight:600; line-height:1.1; display:flex; align-items:center; justify-content:center; gap:5px; max-width:100%;}
   .tile .t-name span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .srow{display:flex; align-items:center; margin-bottom:10px; font-family:var(--sans); font-size:12px;}
   .segbar{display:flex; flex-wrap:nowrap; width:100%; border-radius:5px; overflow-x:auto; overflow-y:hidden; margin-bottom:12px; box-shadow:0 0 0 1px var(--line) inset;}
   .segbar .seg{height:26px; min-width:22px; flex-shrink:0; cursor:pointer; transition:opacity 0.15s ease;}
   .segbar .seg:hover{opacity:0.82;}
@@ -1300,10 +1262,6 @@
   .legend-swatch{width:9px; height:9px; border-radius:2px; flex-shrink:0;}
   .legend-name{font-weight:500; color:var(--ink);}
   .legend-val{color:var(--muted); font-variant-numeric:tabular-nums;}
-  .sname{width:150px; flex-shrink:0;}
-  .sbar-track{flex:1; background:var(--line); height:16px; position:relative;}
-  .sbar-fill{background:var(--accent); height:100%;}
-  .spct{width:56px; text-align:right; color:var(--muted); flex-shrink:0; padding-left:10px;}
   #winloseHeadline{font-family:var(--sans); font-size:13px; color:var(--ink); margin:2px 0 12px;}
   #winloseSearch{
     display:block; width:100%; max-width:240px; min-height:42px; box-sizing:border-box; margin:0 0 10px; padding:0 12px; border:1px solid var(--line); background:var(--panel);
@@ -1366,9 +1324,8 @@
     cursor:help; flex-shrink:0;   /* outlined like the (i) badges, readable in both themes (29 Oct 2026) */
   }
   .info-icon:hover{background:var(--accent); color:var(--on-accent);}
-  .waterfall-bar-label{font-family:var(--sans);}
   footer{margin-top:28px; font-family:var(--sans); font-size:12px; color:var(--muted); border-top:1px solid var(--line); padding-top:16px; line-height:1.6;}
-  @media (max-width:720px){ .cards{grid-template-columns:repeat(2,1fr);} .sname{width:100px;} }
+  @media (max-width:720px){ .cards{grid-template-columns:repeat(2,1fr);} }
   .wrap{display:none;}
   body.pf-unlocked .wrap{display:block;}
   #lockScreen{
@@ -1553,7 +1510,6 @@
     .card.card-total{display:none;}
     /* The strip's Portfolio cell stays on phones (30 Oct 2026): it is how you open the Portfolio window. 2 x 2: Portfolio | Israel,
        USA | USD/ILS (the earlier phone rules place them). Undone 31 Oct 2026: the Today card covers it. */
-    #cards{margin-top:12px;}
     /* The hero's sentences in the sans; only the figure stays monospace. */
     #phoneHero .ph-sub, #phoneHero .bsplit{font-family:var(--sans); font-variant-numeric:tabular-nums;}
     .md-tab, .diagTab, .pay-view-btn{font-size:13px; margin-right:16px; flex:none; white-space:nowrap;}
@@ -1647,7 +1603,7 @@
     /* Sector and Role groups open with their top three, so Winners & losers is nearer the top of the phone page. */
     .legend-strip:not(.all) .legend-row:nth-child(n+4){display:none;}
   }
-  .pay-sub, .pf-detail-row .pf-lot-tag, #diagModal small{font-size:12px;}
+  .pay-sub, #diagModal small{font-size:12px;}
   /* Market Universe on a desktop: the eight columns share the window's width (no sideways scroll at 1280 px); the sort arrow stays beside its header. */
   #universeTable thead th{white-space:nowrap;}
   @media (min-width:601px){
@@ -2201,7 +2157,7 @@
       </div>
     </div>
     <div id="universeSearchWrap">
-      <input type="text" id="universeSearch" placeholder="Search ticker…">
+      <input type="text" id="universeSearch" aria-label="Search ticker" placeholder="Search ticker…">
       <span id="universeStatus"></span>
       <div id="universeViewBar" role="group" aria-label="Show as"></div>
       <div id="universeQuoteCard"></div>
@@ -2240,7 +2196,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798055378";
+const BUILD_ID = "1798065657";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -3725,13 +3681,6 @@ function applyFxCell(rateCellRaw, changeCellRaw){
 // across a weekend, before a provider's change% has rolled over to the new session), and its
 // implied "previous close" has no real connection to the calendar-math label shown next to it.
 // The summed method remains as a fallback for whenever no recorded close is available yet.
-// Before the day's session opens (weekday, Israel time before 10:00, TASE not trading yet): nothing has traded
-// today, so "today so far" is zero. Comparing live sheet values with the last close only moves the number
-// by exchange-rate and sheet-timing differences (18 Oct 2026: -₪1,534 with both markets still closed).
-function preOpenToday(){
-  const {wd, mins} = zonedNow('Asia/Jerusalem');
-  return wd >= 1 && wd <= 5 && mins < 10 * 60 && !getTaseStatus();
-}
 function computeTotals(rows){
   // rows: {value, change, cost}
   // The whole portfolio's current values come from the latest IntradayLog row (B = Israel, D = USA ₪), so the
@@ -4110,7 +4059,7 @@ function showUniverseQuoteCard(row){
   // the whole price. Falls back to the less precise but sane change%-derived estimate in that case.
   const dayChangeAmt = row.prevClose > 0 && !row.sessionFromHistory ? row.price - row.prevClose : row.price - row.price/(1+row.change/100);
   const logoImg = row.logoUrl
-    ? `<img src="${row.logoUrl}" onerror="this.remove()" style="width:22px; height:22px; object-fit:contain; border-radius:50%; background:#fff; vertical-align:-5px; margin-right:8px;">`
+    ? `<img src="${row.logoUrl}" alt="" onerror="this.remove()" style="width:22px; height:22px; object-fit:contain; border-radius:50%; background:#fff; vertical-align:-5px; margin-right:8px;">`
     : '';
   card.className = 'show ' + cls;
   card.innerHTML = `
@@ -4919,18 +4868,6 @@ function boiChangeHtml(){
   return ` <span class="${pct >= 0 ? 'up' : 'down'}">${pct >= 0 ? '▲ ':'▼ '}${Math.abs(pct).toFixed(2)}%</span>`;
 }
 function boiRateLatest(){ const a = window.boiRates; return a && a.length ? a[a.length-1] : null; }
-function boiRateBeforeToday(){
-  const a = window.boiRates, z = todayInZone('Asia/Jerusalem');
-  const k = `${z.y}-${String(z.m).padStart(2, '0')}-${String(z.d).padStart(2, '0')}`;
-  for(let i = (a || []).length - 1; i >= 0; i--) if(a[i].date < k) return a[i];
-  return null;
-}
-// The last Bank of Israel rate dated before the Israel calendar day of a timestamp (USA closing value).
-function boiRateBeforeDay(ms){
-  const a = window.boiRates, k = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Jerusalem'}).format(new Date(ms));
-  for(let i = (a || []).length - 1; i >= 0; i--) if(a[i].date < k) return a[i];
-  return null;
-}
 // Meitav's valuation rate: the last representative rate published BEFORE today, used all day even
 // after today's comes out around 15:30 (broker comparison, 6 Oct 2026: 3.0590 at 23:27, not 3.0530).
 // Meitav's business day: the last Mon-Fri whose day Meitav has started, i.e. today once it's past
@@ -5102,7 +5039,6 @@ function portfolioLotRowsHtml(r, {priceCcy, fmt2, money}){
     const gainPct = o.cost ? gain / o.cost * 100 : NaN;
     const perShare = o.shares ? o.costNative / o.shares : NaN;
     const dayCls = !isNaN(r.change) ? (r.change >= 0 ? 'up' : 'down') : '';
-    const gainCls = !isNaN(gain) ? (gain >= 0 ? 'up' : 'down') : '';
     const held = formatHoldingPeriod(o.date);
     // Partly sold since: the row's figures are for the shares still open, but the purchase itself is
     // shown as made -- the full quantity and the whole commission (the cost basis per share is the same).
@@ -5284,7 +5220,7 @@ function renderPortfolioTable(enriched){
   // One line per holding by default (29 Oct 2026 review): the broker sub-lines (Psagot's $ figures, Meitav's purchase-date
   // rate) behind a "Broker details" switch, remembered per device. A broker's own view always shows them -- they are its point.
   const showBrokerLines = !!activeBroker(window.lastRows || []) || pfBrokerDetails();
-  let html = `<div id="marketDetailSearchWrap" class="pf-tools"><input type="text" id="marketDetailSearch" placeholder="Search ticker…" value="${escAttr(marketDetailState.filter)}">`
+  let html = `<div id="marketDetailSearchWrap" class="pf-tools"><input type="text" id="marketDetailSearch" aria-label="Search ticker" placeholder="Search ticker…" value="${escAttr(marketDetailState.filter)}">`
     + (activeBroker(window.lastRows || []) ? '' : `<label class="pf-detail-toggle"><input type="checkbox" id="pfBrokerDetails"${pfBrokerDetails() ? ' checked' : ''}> Broker details</label>`) + `</div>`;
   html += `
     <table class="md-holdings-table md-pf-table${showBrokerLines ? '' : ' pf-compact'}">
@@ -5426,7 +5362,7 @@ function renderMarketDetailTable(){
     return (av - bv) * sortDir;
   });
 
-  let html = `<div id="marketDetailSearchWrap"><input type="text" id="marketDetailSearch" placeholder="Search ticker…" value="${escAttr(marketDetailState.filter)}"></div>`;
+  let html = `<div id="marketDetailSearchWrap"><input type="text" id="marketDetailSearch" aria-label="Search ticker" placeholder="Search ticker…" value="${escAttr(marketDetailState.filter)}"></div>`;
   html += `
     <table class="md-holdings-table md-us-table">
       <thead><tr>
@@ -6649,7 +6585,7 @@ function renderDividendsTab(){
       <thead><tr>${cols.map(c => `<th class="${c[2] ? 'num' : ''}${c === sc ? ' sorted' : ''}" data-sk="${c[0]}" aria-sort="${c === sc ? (divSort.dir < 0 ? 'descending' : 'ascending') : 'none'}">${c[1]}${c === sc ? (divSort.dir < 0 ? ' ▼' : ' ▲') : ''}</th>`).join('')}</tr></thead>
       <tbody>${tableRows.map(r => `<tr>${cols.map((c, j) => `<td class="${c[2] ? 'num' : ''}${!divTicker && j === 0 ? ' md-th-symbol' : ''}">${c[4](r)}</td>`).join('')}</tr>`).join('')}</tbody>
     </table></div>
-    <p class="md-broker-note">Paid on the shares held at each ex-date, after 25% tax, from the Dividends tab (Dividends.gs, Yahoo Finance). Payment dates are estimated unless corrected in that tab. ₪ at today's rate.</p>`;
+    <p class="md-broker-note">Paid on the shares held at each ex-date, after 25% tax, from the Dividends tab (Alpha Vantage, with Yahoo Finance as backup). Payment dates are the real ones from Alpha Vantage; the few that come only from Yahoo are estimated. ₪ at today's rate.</p>`;
 
   wireDividendDismiss(area, SEEN_KEY);
   area.querySelector('.div-tk').addEventListener('change', e => { divTicker = e.target.value; renderDividendsTab(); });
@@ -7067,9 +7003,6 @@ function buildNwTrendChart(opts){
   const behindSvg = bPts.length ? `<path d="${bPts.map((p, i) => (i ? 'L' : 'M') + p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ')}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.8"/>`
     + bPts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2" fill="var(--muted)" opacity="0.8"/>`).join('') : '';
   const path = points.map((p,i)=>(i===0?'M':'L')+p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ');
-  const areaPath = path
-    + ` L${points[points.length-1].x.toFixed(1)},${(h-pad).toFixed(1)}`
-    + ` L${points[0].x.toFixed(1)},${(h-pad).toFixed(1)} Z`;
   const dots = points.map(p=>`
     <circle class="nw-trend-hit" data-idx="${p.idx}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="10" fill="transparent" style="cursor:help;"/>
     <circle data-idx="${p.idx}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="${color}" style="pointer-events:none;"/>
@@ -7958,7 +7891,7 @@ function renderContracts(area){
         <div class="pay-card-sub">No end date: they run until you cancel.</div></div>
     </div>
     <section class="pay-panel">
-      <div class="pay-panel-head"><h3>Contracts</h3><input type="search" class="shop-search ct-search" placeholder="Search name, provider, reference, notes, amount" aria-label="Search contracts" value="${esc(contractsQuery)}">
+      <div class="pay-panel-head"><h3>Contracts</h3><input type="search" class="shop-search ct-search" placeholder="Search name, provider, notes, amount" aria-label="Search contracts" value="${esc(contractsQuery)}">
         <div class="pay-chips"><button type="button" class="pay-chip${contractsType ? '' : ' on'}" data-ctype="" aria-pressed="${!contractsType}">All<span class="n">${all.length}</span></button>${types.map(t => `<button type="button" class="pay-chip${contractsType === t ? ' on' : ''}" data-ctype="${esc(t)}" aria-pressed="${contractsType === t}">${esc(t)}<span class="n">${all.filter(k => k.type === t).length}</span></button>`).join('')}${hiddenList.length ? `<button type="button" class="pay-chip${showingHidden ? ' on' : ''}" data-ctype="__hidden" aria-pressed="${showingHidden}">Hidden<span class="n">${hiddenList.length}</span></button>` : ''}</div></div>
       <div id="ctAdd" class="pay-confirm" hidden></div>
       ${showingHidden ? `<div class="pay-sub" style="font-size:13px; margin-bottom:6px;">Hidden on this device. To hide one on every device, set its Type to <b>Hidden</b> in the Contracts tab.</div>` : ''}
@@ -8288,7 +8221,7 @@ function renderReceipts(area){
         <div class="pay-sub">${withoutTop || `${counted.length} receipt${counted.length === 1 ? '' : 's'}${all.length < allKinds.length ? ' in the ticked groups' : ''} ${allYears ? 'since ' + (years[years.length - 1] || thisY) : 'in ' + receiptsYear} · kept forever`}</div>
         <div class="rc-groups" role="group" aria-label="Show">${RC_GROUPS.map(([g, t]) => `<label><input type="checkbox" class="rc-grp" data-g="${g}"${rcGroups[g] ? ' checked' : ''}>${t}<span class="n">${allKinds.filter(x => rcGroupOf(x) === g && (allYears || yearOf(x) === receiptsYear)).length}</span></label>`).join('')}</div>
       </div>
-      <div class="rc-sum-r"><div class="rc-sum-h">${allYears ? 'Year by year' : 'Month by month'}</div><div class="rc-tiles" style="grid-template-columns:repeat(${tiles.length}, minmax(0, 1fr));">${tiles.map(tileHtml).join('')}</div><div class="pay-sub" style="font-size:12px;">Darker = more spent · number = receipts · click to jump there</div></div>
+      <div class="rc-sum-r"><div class="rc-sum-h">${allYears ? 'Year by year' : 'Month by month'}</div><div class="rc-tiles" style="grid-template-columns:repeat(${tiles.length}, minmax(0, 1fr));">${tiles.map(tileHtml).join('')}</div><div class="pay-sub" style="font-size:12px;">Stronger color = more spent · number = receipts · click to jump there</div></div>
     </section>
     ${big.length ? `<section class="rc-bigs"><div class="rc-bigs-h"><span>Big buys · ₪1,000 and up, every year</span>${big.length > 4 ? `<button type="button" class="pay-btn text rc-big-all">${receiptsBigAll ? 'Show fewer' : 'Show all ' + big.length}</button>` : ''}</div><div class="rc-big-grid">${big.slice(0, receiptsBigAll ? big.length : 4).map(bigCard).join('')}</div></section>` : ''}
     ${looks ? `<div class="rc-looks"><span class="rc-looks-h">Needs a look</span>${looks}${receiptsKind ? '<button type="button" class="pay-btn text" data-rkind="">Show all</button>' : ''}</div>` : ''}
@@ -8843,7 +8776,6 @@ function renderPayments(){
   // The earlier year must be about as well recorded as this one: 10 of its months for the total, 60% as many bills for a category.
   const prevArr = past.filter(inPrev12);
   const vs12 = prev12 && new Set(prevArr.map(p => monthKey(p.charge))).size >= 10 ? (last12 - prev12) / prev12 * 100 : NaN;
-  const dChg = sum(paidNow) - paidPrev;
   // Top row (redesign 24 Nov 2026, canvas "Bills & Contracts redesign"): what you spent this month, what you pay next,
   // whether anything is missing, and the last 12 months. Each figure comes from the same lists as the panels below.
   const ups = paidNow.map(p => { const prev = past.filter(x => x.payee === p.payee && x.charge < p.charge).sort((a, b) => b.charge - a.charge)[0];
@@ -8852,7 +8784,7 @@ function renderPayments(){
   // Same months as the Bill check grid (22 Dec 2026): marking December also hid November's invoice, charged in December.
   const markedBills = new Set(status.payees.flatMap(s => Object.values(s.months).filter(m => m.st === 'confirmed').flatMap(m => m.bills)));
   const ahead = list.filter(p => p.charge > now && !p.manual && !markedBills.has(p)).sort((a, b) => a.charge - b.charge), nextUp = ahead[0];
-  const daysTo = ms => { const d = Math.ceil((ms - now) / 86400000); return d <= 1 ? 'tomorrow' : `in ${d} days`; };
+  const daysTo = ms => { const d = Math.round((ms - new Date(now).setHours(12, 0, 0, 0)) / 86400000); return d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`; };   // calendar days: charges are dated at noon
   const cards = `
     <div class="pay-cards pay-top-cards">
       <div class="pay-card pay-hero" data-sum="${sum(paidNow).toFixed(2)}"><div class="pay-card-label">${monthName(thisM)} so far</div>
@@ -10046,8 +9978,6 @@ function renderGauge(rows, totals){
   if(!panel) return;
 
   const value = totals.dayGainPct;
-  const gaugeCls = value >= 0 ? 'up' : 'down';
-
   const split = snapSplit(rows);
   const fmt = n => "₪" + Math.round(Math.abs(n)).toLocaleString('en-US');
 
@@ -10217,14 +10147,6 @@ function getFxDayChange(rate){
   return {change, changePct};
 }
 
-// Tooltip for the USA item in the markets strip: the USA holdings are converted at today's USD/ILS, and their day
-// change is measured from the recorded USA close (Friday 23:00), when the rate was window.lastCloseFxRate.
-// The previous USA session's close (16:00 New York) in ms, skipping today's when it hasn't happened yet.
-function usPrevCloseMs(){
-  const now = new Date(), sd = nearestTradingDayOnOrBefore(now.getFullYear(), now.getMonth()+1, now.getDate());
-  const db = new Date(sd.y, sd.m-1, sd.d-1), pd = nearestTradingDayOnOrBefore(db.getFullYear(), db.getMonth()+1, db.getDate());
-  return getUsDayRangeForDate(pd.y, pd.m, pd.d).close;
-}
 // The USA tooltip as a small popup, so the actual values can be coloured: green when the actual shekel value is
 // above the closing value, red when below (22 Oct 2026). Replaces the plain title text.
 // A popup figure's colour against its close, compared at the precision shown: green above, red below, none when
@@ -10232,7 +10154,7 @@ function usPrevCloseMs(){
 function vsCloseColour(a, b, dp){
   if(!isFinite(a) || !isFinite(b)) return 'inherit';
   const d = Math.round(a * 10 ** dp) - Math.round(b * 10 ** dp);
-  return d > 0 ? '#1a7f37' : d < 0 ? '#c62828' : 'inherit';
+  return d > 0 ? 'var(--up-ink)' : d < 0 ? 'var(--down-ink)' : 'inherit';
 }
 function usaTipHtml(){
   const usd = window.snap && window.snap.split && window.snap.split.us ? window.snap.split.us.usdValue : NaN;
@@ -10310,19 +10232,12 @@ function totalTipHtml(){
   const logD = typeof log.us === 'number' ? log.us : null;
   const logE = typeof log.usd === 'number' ? log.usd : null;
   const logC = typeof log.fx === 'number' ? log.fx : null;
-  const logTot = typeof log.total === 'number' ? log.total : (logB !== null && logD !== null ? logB + logD : null);
   const logTxt = logB !== null && logD !== null ? `IntradayLog B + D = ${ils(logB)} + ${ils(logD)} = <b>${ils(logB + logD)}</b>${typeof log.total === 'number' ? ` · column F = <b>${ils(log.total)}</b>` : ''}` : 'IntradayLog: not loaded';
   return `<div><b>Total value</b> = TASE + USA, exact:</div>`
     + `<div style="margin-top:4px;">TASE: <b>${isFinite(il) ? ils(il) : '—'}</b></div>`
     + `<div>USA: <b>${isFinite(usd) ? usdF(usd) : '—'}</b> × USD/ILS <b>${isFinite(rate) ? rate.toFixed(4) : '—'}</b> = <b>${isFinite(usIls) ? ils(usIls) : '—'}</b></div>`
     + `<div style="margin-top:4px;"><b>Total: ${isFinite(total) ? ils(total) : '—'}</b></div>`
     + `<div style="margin-top:6px; color:var(--muted);">Log check (${logE !== null ? usdF(logE) + ' × ' + (logC !== null ? logC.toFixed(4) : '—') : ''}): ${logTxt}</div>`;
-}
-// The previous TASE session's close (17:30 Israel) in ms, skipping today's when it hasn't settled yet.
-function ilPrevCloseMs(){
-  const now = new Date(), sd = nearestTradingDayOnOrBefore(now.getFullYear(), now.getMonth()+1, now.getDate());
-  const db = new Date(sd.y, sd.m-1, sd.d-1), pd = nearestTradingDayOnOrBefore(db.getFullYear(), db.getMonth()+1, db.getDate());
-  return getTaseDayRangeForDate(pd.y, pd.m, pd.d).close;
 }
 // USD/ILS tooltip (22 Oct 2026): the live rate, the USA closing rate, and the change the arrow shows.
 function fxTipHtml(){
@@ -10331,7 +10246,7 @@ function fxTipHtml(){
   const f4 = n => typeof n === 'number' ? n.toFixed(4) : '—';
   const ch = hasClose && typeof live === 'number' ? live - close : NaN;
   const pct = hasClose && isFinite(ch) ? ch / close * 100 : NaN;
-  const col = isFinite(ch) ? (ch >= 0 ? '#1a7f37' : '#c62828') : 'inherit';
+  const col = isFinite(ch) ? (ch >= 0 ? 'var(--up-ink)' : 'var(--down-ink)') : 'inherit';
   const sign = ch >= 0 ? '+' : '−';
   return `<div><b>USD/ILS</b> = the live rate, from the IntradayLog's USD/ILS column (C).</div>`
     + `<div style="margin-top:4px;">Live now: <span style="color:${col}; font-weight:700;">${f4(live)}</span></div>`
@@ -10351,39 +10266,6 @@ function ilTipHtml(){
     + `<div style="margin-top:4px;">Actual: <span style="color:${col}; font-weight:700;">${isFinite(actual) ? ils(actual) : '—'}</span></div>`
     + `<div style="margin-top:4px;">TASE ${window.ilCloseOfficial ? closeLbl.replace('official close', 'official close of each holding') : 'close, ' + closeLbl}: <b>${hasClose ? ils(closeIls) : 'not recorded yet'}</b></div>`
     + `<div style="margin-top:4px; color:var(--muted);">The day change is the change since that close.</div>`;
-}
-// A hover popup only over a part of an element (zone selector): the total-value tooltip shows over its value, not the whole card (22 Oct 2026).
-function attachZoneTip(el, htmlFn, zone){
-  if(!el) return;
-  let pop = document.getElementById('usTipPop');
-  if(!pop){
-    pop = document.createElement('div');
-    pop.id = 'usTipPop';
-    pop.style.cssText = 'position:fixed; z-index:9999; max-width:360px; padding:8px 10px; border-radius:6px; background:var(--paper, #fff); color:var(--ink, #111); border:1px solid var(--line, #ccc); box-shadow:0 4px 14px rgba(0,0,0,.18); font-size:12px; line-height:1.4; display:none; pointer-events:none;';
-    document.body.appendChild(pop);
-  }
-  let shown = false;
-  // Any mouse movement off the zone hides it, even where pointer events don't reach the card (22 Oct 2026).
-  document.addEventListener('mousemove', (e) => { if (!shown) return; const z = e.target.closest && e.target.closest(zone); if (!z) { pop.style.display = 'none'; shown = false; } }, true);
-  el.addEventListener('pointermove', (e) => {
-    if (e.pointerType && e.pointerType !== 'mouse') return;
-    const z = e.target.closest && e.target.closest(zone);
-    if (!z) { if (shown) { pop.style.display = 'none'; shown = false; } return; }
-    if (!shown) { pop.innerHTML = htmlFn(); shown = true; }
-    const r = z.getBoundingClientRect();
-    pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 370)) + 'px';
-    pop.style.top = (r.bottom + 6) + 'px';
-    pop.style.display = 'block';
-  });
-  el.addEventListener('pointerleave', () => { pop.style.display = 'none'; shown = false; });
-}
-function usaTip(){
-  const closeFx = typeof window.usCloseFx === 'number' ? window.usCloseFx : window.lastCloseFxRate;
-  const fri = typeof closeFx === 'number' ? closeFx.toFixed(4) : 'not recorded yet';
-  const today = window.lastFxRate ? window.lastFxRate.toFixed(4) : '—';
-  const usd = window.snap && window.snap.split && window.snap.split.us && typeof window.snap.split.us.usdValue === 'number' ? '$' + window.snap.split.us.usdValue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—';
-  const closeIls = typeof closeFx === 'number' && typeof window.snap?.split?.us?.usdValue === 'number' ? '₪' + Math.round(window.snap.split.us.usdValue * closeFx).toLocaleString('en-US') : '—';
-  return `USA = your US holdings in shekels. Actual: ${usd} USD at USD/ILS ${today}. USA close, ${prevCloseReferenceLabel()}: ${usd} USD at USD/ILS ${fri} = ${closeIls}. The day change is the change since that close, from the rate and any US price moves.`.replace(/"/g, '&quot;');
 }
 // A USD/ILS move as "▲ 0.0239 (+0.77%)" (the arrow carries the sign); no move is a grey "– 0.00% (0.0000)", like a ₪0 day (31 Oct 2026: "▲ +0.00%" in green).
 function fxMove(change, pct){
@@ -10887,7 +10769,6 @@ async function fetchIntradayLogRows(){
   {
     const todayK = new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Jerusalem'});
     const pastK = Object.keys(window.usdDayLast).filter(k => k < todayK).sort();
-    const hmsNow = new Date().toLocaleTimeString('en-GB', {timeZone: 'Asia/Jerusalem', hourCycle:'h23'});
     const idx = usLastSessionFreeze() && pastK.length >= 2 ? pastK.length - 2 : pastK.length - 1;
     if (idx >= 0) { window.lastCloseUSD = window.usdDayLast[pastK[idx]]; window.lastCloseUSTs = new Date(window.usdDayLastT[pastK[idx]]); }
   }
@@ -10953,14 +10834,6 @@ async function fetchIntradayLogRaw(which){
   return rows
     .map(r => ({t: r.t, v: which === 'us' ? r.us : r.il, usd: r.usd, fx: r.fx}))
     .filter(p => typeof p.v === 'number');
-}
-async function fetchIntradayLog(which){
-  const raw = await fetchIntradayLogRaw(which);
-  const today = new Date();
-  return raw.filter(p=>{
-    const d = new Date(p.t);
-    return d.getFullYear()===today.getFullYear() && d.getMonth()===today.getMonth() && d.getDate()===today.getDate();
-  });
 }
 // Raw (not filtered to "today") combined series — the caller picks out whichever calendar day it
 // needs, including falling back to the last session. usBaseline is USA's IMPLIED previous close
@@ -12537,7 +12410,7 @@ function render(rows, totals){
     const nameLineW = logoSize + 5 + n.data.name.length * nameFont * 0.68;   // rough bold-caps width
     const tileFitsBadge = !!n.data.logoUrl && w > 26 && h > logoSize + 4 && nameLineW <= w - 8;
     const logoImgHtml = (n.data.logoUrl && !tileFitsBadge)
-      ? `<img src="${logoSrc}" onerror="this.remove()" style="width:16px; height:16px; object-fit:contain; vertical-align:-3px; margin-right:5px; border-radius:50%; background:#fff;">`
+      ? `<img src="${logoSrc}" alt="" onerror="this.remove()" style="width:16px; height:16px; object-fit:contain; vertical-align:-3px; margin-right:5px; border-radius:50%; background:#fff;">`
       : '';
     const lastAtTxt = n.data.lastAt ? new Date(n.data.lastAt).toLocaleString('en-US', {timeZone:'Asia/Jerusalem', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23'}) : '';
     const tooltipHtml = n.data.isOther
@@ -13186,7 +13059,6 @@ function renderContributionWaterfalls(rows){
     + `= <span class="${sum>=0?'up':'down'}">${sgnPct(sum)}</span>`;
 
   const currentBars = bucketizeContributions(currentItems, window.innerWidth <= 600 ? 6 : 15, currentBucketTooltip);
-  const currentTotal = currentItems.reduce((a,i)=>a+i.value,0);
   renderWaterfall('waterfallCurrent', currentBars, (total) =>
     `<b>Total</b>Sum of every bar above (each = today's weight \u00d7 that holding's own return)<br>= <span class="${total>=0?'up':'down'}">${sgnPct(total)}</span><br>`
     + `<span style="color:var(--muted); font-size:12px;">This won't match the cost-weighted total (${sgnPct(costTotal)}) \u2014 different weighting basis, both are valid.</span>`
@@ -14082,7 +13954,7 @@ function renderUniverseTable(){
     tbody.querySelectorAll('tr').forEach((tr, i) => {
       const r = sorted[i];
       const logoImg = r.logoUrl
-        ? `<img src="${escAttr(r.logoUrl)}" onerror="this.remove()" style="width:20px; height:20px; object-fit:contain; vertical-align:-5px; margin-right:6px; border-radius:50%; background:#fff;">`
+        ? `<img src="${escAttr(r.logoUrl)}" alt="" onerror="this.remove()" style="width:20px; height:20px; object-fit:contain; vertical-align:-5px; margin-right:6px; border-radius:50%; background:#fff;">`
         : '';
       const tickerCell = tr.querySelector('td.ticker');
       if(tickerCell && r.roleInPortfolio){
