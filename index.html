@@ -2240,7 +2240,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798053479";
+const BUILD_ID = "1798055378";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -6348,7 +6348,8 @@ function applyPortfolioTab(){
 // return = (end - start - net new money) / (start + new money weighted by the part of the month it was in). A year is
 // its months chained. Holdings sold
 // before the Transactions tab starts and dividends (paid as cash) are not in it.
-function perfFlows(ph, rows, left){
+// The range charts use the same flows (23 Dec 2026); inUsd: the USA window in dollars, no rate.
+function perfFlows(ph, rows, left, inUsd){
   const fx = ph.cols['USDILS'] || [];
   return rows.filter(h => ph.cols[h.name] && !left.has(h.name)).flatMap(h => (h.lots || [h]).map(l => {
     const ms = l.buyDate ? new Date(l.buyDate).getTime() : NaN, col = ph.cols[h.name];
@@ -6356,7 +6357,7 @@ function perfFlows(ph, rows, left){
     const k0 = ph.dates.findIndex(t => t >= ms);   // the first day the series counts this lot
     const k = k0 < 0 ? ph.dates.length - 1 : k0;   // bought after the last close (today): the latest prices
     if(k < 0) return null;
-    let px = NaN, rate = NaN;
+    let px = NaN, rate = inUsd ? 1 : NaN;
     for(let i = k; i >= 0 && (isNaN(px) || isNaN(rate)); i--){ if(isNaN(px) && !isNaN(col[i])) px = col[i]; if(isNaN(rate) && !isNaN(fx[i])) rate = fx[i]; }
     const il = ISRAELI_TICKERS.includes(h.name), atClose = il ? l.shares * px / 100 : l.shares * px * rate;
     // A purchase is the shekels actually paid, commission included (the owner's rule, 14 Nov 2026): a TASE lot's cost, or
@@ -11771,7 +11772,7 @@ async function renderRangeChart(ctx, range){
   chartLoading(el, msgHtml('Loading chart…'));
   const intraday5D = range === '5D' && !ctx.priceColumn;
   const seq = el.id === 'intradayChart' ? ++chartRenderSeq : null;   // only the latest window chart load may draw
-  let pts, note = '', lastDayPrev = null, lastDayName = '';
+  let pts, note = '', lastDayPrev = null, lastDayName = '', flows = [];
   try{
     if(ctx.dailySeries){
       const series = ctx.dailySeries();
@@ -11840,10 +11841,14 @@ async function renderRangeChart(ctx, range){
       });
       const days = [...new Set(inSession.map(p => dayKey(p.t)))].sort().slice(-5);
       pts = inSession.filter(p => days.includes(dayKey(p.t)));
+      // Only when something was bought or sold in these days; counted from the start of its day, as the log's value is.
+      if(pts.length && ctx.holdings.some(h => (h.lots || [h]).some(l => l.buyDate && new Date(l.buyDate).getTime() > pts[0].t)))
+        flows = perfFlows(await fetchPriceHistory(), ctx.holdings, new Set(), !!ctx.usd).map(f => ({ms: new Date(f.ms).setHours(0,0,0,0), v: f.v}));
       if(days.length < 5) note = `IntradayLog currently holds ${days.length} trading day${days.length===1?'':'s'}; 5D fills in as more days are logged.`;
     } else {
       const ph = await fetchPriceHistory();
       const {points, missing, mismatched} = buildDailyValueSeries(ph, ctx.holdings, !!ctx.usd);
+      flows = perfFlows(ph, ctx.holdings, new Set([...missing, ...mismatched]), !!ctx.usd);
       const today = new Date(); today.setHours(12,0,0,0);
       const series = points.filter(p => new Date(p.t).toDateString() !== today.toDateString());
       if(typeof ctx.liveValue === 'number' && !isNaN(ctx.liveValue)) series.push({t: today.getTime(), v: ctx.liveValue});
@@ -11882,16 +11887,22 @@ async function renderRangeChart(ctx, range){
   const spread = (maxV - minV) || 1;
   const yMin = minV >= 0 ? Math.max(0, minV - spread*0.12) : minV - spread*0.12;
   const yMax = maxV + spread*0.12;
-  // Holdings bought after the range's first point step the value up by their own cost -- that's new
-  // money, not gain. The change figures subtract it; the percentage is on start value + new money.
+  // A purchase after the range's first point steps the value up by what was paid, a sale steps it down by what it
+  // was worth: money in and out, not gain (perfFlows, as in the Performance tab; until 23 Dec 2026 a USA purchase
+  // counted at TODAY's rate and a sale at its cost, which hid ₪35,000 of 2026's gain). The change figures leave it
+  // out; the percentage is on start value + net new money.
   const firstT = pts[0].t;
-  const buys = ctx.holdings.flatMap(hd => hd.lots || [hd]).map(lot => ({ms: lot.buyDate ? new Date(lot.buyDate).getTime() : NaN, cost: ctx.usd ? lot.costNative : lot.cost}))
-    .filter(b => !isNaN(b.ms) && b.ms > firstT && !isNaN(b.cost));
-  const newMoneyUntil = t => buys.reduce((s,b) => b.ms <= t ? s + b.cost : s, 0);
+  const inRange = flows.filter(f => f.ms > firstT);
+  const newMoneyUntil = t => inRange.reduce((s, f) => f.ms <= t ? s + f.v : s, 0);
+  const flowText = t => { const sum = sign => Math.abs(inRange.reduce((s, f) => f.ms <= t && f.v * sign > 0 ? s + f.v : s, 0)), b = sum(1), s = sum(-1);
+    return [b ? fmt(b) + ' of purchases' : '', s ? fmt(s) + ' of sales' : ''].filter(Boolean).join(' and '); };
+  const extra = [!ctx.usd && ctx.holdings.some(h => !ISRAELI_TICKERS.includes(h.name)) ? "the dollar's move" : '', inRange.some(f => f.v < 0) ? 'the profit on shares already sold' : ''].filter(Boolean);
+  if((range === '5Y' || range === 'MAX') && inRange.length && extra.length)
+    note += ` This gain includes ${extra.join(' and ')}; Total gain does not.`;
   const changeVsStart = p => {
     const added = newMoneyUntil(p.t);
     const gain = p.v - startV - added;
-    return {gain, pct: (startV + added) ? gain / (startV + added) * 100 : 0, added};
+    return {gain, pct: (startV + added) ? gain / (startV + added) * 100 : 0};
   };
   // 1D runs on a real time axis across the whole logging day (ctx.dayStart..ctx.dayEnd), so the
   // rest of the day shows as empty space; every other range is spaced evenly by point, so nights
@@ -11903,7 +11914,7 @@ async function renderRangeChart(ctx, range){
   const xFor = i => timeAxis ? xAt(pts[i].t) : padL + (pts.length > 1 ? i/(pts.length-1) : 0) * (w - padL - padR);
   const yFor = v => h - padB - ((v - yMin)/(yMax - yMin)) * (h - padT - padB);
   const points = pts.map((p,i) => ({x: xFor(i), y: yFor(p.v)}));
-  // Each point's move since the one before, without the cost of anything bought in between.
+  // Each point's move since the one before, without anything bought or sold in between.
   const moves = pts.map((p, i) => i === 0 ? NaN : p.v - pts[i-1].v - (newMoneyUntil(p.t) - newMoneyUntil(pts[i-1].t)));
   const movesSvg = bandH ? moveBarsSvg(moves, points.map(p => p.x), h - axisH - bandH + 8, h - axisH - 3) : '';
   const total = changeVsStart(pts[pts.length-1]);
@@ -11958,7 +11969,7 @@ async function renderRangeChart(ctx, range){
       <span style="color:${lineColor}; font-weight:700;">${flatMove ? `– ${fmt(0)} (0.00%)` : `${isUp?'▲':'▼'} ${fmt(Math.abs(diff))} (${sgnPct(diffPct)})`}</span>
       <span style="color:var(--muted);"> ${rangeLabel}</span>
       ${boiMarks.length ? `<span style="color:var(--muted);"> · <span style="color:var(--accent);">◆</span> Bank of Israel rate</span>` : ''}
-      ${total.added > 0 ? `<span style="color:var(--muted);" title="Holdings bought during this range add their purchase cost to the value. That's new money, not gain, so it's subtracted here. The percentage is the gain on start value + new money."> · excludes ${fmt(total.added)} of new purchases${ctx.usd ? '' : " (US ones at today's rate)"}</span>` : ''}
+      ${flowText(Infinity) ? `<span style="color:var(--muted);" title="Money you put in or took out isn't gain, so it's left out. Purchases count at what you paid that day${ctx.usd ? '' : ", at that day's dollar rate"}; sales at that day's closing price. The percentage is the gain on start value + purchases − sales."> · excludes ${flowText(Infinity)}</span>` : ''}
     </div>
     <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:${h}px; cursor:crosshair;">
       ${yGrid}
@@ -12004,7 +12015,7 @@ async function renderRangeChart(ctx, range){
     const isToday = !intraday5D && idx === pts.length-1 && typeof ctx.liveValue === 'number';
     tt.innerHTML = `<div style="font-weight:700;">${fmt(p.v)}</div>`
       + `<div style="color:${d>=0?'var(--up-ink)':'var(--down-ink)'};">${d>=0?'▲':'▼'} ${fmt(Math.abs(d))} (${sgnPct(dp)}) vs ${vsPrevClose ? 'previous close' : 'start'}</div>`
-      + (c.added > 0 ? `<div style="color:var(--muted); font-size:12px;">excl. ${fmt(c.added)} of new purchases</div>` : '')
+      + (flowText(p.t) ? `<div style="color:var(--muted); font-size:12px;">excl. ${flowText(p.t)}</div>` : '')
       + (bandH ? moveTooltipLine(moves[idx], fmt, intraday5D ? 'since the previous reading' : 'since the previous close') : '')
       + `<div>${new Date(p.t).toLocaleString('en-US', dateFmt)}${isToday ? ' (live)' : ''}</div>`
       + (boiMarks.length ? (() => { const b = range === '1D' ? boiMarks[0] : boiMarks.find(m => m.i === idx);
