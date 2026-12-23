@@ -377,8 +377,14 @@
   .md-stat-tile-val{font-size:15px; font-weight:700; font-variant-numeric:tabular-nums; font-family:var(--mono);}
   .md-stat-tile-sub{font-size:12px; color:var(--muted); margin-top:2px; font-variant-numeric:tabular-nums;}
   .md-stat-tile-sub.up{color:var(--up-ink);} .md-stat-tile-sub.down{color:var(--down-ink);} .md-stat-tile-sub.flat, .md-stat-tile-val.flat{color:var(--muted);}
+  .md-stat-tiles.with-fx{grid-template-columns:repeat(4,1fr);}
+  @media (max-width:860px){ .md-stat-tiles.with-fx{grid-template-columns:repeat(2,1fr);} }
+  .md-fx-tile{display:flex; flex-wrap:wrap; align-items:flex-start; gap:6px 14px;}
+  #ilsxSpark{align-self:center; flex:1 1 70px; max-width:180px; height:46px; margin-left:auto;}
+  #ilsxSpark:empty{display:none;}
+  #ilsxSpark svg{display:block; width:100%; height:100%; overflow:visible;}
   @media (max-width:520px){
-    .md-stat-tiles{grid-template-columns:1fr;}
+    .md-stat-tiles, .md-stat-tiles.with-fx{grid-template-columns:1fr;}
     .md-stat-tiles.cols-4{grid-template-columns:repeat(2,1fr);}
   }
   .md-split-bar{display:flex; width:100%; height:10px; border-radius:5px; overflow:hidden; margin-bottom:8px; box-shadow:0 0 0 1px var(--line) inset;}
@@ -2232,7 +2238,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1797937194";
+const BUILD_ID = "1798021313";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -4746,7 +4752,6 @@ function renderIlTickerCards(enriched){
     <div class="md-split-legend">${legendHtml}</div>
     <div class="md-ticker-cards" id="ilTickerCards">${cardsHtml}</div>
   `;
-  populateIlFxTile();
 }
 
 // Expanded holding, Google Finance-style: one row per open purchase in the same columns and order as
@@ -5552,7 +5557,7 @@ function renderMarketDetailHeader(marketKey){
     const costUsd = seg.tickers.reduce((a, r) => a + (r.lots || []).reduce((b, l) => b + (isFinite(l.costNative) ? l.costNative : 0), 0), 0);
     const gainUsd = costUsd > 0 ? todayUsd - costUsd : NaN, gainPct = costUsd > 0 ? gainUsd / costUsd * 100 : NaN;
     usdStatsHtml = `
-    <div class="md-stat-tiles">
+    <div class="md-stat-tiles with-fx">
       <div class="md-stat-tile">
         <div class="md-stat-tile-label">Day change</div>
         <div class="md-stat-tile-val ${dcU ? dcU.cls : ''}" id="mdDayChangeVal">${dcU ? dcU.sign + fmtUsd(usdChange) : '—'}</div>
@@ -5570,6 +5575,7 @@ function renderMarketDetailHeader(marketKey){
         <div class="md-stat-tile-sub ${dcI.cls}">${dcI.text} vs previous close</div>
         <div class="md-stat-tile-sub">Prev. close ${fmt(prevCloseVal)}${typeof prevCloseFx === 'number' ? ` (at USD/ILS ${prevCloseFx.toFixed(4)})` : ''}</div>
       </div>
+      ${fxTileHtml()}
     </div>`;
   }
   if(marketKey === 'us') document.getElementById('marketDetailSubtitle').textContent = inUsd ? 'US holdings, in dollars (no exchange-rate effect)' : 'US holdings, in shekels and dollars';
@@ -5586,14 +5592,9 @@ function renderMarketDetailHeader(marketKey){
         <div class="md-stat-tile-val ${seg.totalGain>=0?'up':'down'}" id="mdTotalGainVal">${seg.totalGain>=0?'+':'−'}${fmt(seg.totalGain)}</div>
         <div class="md-stat-tile-sub ${seg.totalGain>=0?'up':'down'}" id="mdTotalGainSub">${sgnPct(seg.totalGainPct)}</div>
       </div>
-      <div class="md-stat-tile">
-        <div class="md-stat-tile-label">USD/ILS</div>
-        <div class="md-stat-tile-val" id="ilsxTileVal">…</div>
-        <div class="md-stat-tile-sub" id="ilsxTileSub"></div>
-        <div class="md-stat-tile-sub" id="ilsxTileAsOf"></div>
-      </div>
+      ${fxTileHtml()}
     </div>` : `
-    <div class="md-stat-tiles">
+    <div class="md-stat-tiles with-fx">
       <div class="md-stat-tile">
         <div class="md-stat-tile-label">Day change</div>
         <div class="md-stat-tile-val ${dayChange(seg.gain, seg.pct, fmt).cls}" id="mdDayChangeVal">${dayChange(seg.gain, seg.pct, fmt).sign}${fmt(seg.gain)}</div>
@@ -5616,6 +5617,7 @@ function renderMarketDetailHeader(marketKey){
           ? `Prev. close $${Math.round(window.lastCloseUSD).toLocaleString('en-US')} · ${dayChangeAsOf}`
           : (window.lastFxRate ? fxRateLine(window.lastFxRate) : '')}</div>
       </div>
+      ${fxTileHtml()}
     </div>`;
 
   body.innerHTML = `
@@ -5629,6 +5631,7 @@ function renderMarketDetailHeader(marketKey){
       : marketKey === 'il' ? '<div id="chartRangeBar"></div><div id="intradayChart"></div>' : ''}
     <div id="marketDetailTableArea"></div>
   `;
+  populateFxTile();
   // Opened in the first seconds, before IntradayLog has loaded: the previous close isn't known yet, so no day change rather than
   // a ₪0 against the wrong close (31 Oct 2026). openMarketDetail fetches the log and redraws.
   if(!window.usdDayLast){
@@ -5691,7 +5694,19 @@ function openMarketDetail(marketKey){
   startMarketDetailAutoRefresh();
 }
 
-function populateIlFxTile(){
+// The USD/ILS box of the TASE, USA and Portfolio windows; populateFxTile() fills it.
+function fxTileHtml(){
+  return `<div class="md-stat-tile md-fx-tile">
+        <div>
+          <div class="md-stat-tile-label">USD/ILS</div>
+          <div class="md-stat-tile-val" id="ilsxTileVal">…</div>
+          <div class="md-stat-tile-sub" id="ilsxTileSub"></div>
+          <div class="md-stat-tile-sub" id="ilsxTileAsOf"></div>
+        </div>
+        <div id="ilsxSpark"></div>
+      </div>`;
+}
+function populateFxTile(){
   const valEl = document.getElementById('ilsxTileVal');
   const subEl = document.getElementById('ilsxTileSub');
   if(!valEl) return;
@@ -5711,6 +5726,23 @@ function populateIlFxTile(){
   }
   const asOfEl = document.getElementById('ilsxTileAsOf');
   if(asOfEl) asOfEl.textContent = window.lastFxAsOf || '';
+  fetchIntradayFxRaw().then(pts => {
+    const el = document.getElementById('ilsxSpark');
+    if(el) el.innerHTML = fxSparkHtml(pts, rate - change, window.usCloseTs, cls);
+  }).catch(() => {});   // no log: the tile stays without a graph
+}
+// The tile's small graph (23 Dec 2026, owner's request): the logged rates since the previous close, readings only
+// (nothing filled in); the dotted line is that close, so it draws the same move as the tile's arrow.
+function fxSparkHtml(pts, prevClose, closeTs, cls){
+  const now = Date.now(), from = closeTs instanceof Date ? closeTs.getTime() : now - 86400000;
+  const p = pts.filter(x => x.t >= from && x.t <= now && x.v > 0).sort((a, b) => a.t - b.t);
+  if(p.length < 2) return '';
+  const vals = p.map(x => x.v).concat(prevClose), lo = Math.min(...vals), span = Math.max(...vals) - lo || 1;
+  const x = t => ((t - p[0].t) / (p[p.length - 1].t - p[0].t || 1) * 100).toFixed(1), y = v => (43 - (v - lo) / span * 40).toFixed(1);
+  const color = {up: 'var(--up-ink)', down: 'var(--down-ink)'}[cls] || 'var(--muted)', label = `USD/ILS since the previous close, ${prevClose.toFixed(4)} (dotted line)`;
+  return `<svg viewBox="0 0 100 46" preserveAspectRatio="none" role="img" aria-label="${label}"><title>${label}</title>`
+    + `<line x1="0" x2="100" y1="${y(prevClose)}" y2="${y(prevClose)}" stroke="var(--muted)" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>`
+    + `<polyline points="${p.map(q => x(q.t) + ',' + y(q.v)).join(' ')}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
 // USD/ILS window: the live rate; 1D from IntradayLog's live rate (about every 5 minutes), longer
@@ -6112,7 +6144,7 @@ function renderPortfolioHeader(){
     </div>
     <div class="md-headline-label">Market Value${headlineAsOfHtml(isMarketClosed)}</div>
     ${brokerAppPill(broker, totals, pdWay, usdDay, fmt)}
-    <div class="md-stat-tiles">
+    <div class="md-stat-tiles with-fx">
       <div class="md-stat-tile">
         <div class="md-stat-tile-label">Day change</div>
         ${pdWay ? `<div class="md-stat-tile-val ${dayChange(pdWay.day, pdWay.pct, fmt).cls}" id="mdDayChangeVal">${dayChange(pdWay.day, pdWay.pct, fmt).sign}${fmt(pdWay.day)}</div>
@@ -6140,6 +6172,7 @@ function renderPortfolioHeader(){
           ? `Prev. close $${Math.round(yesterdayUsdTotal).toLocaleString('en-US')} · ${allPrevCloseLabel()}`
           : (window.lastFxRate ? fxRateLine(window.lastFxRate) : '')}</div>
       </div>
+      ${fxTileHtml()}
     </div>
     <!-- Tabs above the chart (13 Nov 2026 review); the chart shows on Holdings only (applyPortfolioTab). -->
     <div class="md-tabs" role="tablist">
@@ -6158,6 +6191,7 @@ function renderPortfolioHeader(){
     <div id="mdDividendsArea" style="display:none; padding-top:12px;"></div>
     <div id="mdPerformanceArea" style="display:none; padding-top:4px;"></div>
   `;
+  populateFxTile();
   body.querySelectorAll('.md-tab').forEach(b => b.addEventListener('click', () => {
     portfolioTab = b.dataset.tab;
     applyPortfolioTab();
