@@ -2240,7 +2240,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798043947";
+const BUILD_ID = "1798048370";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -12269,6 +12269,29 @@ function marketSplitHtml(rows){
   const s = snapSplit(rows);
   return gainPartsHtml([['Israel', s.il.gain], ['USA', s.us.gain]]);
 }
+// Today's change from share prices alone = the Tracker's Day Gain (23 Dec 2026, the owner's request). Null when the USA split can't
+// be made: before New York opens it would only repeat Israel's figure.
+function dayGainNoDollar(rows, totals){
+  const g = usdSplitGains(rows);
+  if(!g) return null;
+  const il = snapSplit(rows).il.gain, v = il + g.price, base = totals.totalValue - v;
+  return isFinite(v) && base > 0 ? {v, pct: v / base * 100, il, us: g.price, dollar: totals.dayGain - v, prevRate: g.prevRate} : null;
+}
+function noDollarHtml(rows, totals, fmt){
+  const n = dayGainNoDollar(rows, totals);
+  if(!n) return '';
+  const d = dayChange(n.v, n.pct, fmt);
+  return `<div class="bsplit"><span id="todayNoDollar" class="has-help ${d.cls}" style="cursor:help;">Without the dollar ${d.sign}${fmt(Math.abs(n.v))} (${d.pctText})</span></div>`;
+}
+function noDollarTipHtml(rows, totals, fmt){
+  const n = dayGainNoDollar(rows, totals);
+  if(!n) return '';
+  const line = (label, v, top) => `<div style="display:flex; justify-content:space-between; gap:18px;${top ? ' margin-top:4px; padding-top:4px; border-top:1px solid var(--line); font-weight:700;' : ''}"><span>${label}</span><span>${v >= 0 ? '+' : '−'}${fmt(Math.abs(v))}</span></div>`;
+  return `<b>Today without the dollar</b><div style="margin:4px 0 8px; max-width:300px;">What your shares gained or lost today from their prices alone. USA price changes are converted to shekels at today's rate (${window.lastFxRate.toFixed(4)}); the dollar's own move since yesterday's close is counted separately below.</div>`
+    + line('Israel', n.il) + line('USA share prices', n.us) + line('Without the dollar', n.v, true)
+    + line(`Dollar's move (${n.prevRate.toFixed(4)} → ${window.lastFxRate.toFixed(4)})`, n.dollar) + line('Today', totals.dayGain, true)
+    + `<div style="margin-top:8px; max-width:300px; color:var(--muted); font-size:12px;">The same as Day Gain in the Tracker tab.</div>`;
+}
 // "Meitav −₪3,174 · Psagot −₪379": named parts of the day change.
 function gainPartsHtml(parts){
   const fmt = n => '₪' + Math.round(Math.abs(n)).toLocaleString('en-US');
@@ -12296,7 +12319,8 @@ function applyUsDayRule(rows){
     // TASE rows from the exact price and previous close, not Google's 2-decimal % (4 Dec 2026: the rows and tiles read +₪34 and +₪18, ₪6 over the strip's +₪46).
     if(ISRAELI_TICKERS.includes(r.name) && r.price > 0 && r.prevClose > 0) r.change = (r.price / r.prevClose - 1) * 100;
     if(ISRAELI_TICKERS.includes(r.name) || !(r.valueUsd > 0)) return;
-    if(r.sessionChange === undefined) r.sessionChange = r.change;
+    // From the exact price and previous close, as the Tracker's Day Gain (23 Dec 2026: the sheet's 2-decimal % was ₪9 off over all holdings).
+    if(r.sessionChange === undefined) r.sessionChange = r.price > 0 && r.prevClose > 0 ? (r.price / r.prevClose - 1) * 100 : r.change;
     if(!live && sessionFromHistory(r) === null && !window.phAskedForReset){
       window.phAskedForReset = true;   // PriceHistory not loaded yet: load it once, then redraw with the fixed moves
       fetchPriceHistory().then(() => { if((window.lastRows || []).some(x => sessionFromHistory(x))) render(window.lastRows, window.lastTotals); }).catch(() => {});
@@ -12394,7 +12418,7 @@ function render(rows, totals){
     // The total value's popup lives inside its card and shows by CSS hover, only over the label and number (22 Oct 2026).
     const headTip = i === 0 ? `<div class="total-tip">${totalTipHtml()}</div>` : '';
     const headOpen = headTip ? '<div class="total-zone">' : '';
-    el.innerHTML = `${headOpen}<div class="label">${c.label}</div><div class="value ${c.cls||''}">${c.value}</div>${headTip}${headOpen ? '</div>' : ''}${c.sub?`<div class="sub">${c.sub}</div>`:''}${c.label === 'Today' ? marketSplitHtml(rows) + brokerSplitHtml(rows) : ''}`;
+    el.innerHTML = `${headOpen}<div class="label">${c.label}</div><div class="value ${c.cls||''}">${c.value}</div>${headTip}${headOpen ? '</div>' : ''}${c.sub?`<div class="sub">${c.sub}</div>`:''}${c.label === 'Today' ? noDollarHtml(rows, totals, fmt) + marketSplitHtml(rows) + brokerSplitHtml(rows) : ''}`;
     cardsEl.appendChild(el);
   });
   // Total value tooltip (22 Oct 2026): the exact calculation from the live values and the IntradayLog's B and D.
@@ -12403,6 +12427,8 @@ function render(rows, totals){
   if(prevHelp) attachHoverTooltip(prevHelp, () => `<b>Previous close ${fmt(totals.totalValue - totals.dayGain)}</b>`
     + (window.usCloseTs ? (window.ilCloseTs ? `TASE ${ilCloseLabel(true)}<br>` : '') + `USA ${formatPrevCloseLabel(window.usCloseTs, true)}` : prevCloseReferenceLabel())
     + (typeof window.usCloseFx === 'number' ? `<br>at USD/ILS ${window.usCloseFx.toFixed(4)}` : ''));
+  const noDollar = document.getElementById('todayNoDollar');
+  if(noDollar) attachHoverTooltip(noDollar, () => noDollarTipHtml(rows, totals, fmt));
   // The Holdings card opens Market Universe (one click or two), never Portfolio; the other cards open Portfolio (23 Oct 2026).
   cardsEl.onclick = (e) => {
     if(e.target.closest('#holdingsCard')){ renderUniverseTable(); document.getElementById('universeModal').classList.add('open'); refreshUniverseRows(); hideUniverseQuoteCard(); return; }
