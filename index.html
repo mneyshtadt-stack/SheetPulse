@@ -879,6 +879,7 @@
   .shop-sec-title small{display:block; font-size:13px; color:var(--muted); margin-top:2px; line-height:1.45;}
   .shop-sec-ico{width:40px; height:40px; border-radius:10px; background:var(--accent); color:var(--on-accent); display:flex; align-items:center; justify-content:center; flex:none;}
   .shop-sec-ico.muted{background:var(--hover); color:var(--muted);}
+  .shop-deliv-link{background:none; border:0; padding:4px 0; margin:-4px 0; font:inherit; text-decoration:underline; text-underline-offset:3px; cursor:pointer;}
   .shop-steps{display:flex; align-items:center; gap:4px; background:var(--panel); border-radius:12px; padding:5px;}
   .shop-step.shop-card-link{width:auto; display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:84px; min-height:44px; padding:5px 12px; border-radius:8px; background:none; color:var(--ink); text-align:center;}
   .shop-step b{font-size:19px; line-height:1.15;}
@@ -2196,7 +2197,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798103664";
+const BUILD_ID = "1798104548";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -9443,7 +9444,10 @@ function renderShopping(){
   // A dispute or return keeps the step the order had reached (a delivered one shows on Delivered).
   const stage = o => SHOP_CLAIM[o.status] ? Math.max(1, ...o.events.map(e => stageOf(e.event))) : stageOf(o.status);
   const orderedOnly = open.filter(o => stage(o) === 1 && !SHOP_CLAIM[o.status]), onWay = open.filter(o => stage(o) === 2 && !SHOP_CLAIM[o.status]);
-  const delivShown = shoppingDeliv === 'pickup' ? pickup : shoppingDeliv === 'ordered' ? orderedOnly : shoppingDeliv === 'moving' ? onWay : open;
+  const DELIV = {pickup: [pickup, 'At pickup'], ordered: [orderedOnly, 'Ordered'], moving: [onWay, 'On the way'], issue: [issues, 'Delivery issue'], dispute: [disputes, 'In dispute'], return: [returns, 'Waiting for a refund']};
+  const delivShown = shoppingDeliv ? DELIV[shoppingDeliv][0] : open;
+  // "2 in dispute" in the header is a link to just those orders (24 Dec 2026).
+  const delivLink = (key, t) => DELIV[key][0].length ? ` · <button type="button" class="shop-deliv-link down" data-deliv="${key}" aria-pressed="${shoppingDeliv === key}" title="${shoppingDeliv === key ? 'Show all' : 'Show only these'}">${DELIV[key][0].length} ${t}</button>` : '';
   const firstN = window.matchMedia && window.matchMedia('(max-width:600px)').matches ? 4 : 6;
   const delivList = shoppingDelivAll ? delivShown : delivShown.slice(0, firstN);
   const stepBtn = (key, n, t) => `<button type="button" class="shop-step shop-card-link${shoppingDeliv === key ? ' sel' : ''}${key === 'pickup' && n ? ' wait' : ''}" data-deliv="${key}" aria-pressed="${shoppingDeliv === key}" title="${shoppingDeliv === key ? 'Show all' : 'Show only these'}"><b>${n}</b><span>${t}</span></button>`;
@@ -9465,10 +9469,10 @@ function renderShopping(){
   const deliveries = `
     <section class="shop-dlv" id="shopDeliveries" aria-labelledby="shopDlvH">
       <div class="shop-sec-head"><div class="shop-sec-title"><span class="shop-sec-ico">${ICON_TRUCK}</span><div><h3 id="shopDlvH">Deliveries</h3>
-        <small>${open.length ? `${open.length} open order${open.length === 1 ? '' : 's'} · news in the last 3 months · newest first · hover a card for its emails` : 'Every recent order has arrived.'}${issues.length ? ` · <span class="down">${issues.length} with a delivery issue</span>` : ''}${disputes.length ? ` · <span class="down">${disputes.length} in dispute</span>` : ''}${returns.length ? ` · <span class="down">${returns.length} waiting for a refund</span>` : ''}</small></div></div>
+        <small>${open.length ? `${open.length} open order${open.length === 1 ? '' : 's'} · news in the last 3 months · newest first · hover a card for its emails` : 'Every recent order has arrived.'}${delivLink('issue', 'with a delivery issue')}${delivLink('dispute', 'in dispute')}${delivLink('return', 'waiting for a refund')}</small></div></div>
         <div class="shop-steps" role="group" aria-label="Show only">${stepBtn('ordered', orderedOnly.length, 'Ordered')}${stepArrow}${stepBtn('moving', onWay.length, 'On the way')}${stepArrow}${stepBtn('pickup', pickup.length, 'At pickup')}</div></div>
-      ${shoppingDeliv ? `<button type="button" class="pay-chip on shop-deliv-clear">${shoppingDeliv === 'pickup' ? 'At pickup' : shoppingDeliv === 'ordered' ? 'Ordered' : 'On the way'} only · show all</button>` : ''}
-      ${delivList.length ? `<div class="shop-dlv-grid">${delivList.map(delivCard).join('')}</div>` : `<div class="pm-note">${shoppingDeliv ? 'None at this step.' : 'Nothing on the way.'}</div>`}
+      ${shoppingDeliv ? `<button type="button" class="pay-chip on shop-deliv-clear">${DELIV[shoppingDeliv][1]} only · show all</button>` : ''}
+      ${delivList.length ? `<div class="shop-dlv-grid">${delivList.map(delivCard).join('')}</div>` : `<div class="pm-note">${shoppingDeliv ? 'None right now.' : 'Nothing on the way.'}</div>`}
       ${more > 0 ? `<button type="button" class="shop-dlv-more">Show ${more} more</button>` : shoppingDelivAll && delivShown.length > firstN ? '<button type="button" class="shop-dlv-more">Show fewer</button>' : ''}
       <div id="shopMark" class="pay-confirm" hidden></div>
     </section>
@@ -9776,7 +9780,7 @@ function renderShopping(){
     box.querySelector('[data-p="cancel"]').addEventListener('click', () => { box.hidden = true; });
   }));
   // The Waiting for pickup / On the way cards show their orders in Deliveries (a second click shows all).
-  area.querySelectorAll('.shop-card-link').forEach(b => b.addEventListener('click', () => {
+  area.querySelectorAll('.shop-card-link, .shop-deliv-link').forEach(b => b.addEventListener('click', () => {
     shoppingDeliv = shoppingDeliv === b.dataset.deliv ? '' : b.dataset.deliv; shoppingDelivAll = false;
     renderShopping();
     const sec = document.getElementById('shopDeliveries'); if(sec) sec.scrollIntoView({block: 'start', behavior: 'smooth'});
