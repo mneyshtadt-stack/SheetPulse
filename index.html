@@ -2196,7 +2196,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798066282";
+const BUILD_ID = "1798095895";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -3776,7 +3776,7 @@ function portfolioLastSessionUsd(){
   if(!il || !us) return null;
   const ks = Object.keys(c).filter(k => k <= il.endKey && typeof c[k].il === 'number' && uL[k] > 0 && uF[k] > 0).sort().reverse();
   if(ks.length < 2 || ks[0] !== us.endKey) return null;
-  const v = k => (c[k].il + uL[k]) / uF[k];
+  const v = k => (((window.ilDaySettle || {})[k] || c[k].il) + uL[k]) / uF[k];   // ilDaySettle: the ₪ day change's own closes
   return {end: v(ks[0]), start: v(ks[1])};
 }
 function splitByMarket(rows){
@@ -5495,7 +5495,8 @@ function renderMarketDetailHeader(marketKey){
     : null;
   const usdChange = (todayUsd !== null && typeof window.lastCloseUSD === 'number') ? todayUsd - window.lastCloseUSD : null;
   const usdChangePct = (usdChange !== null && window.lastCloseUSD) ? usdChange / window.lastCloseUSD * 100 : null;
-  const dayChangeAsOf = marketKey === 'il' && window.ilCloseOfficial && !taseLastSessionFreeze() && window.ilCloseTs ? ilCloseLabel() : marketPrevCloseReferenceLabel(marketKey === 'il' ? getTaseDayRangeForDate : getUsDayRangeForDate, marketKey === 'il' ? window.lastCloseILTs : window.lastCloseUSTs);
+  const dayChangeAsOf = marketKey === 'il' && window.ilCloseOfficial && !taseLastSessionFreeze() && window.ilCloseTs ? ilCloseLabel()
+    : marketKey === 'il' && window.ilReplayPrevOfficial && taseLastSessionFreeze() ? ilCloseLabel(false, window.lastCloseILTs, true) : marketPrevCloseReferenceLabel(marketKey === 'il' ? getTaseDayRangeForDate : getUsDayRangeForDate, marketKey === 'il' ? window.lastCloseILTs : window.lastCloseUSTs);
   // The USA previous close is the closing reading (the 23:55 rule): the USA $ value × the rate of that reading,
   // the same figure the USA tooltip shows (22 Oct 2026). TASE keeps today's value minus the day change.
   const usCloseIls = marketKey === 'us' && typeof window.usCloseFx === 'number' && (typeof window.usCloseUsd === 'number' || typeof seg.usdValue === 'number') ? (typeof window.usCloseUsd === 'number' ? window.usCloseUsd : seg.usdValue) * window.usCloseFx : null;
@@ -6114,7 +6115,7 @@ function renderPortfolioHeader(){
         ${broker
           ? `<div class="md-stat-tile-sub" id="mdDayChangeAsOf">Prev. close ${fmt(totals.totalValue - totals.dayGain)} · ${usdDay ? `from the Bank of Israel rate ${usdDay.boi.rate.toFixed(4)} (${boiDay(usdDay.boi.date)}), as ${broker} does${usdDay.businessDay.isToday ? '' : ` · ${broker}'s day is still ${new Date(usdDay.businessDay.key + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'})}`}` : "its share of each market's move today"}</div>`
             + (usdDay && isFinite(brokerDayGains(allRows)[broker]) ? `<div class="md-stat-tile-sub">With today's USD/ILS move (SheetPulse, as on the home page): ${brokerDayGains(allRows)[broker] >= 0 ? '+' : '−'}${fmt(brokerDayGains(allRows)[broker])}</div>` : '')
-          : `<div class="md-stat-tile-sub has-help" id="mdDayChangeAsOf" style="cursor:help;">Prev. close ${fmt(totals.totalValue - totals.dayGain)} · ${ilPrevTs ? `TASE ${ilPrevTs === window.ilCloseTs ? ilCloseLabel() : formatPrevCloseLabel(ilPrevTs)} + USA ` : ''}${allPrevCloseLabel()}</div>`}`}
+          : `<div class="md-stat-tile-sub has-help" id="mdDayChangeAsOf" style="cursor:help;">Prev. close ${fmt(totals.totalValue - totals.dayGain)} · ${ilPrevTs ? `TASE ${ilPrevTs === window.ilCloseTs ? ilCloseLabel() : ilCloseLabel(false, ilPrevTs, window.ilReplayPrevOfficial)} + USA ` : ''}${allPrevCloseLabel()}</div>`}`}
       </div>
       <div class="md-stat-tile">
         <div class="md-stat-tile-label">Total gain</div>
@@ -6208,7 +6209,7 @@ function renderPortfolioHeader(){
       <div>&minus; Prev. close: ${fmt(prevClose)}</div>
       <div style="margin-top:2px;">= <span class="${totals.dayGain>=0?'up':'down'}">${totals.dayGain>=0?'+':'−'}${fmt(Math.abs(totals.dayGain))} (${sgnPct(totals.dayGainPct)})</span></div>
       ${breakdown}
-      <div style="margin-top:6px; color:var(--muted); font-size:12px;">Prev. close is each market's closing value from IntradayLog: USA's close row, frozen at that moment (never recalculated with today's live rate), and TASE's final value that day (its prices keep settling for a while after the 17:30 close row).</div>`;
+      <div style="margin-top:6px; color:var(--muted); font-size:12px;">Prev. close is each market's closing value from IntradayLog: USA's close row, frozen at that moment (never recalculated with today's live rate), and TASE's official close.</div>`;
   });
   if(yesterdayUsdTotal !== null) attachHoverTooltip(document.getElementById('mdUsdRate'), () => {
     const fmtUsd = n => "$" + Math.round(n).toLocaleString('en-US');
@@ -10634,10 +10635,9 @@ function headlineAsOfHtml(isClosed, market){
 }
 // TASE's previous close label: "official close, Nov 9" when the close is the holdings' official closes (10 Nov 2026),
 // else the settle reading's time.
-function ilCloseLabel(withSeconds){
-  const d = window.ilCloseTs;
+function ilCloseLabel(withSeconds, d = window.ilCloseTs, official = window.ilCloseOfficial){
   if(!(d instanceof Date)) return '';
-  return window.ilCloseOfficial ? 'official close, ' + d.toLocaleDateString('en-US', {timeZone: 'Asia/Jerusalem', month:'short', day:'numeric'}) : formatPrevCloseLabel(d, withSeconds);
+  return official ? 'official close, ' + d.toLocaleDateString('en-US', {timeZone: 'Asia/Jerusalem', month:'short', day:'numeric'}) : formatPrevCloseLabel(d, withSeconds);
 }
 function formatPrevCloseLabel(d, withSeconds){
   // The closing reading's time, e.g. "Oct 20, 23:59" -- to the minute on screen (29 Oct 2026 review); the (i) cards pass
@@ -10754,6 +10754,11 @@ async function fetchIntradayLogRows(){
     // The TASE window's "Prev. close" label: before 10:00 it still shows the last session, so its previous close is the session before it.
     const labelIdx = taseLastSessionFreeze() && pastK.length >= 2 ? last - 1 : last;
     if (labelIdx >= 0) window.lastCloseILTs = new Date(window.ilDaySettleT[pastK[labelIdx]]);
+    // The shown session is measured from the official previous close, also while it is replayed (24 Dec 2026, owner: the day
+    // change must not move at midnight). Until TASE opens the sheet's prevClose is still the replayed session's.
+    const replayPrev = labelIdx >= 0 && (labelIdx < last || !taseLastSessionFreeze()) ? taseOfficialPrev(window.lastRows) : null;
+    if (replayPrev !== null) window.ilDaySettle[pastK[labelIdx]] = replayPrev;
+    window.ilReplayPrevOfficial = replayPrev !== null;
     // The strip and headline close: the latest settle before today, so TASE's move today stays in Israel, Today and
     // Portfolio today until midnight; the next day that settle is the close and TASE shows ₪0 until it opens (9 Nov 2026,
     // the user's rule; from 23 Oct it switched to today's settle at 18:30, so TASE showed ₪0 all evening).
@@ -12067,9 +12072,14 @@ function usSessionStartedToday(){
 // 18:34, official close 74.08, so Israel's day change was ₪337 off). Before today's session starts, prevClose is still the
 // session before the last, so the close is the current value (₪0 until TASE opens). Null when a holding lacks the prices.
 function taseOfficialClose(rows){
+  const prev = taseOfficialPrev(rows);
+  if(prev === null || taseSessionStartedToday()) return prev;
+  return window.lastLogRow && window.lastLogRow.il > 0 ? window.lastLogRow.il : rows.filter(r => ISRAELI_TICKERS.includes(r.name)).reduce((a, r) => a + r.value, 0);
+}
+// The TASE holdings at the sheet's prevClose, or null when one lacks its prices.
+function taseOfficialPrev(rows){
   const il = (rows || []).filter(r => ISRAELI_TICKERS.includes(r.name));
   if(!il.length || !il.every(r => r.price > 0 && r.prevClose > 0 && r.value > 0)) return null;
-  if(!taseSessionStartedToday()) return window.lastLogRow && window.lastLogRow.il > 0 ? window.lastLogRow.il : il.reduce((a, r) => a + r.value, 0);
   return il.reduce((a, r) => a + r.value * r.prevClose / r.price, 0);
 }
 function taseSessionStartedToday(){
