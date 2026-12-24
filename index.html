@@ -2196,7 +2196,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798097568";
+const BUILD_ID = "1798100693";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -9206,9 +9206,10 @@ function renderPayments(){
 // its first amount (the order or payment email), less refunds; shekels at the USD/ILS close on the order
 // date (PriceHistory), EUR and GBP through approximate dollar rates.
 const SHOPPING_CSV_URL = proxyUrl(PAYMENTS_SHEET_ID, 'Shopping');
-const SHOP_STAGE = {ordered: 1, paid: 1, shipped: 2, 'in transit': 3, 'out for delivery': 4, pickup: 5, delivered: 6, issue: 7, canceled: 8, lost: 8, refunded: 8};
+const SHOP_STAGE = {ordered: 1, paid: 1, shipped: 2, 'in transit': 3, 'out for delivery': 4, pickup: 5, delivered: 6, issue: 7, dispute: 7, return: 7, canceled: 8, lost: 8, refunded: 8};
 const SHOP_STATUS = {ordered: 'Ordered', paid: 'Ordered', shipped: 'On the way', 'in transit': 'On the way', 'out for delivery': 'Out for delivery',
-  pickup: 'Ready for pickup', delivered: 'Delivered', issue: 'Delivery issue', canceled: 'Canceled', lost: 'Lost', refunded: 'Refunded', deleted: 'Deleted'};
+  pickup: 'Ready for pickup', delivered: 'Delivered', issue: 'Delivery issue', dispute: 'Dispute', return: 'Refund / Return', canceled: 'Canceled', lost: 'Lost', refunded: 'Refunded', deleted: 'Deleted'};
+const SHOP_CLAIM = {dispute: 'Dispute', return: 'Refund'};   // open claims, set by hand only: they stay in Deliveries until you change them (24 Dec 2026)
 const SHOP_FX_USD = {EUR: 1.08, GBP: 1.27};   // approximate, for the few European orders
 let shoppingOrders = null, shoppingEvents = [], shoppingStore = '', shoppingRange = 12, shoppingDeliv = '', shoppingDelivAll = false, shoppingQuery = '', shoppingStatus = '', shoppingYear = String(new Date().getFullYear());
 
@@ -9397,10 +9398,10 @@ function renderShopping(){
   // recent (news in the last 3 months, chosen by the user on 13 Oct 2026). Older ones
   // keep the status their emails gave (no "probably" label) but leave Deliveries and the two cards.
   const open = all.filter(o => (!o.viaPayPal || o.markLocal || o.markedInSheet) && !['delivered', 'canceled', 'lost', 'refunded', 'paid'].includes(o.status) &&
-    now - o.last < 92 * DAY)   // news in the last 3 months (was 3 weeks at a pickup point, 45 days otherwise)
+    (SHOP_CLAIM[o.status] || now - o.last < 92 * DAY))   // a dispute or return stays until you close it (24 Dec 2026); news in the last 3 months (was 3 weeks at a pickup point, 45 days otherwise)
     .sort((a, b) => b.first - a.first || b.last - a.last);   // newest order first (owner, 22 Nov 2026; was by stage, then last update)
   const pickup = open.filter(o => o.status === 'pickup'), moving = open.filter(o => o.status !== 'pickup');
-  const issues = open.filter(o => o.status === 'issue');
+  const issues = open.filter(o => o.status === 'issue'), disputes = open.filter(o => o.status === 'dispute'), returns = open.filter(o => o.status === 'return');
   shopOrdersBadge = pickup.length ? {t: pickup.length + ' to pick up', c: 'warn'} : moving.length ? {t: moving.length + ' open', c: ''} : null;
   const spent = arr => arr.reduce((a, o) => a + o.ils, 0);
   const yearAgo = now - 365 * DAY, thisYear = new Date(new Date().getFullYear(), 0, 1).getTime();
@@ -9420,7 +9421,7 @@ function renderShopping(){
         <div class="pay-card-sub">${fmt(spent(last12) / 12)} a month${isNaN(vs) ? '' : ` · ${Math.abs(vs) < 0.5 ? 'about the same as the year before' : (vs > 0 ? '+' : '−') + Math.abs(vs).toFixed(0) + '% vs the year before'}`}</div></div>
     </div>`;
 
-  const pillCls = st => st === 'delivered' ? 'paid' : st === 'pickup' ? 'wait' : ['issue', 'canceled', 'lost'].includes(st) ? 'bad' : st === 'refunded' ? 'muted' : 'due';
+  const pillCls = st => st === 'delivered' ? 'paid' : st === 'pickup' ? 'wait' : ['issue', 'dispute', 'canceled', 'lost'].includes(st) ? 'bad' : st === 'return' ? 'wait' : st === 'refunded' ? 'muted' : 'due';
   // A PayPal receipt is a payment, not a delivery: it has no shipping emails to follow.
   const pill = o => o.viaPayPal && o.status === 'paid' ? '<span class="pay-pill paid">Paid</span>' :
     `<span class="pay-pill ${pillCls(o.status)}">${esc(SHOP_STATUS[o.status] || o.status)}${o.markLocal || o.markedInSheet || o.addedLocal ? ' · by you' : ''}</span>`;
@@ -9436,15 +9437,17 @@ function renderShopping(){
   // Deliveries (redesign 1 Dec 2026, owner-approved):
   // a tinted panel of its own, a step strip Ordered > On the way > At pickup (each one a filter, a second click shows all),
   // cards with a four-step bar, the first 6 (4 on phones) and then "Show N more". Order history below is the archive.
-  const stage = o => o.status === 'pickup' ? 3 : ['ordered', 'paid'].includes(o.status) ? 1 : 2;
-  const orderedOnly = open.filter(o => stage(o) === 1), onWay = open.filter(o => stage(o) === 2);
+  const stageOf = st => st === 'delivered' ? 4 : st === 'pickup' ? 3 : ['shipped', 'in transit', 'out for delivery', 'issue'].includes(st) ? 2 : 1;
+  // A dispute or return keeps the step the order had reached (a delivered one shows on Delivered).
+  const stage = o => SHOP_CLAIM[o.status] ? Math.max(1, ...o.events.map(e => stageOf(e.event))) : stageOf(o.status);
+  const orderedOnly = open.filter(o => stage(o) === 1 && !SHOP_CLAIM[o.status]), onWay = open.filter(o => stage(o) === 2 && !SHOP_CLAIM[o.status]);
   const delivShown = shoppingDeliv === 'pickup' ? pickup : shoppingDeliv === 'ordered' ? orderedOnly : shoppingDeliv === 'moving' ? onWay : open;
   const firstN = window.matchMedia && window.matchMedia('(max-width:600px)').matches ? 4 : 6;
   const delivList = shoppingDelivAll ? delivShown : delivShown.slice(0, firstN);
   const stepBtn = (key, n, t) => `<button type="button" class="shop-step shop-card-link${shoppingDeliv === key ? ' sel' : ''}${key === 'pickup' && n ? ' wait' : ''}" data-deliv="${key}" aria-pressed="${shoppingDeliv === key}" title="${shoppingDeliv === key ? 'Show all' : 'Show only these'}"><b>${n}</b><span>${t}</span></button>`;
   const stepArrow = '<svg class="shop-step-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   const STEPS = ['Ordered', 'On the way', 'At pickup', 'Delivered'];
-  const track = o => `<div class="shop-track${o.status === 'issue' ? ' bad' : ''}">${STEPS.map((t, i) => `<div class="${i < stage(o) ? 'done' : ''}${i === stage(o) - 1 ? ' now' : ''}"><i></i>${i === stage(o) - 1 && o.status === 'issue' ? 'Issue' : t}</div>`).join('')}</div>`;
+  const track = o => `<div class="shop-track${o.status === 'issue' || SHOP_CLAIM[o.status] ? ' bad' : ''}">${STEPS.map((t, i) => `<div class="${i < stage(o) ? 'done' : ''}${i === stage(o) - 1 ? ' now' : ''}"><i></i>${i === stage(o) - 1 && o.status === 'issue' ? 'Issue' : i === stage(o) - 1 && SHOP_CLAIM[o.status] ? SHOP_CLAIM[o.status] : t}</div>`).join('')}</div>`;
   const yr = ms => new Date(ms).getFullYear() !== new Date(now).getFullYear() ? ' ' + new Date(ms).getFullYear() : '';
   const ICON_TRUCK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>';
   const ICON_BOX = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg>';
@@ -9460,7 +9463,7 @@ function renderShopping(){
   const deliveries = `
     <section class="shop-dlv" id="shopDeliveries" aria-labelledby="shopDlvH">
       <div class="shop-sec-head"><div class="shop-sec-title"><span class="shop-sec-ico">${ICON_TRUCK}</span><div><h3 id="shopDlvH">Deliveries</h3>
-        <small>${open.length ? `${open.length} order${open.length === 1 ? '' : 's'} on ${open.length === 1 ? 'its' : 'their'} way · news in the last 3 months · newest first · hover a card for its emails` : 'Every recent order has arrived.'}${issues.length ? ` · <span class="down">${issues.length} with a delivery issue</span>` : ''}</small></div></div>
+        <small>${open.length ? `${open.length} open order${open.length === 1 ? '' : 's'} · news in the last 3 months · newest first · hover a card for its emails` : 'Every recent order has arrived.'}${issues.length ? ` · <span class="down">${issues.length} with a delivery issue</span>` : ''}${disputes.length ? ` · <span class="down">${disputes.length} in dispute</span>` : ''}${returns.length ? ` · <span class="down">${returns.length} waiting for a refund</span>` : ''}</small></div></div>
         <div class="shop-steps" role="group" aria-label="Show only">${stepBtn('ordered', orderedOnly.length, 'Ordered')}${stepArrow}${stepBtn('moving', onWay.length, 'On the way')}${stepArrow}${stepBtn('pickup', pickup.length, 'At pickup')}</div></div>
       ${shoppingDeliv ? `<button type="button" class="pay-chip on shop-deliv-clear">${shoppingDeliv === 'pickup' ? 'At pickup' : shoppingDeliv === 'ordered' ? 'Ordered' : 'On the way'} only · show all</button>` : ''}
       ${delivList.length ? `<div class="shop-dlv-grid">${delivList.map(delivCard).join('')}</div>` : `<div class="pm-note">${shoppingDeliv ? 'None at this step.' : 'Nothing on the way.'}</div>`}
@@ -9503,7 +9506,7 @@ function renderShopping(){
   const yearChips = `<div class="pay-chips" role="group" aria-label="Year">${orderYears.map(y => `<button type="button" class="pay-chip${shoppingYear === y ? ' on' : ''}" data-oyear="${y}" aria-pressed="${shoppingYear === y}">${y}<span class="n">${all.filter(o => String(new Date(o.first).getFullYear()) === y).length}</span></button>`).join('')}<button type="button" class="pay-chip${shoppingYear ? '' : ' on'}" data-oyear="" aria-pressed="${!shoppingYear}">All years</button></div>`;
   const statusCounts = {};
   byStoreAndText.forEach(o => { const st = statusOf(o); statusCounts[st] = (statusCounts[st] || 0) + 1; });
-  const STATUS_ORDER = ['Ordered', 'On the way', 'Out for delivery', 'Ready for pickup', 'Delivered', 'Delivery issue', 'Lost', 'Canceled', 'Refunded', 'Paid'];
+  const STATUS_ORDER = ['Ordered', 'On the way', 'Out for delivery', 'Ready for pickup', 'Delivered', 'Delivery issue', 'Dispute', 'Refund / Return', 'Lost', 'Canceled', 'Refunded', 'Paid'];
   const statusList = Object.keys(statusCounts).sort((a, b) => (STATUS_ORDER.indexOf(a) + 1 || 99) - (STATUS_ORDER.indexOf(b) + 1 || 99));
   if(shoppingStatus && !statusCounts[shoppingStatus] && !statusList.includes(shoppingStatus)) statusList.push(shoppingStatus);
   const shown = shoppingStatus ? byStoreAndText.filter(o => statusOf(o) === shoppingStatus) : byStoreAndText;
@@ -9593,9 +9596,9 @@ function renderShopping(){
   // Setting a status by hand: saved on this device at once; the panel offers the row to paste into the
   // Shopping tab so every device sees it (Message id "manual").
   const panel = document.getElementById('shopMark') || document.createElement('div');
-  // The four outcomes you set by hand, and the rarer ones behind "More" (the in-between steps come with the
+  // The outcomes you set by hand (Dispute and Refund / Return: 24 Dec 2026, never from an email), and the rarer ones behind "More" (the in-between steps come with the
   // emails). Canceled / refunded is one choice: either way the order is over and the money came back.
-  const MARK_MAIN = [['delivered', 'Delivered / picked up'], ['pickup', 'Ready for pickup'], ['shipped', 'On the way'], ['canceled', 'Canceled / refunded']];
+  const MARK_MAIN = [['delivered', 'Delivered / picked up'], ['pickup', 'Ready for pickup'], ['shipped', 'On the way'], ['dispute', 'Dispute'], ['return', 'Refund / Return'], ['canceled', 'Canceled / refunded']];
   const MARK_MORE = [['ordered', 'Ordered'], ['out for delivery', 'Out for delivery'], ['issue', 'Delivery issue'], ['lost', 'Lost, never arrived']];
   const isCur = (o, v) => v === 'canceled' ? ['canceled', 'refunded'].includes(o.status) : (SHOP_STATUS[o.status] || o.status) === (SHOP_STATUS[v] || v);
   const markChip = (o, [v, t]) => `<button type="button" class="pay-chip${isCur(o, v) ? ' on' : ''}" data-act="${v}"${isCur(o, v) ? ' aria-pressed="true"' : ''}>${t}</button>`;
@@ -9644,7 +9647,7 @@ function renderShopping(){
         bind(o, prev);
       });
     } else {
-      // Choosing: the four usual outcomes, the rest behind More.
+      // Choosing: the usual outcomes, the rest behind More.
       panel.innerHTML = `<div>${what}: <b>${statusTxt(o.status)}</b> ${o.markLocal || o.markedInSheet ? 'set by you' : 'by its emails, the last one ' + dayShort(o.last)}. Set the status:</div>
         ${markBtns(o, (o.addedLocal ? '<button type="button" class="pay-btn text" data-act="delete">Delete this order</button>' : '<button type="button" class="pay-btn text" data-act="deleted" style="color:var(--down-ink);">Delete order</button>') + '<button type="button" class="pay-btn text" data-act="close">Cancel</button>')}`;
     }
@@ -9853,7 +9856,7 @@ function renderShopping(){
         <label>Items<input name="items" placeholder="what you bought"></label>
         <label>Amount<input name="amount" type="number" step="0.01" min="0" placeholder="0.00"></label>
         <label>Currency<select name="cur"><option>ILS</option><option>USD</option><option>EUR</option><option>GBP</option></select></label>
-        <label>Status<select name="event"><option value="ordered">On the way</option><option value="pickup">Ready for pickup</option><option value="delivered" selected>Delivered</option><option value="canceled">Canceled</option><option value="lost">Lost</option></select></label>
+        <label>Status<select name="event"><option value="ordered">On the way</option><option value="pickup">Ready for pickup</option><option value="delivered" selected>Delivered</option><option value="canceled">Canceled</option><option value="dispute">Dispute</option><option value="return">Refund / Return</option><option value="lost">Lost</option></select></label>
         <label>Order no.<input name="no" placeholder="optional"></label>
       </div>
       <div class="pay-confirm-btns"><button type="button" class="pay-btn primary" data-add="save">Add</button><button type="button" class="pay-chip" data-add="cancel">Cancel</button><span class="shop-form-err" hidden>Date and store are needed.</span></div>`;
