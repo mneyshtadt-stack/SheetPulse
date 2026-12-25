@@ -183,11 +183,11 @@
   #diagBtn{position:relative;} #diagBtn.has-issue::after{content:''; position:absolute; top:5px; right:5px; width:8px; height:8px; border-radius:50%; background:var(--down-ink);}
   #diagRules{padding:12px 20px; overflow:auto;} #diagRules .vr{display:flex; gap:10px; padding:7px 0; border-bottom:1px solid var(--line); font-size:13px;}
   #diagRules .vr b{min-width:16px;} #diagRules .vr.ok b{color:var(--up-ink);} #diagRules .vr.bad b{color:var(--down-ink);} #diagRules .vr small{display:block; color:var(--muted);}
-  #digestBtn{
+  #digestBtn, #tmBar button, #tmBack{
     font-family:var(--sans); font-size:12px; color:var(--accent); background:var(--panel);
     border:1px solid var(--accent); padding:7px 14px; cursor:pointer; white-space:nowrap; border-radius:6px; transition:background 0.15s ease, color 0.15s ease, transform 0.1s ease;
   }
-  #digestBtn:hover{background:var(--accent); color:var(--on-accent);}
+  #digestBtn:hover, #tmBar button:hover, #tmBack:hover{background:var(--accent); color:var(--on-accent);}
   #winloseAnalysisBtn{
     font-family:var(--sans); font-size:12px; color:var(--accent); background:var(--panel);
     border:1px solid var(--accent); padding:7px 14px; cursor:pointer; white-space:nowrap; border-radius:6px; transition:background 0.15s ease, color 0.15s ease, transform 0.1s ease;
@@ -1214,13 +1214,28 @@
   section.psec{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:16px 0 0; min-width:0;}
   section.psec h2{font-size:20px; font-weight:700; color:var(--ink); letter-spacing:-0.005em;}
   .wf-head{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; margin-bottom:10px;}
-  #wfSwitch{display:inline-flex; gap:2px; padding:3px; border-radius:10px; background:var(--hover); font-family:var(--sans);}
-  #wfSwitch button{background:transparent; border:0; border-radius:8px; min-height:36px; padding:0 13px; font-size:13px; font-weight:500; color:var(--muted); cursor:pointer; font-family:inherit;}
-  #wfSwitch button.active{background:var(--panel); color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(14,26,43,0.14);}
-  @media (max-width:600px){ #wfSwitch button{min-height:44px;} }
+  #wfSwitch, .tm-switch{display:inline-flex; gap:2px; padding:3px; border-radius:10px; background:var(--hover); font-family:var(--sans);}
+  #wfSwitch button, .tm-switch button{background:transparent; border:0; border-radius:8px; min-height:36px; padding:0 13px; font-size:13px; font-weight:500; color:var(--muted); cursor:pointer; font-family:inherit;}
+  #wfSwitch button.active, .tm-switch button.active{background:var(--panel); color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(14,26,43,0.14);}
+  @media (max-width:600px){ #wfSwitch button, .tm-switch button{min-height:44px;} }
   @media (max-width:600px){ section.psec{padding:14px 12px; border-radius:8px;} }
   .hp-label{font-family:var(--sans); font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); margin:2px 2px 8px;}
   #treemap{position:relative; width:100%; height:420px;}
+  /* Holdings map "By group" (owner, 25 Dec 2026): switches, the details bar and the grouped tiles. */
+  .tm-controls{display:flex; flex-wrap:wrap; gap:8px 12px; margin-top:12px;}
+  .tm-controls [hidden], #tmBar[hidden]{display:none;}
+  #tmBar{position:sticky; top:0; z-index:2; display:flex; flex-wrap:wrap; align-items:center; gap:6px 24px; margin-top:12px; padding:10px 14px; border:1px solid var(--line); border-radius:8px; background:var(--hover); font-family:var(--sans); font-variant-numeric:tabular-nums;}
+  #tmBar .tb-name{flex:1 1 220px; min-width:0; font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  #tmBar .tb-name b{font-size:20px; color:var(--ink); margin-right:8px;}
+  #tmBar .tb-f{display:flex; flex-direction:column; font-size:13px; font-weight:600; color:var(--ink);}
+  #tmBar .tb-f small{font-size:11px; font-weight:400; color:var(--muted);}
+  #tmBar .up{color:var(--up-ink);} #tmBar .down{color:var(--down-ink);}
+  @media (max-width:600px){ #tmBar{gap:6px 16px;} #tmBar .tb-name{flex-basis:100%;} #tmBar button, #tmBack{min-height:44px;} #tmBar button{margin-left:auto;} }
+  #treemap .g-head{position:absolute; box-sizing:border-box; min-height:0; padding:0 4px; border:0; background:transparent; color:var(--ink); font-family:var(--sans); font-size:13px; font-weight:700; text-align:left; white-space:nowrap; overflow:hidden; cursor:pointer; outline-offset:-2px;}
+  #treemap .g-head span{font-weight:400; color:var(--muted); margin-left:6px;}
+  #treemap .g-tile{border:0; border-radius:3px; min-height:0; cursor:pointer; line-height:1.25; white-space:nowrap; outline-offset:-3px;}
+  #treemap .g-tile.sel{box-shadow:inset 0 0 0 2px var(--ink);}
+  #treemap .g-tile.fall::after{content:''; position:absolute; top:3px; right:3px; border:4px solid transparent; border-top:5px solid currentColor; border-bottom:0;}
   .tile{position:absolute; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; box-sizing:border-box; padding:3px; font-family:var(--sans);}
   /* Logo just left of the ticker on its tile, centered together with it. */
   .tile-logo{
@@ -2014,7 +2029,7 @@
     <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px;">
       <div>
         <h2 style="margin-bottom:2px;">Holdings map</h2>
-        <p style="margin:0; font-family:var(--sans); font-size:12px; color:var(--muted);">Box size represents the asset's weight in your portfolio. Color indicates <span class="tm-when">today's</span> performance.</p>
+        <p style="margin:0; font-family:var(--sans); font-size:12px; color:var(--muted);">Box size represents the asset's weight in your portfolio<span id="tmMinNote" hidden>; the smallest are enlarged to fit their names</span>. Color indicates <span class="tm-when">today's</span> performance.</p>
       </div>
       <span style="display:flex; gap:8px;">
         <button id="digestBtn" title="Today's biggest moves, worked out on this page (no AI)">Today's facts</button>
@@ -2030,6 +2045,12 @@
       </div>
       <div id="aiDailyResult" class="ai-result"></div>
     </div>
+    <div class="tm-controls">
+      <div id="tmViewSwitch" class="tm-switch" role="group" aria-label="Holdings map layout"><button type="button" data-v="all">All holdings</button><button type="button" data-v="groups">By group</button></div>
+      <div id="tmColorSwitch" class="tm-switch" role="group" aria-label="Color the map by" hidden><button type="button" data-v="day">Day change</button><button type="button" data-v="ret">Total return</button></div>
+      <button type="button" id="tmBack" hidden>All groups</button>
+    </div>
+    <div id="tmBar" aria-live="polite" hidden></div>
     <div class="legend" style="margin-top:16px;">
       <span><span class="swatch" style="background:var(--down-4)"></span>Down <span class="tm-day">today</span></span>
       <span><span class="swatch" style="background:var(--flat)"></span>Flat / no data</span>
@@ -2197,7 +2218,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798219052";
+const BUILD_ID = "1798221207";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -12387,11 +12408,15 @@ function render(rows, totals){
   // fitted 480 px), taller still on narrower windows to keep the tiles' area; 480 to 960 px, about one screen.
   // Phones (29 Oct 2026 review): about one screen instead of 1,660 px, with the holdings under 1.5% of the portfolio folded
   // into one "Other" tile (its card lists them). Desktop keeps every holding as its own tile.
-  const narrowTm = tmW < 600;
   // Before the US opens, applyUsDayRule sets every US row's change to the dollar's move, the same % for all (20 Nov 2026: every
   // tile +0.18%). The map shows each ticker's own last-session move instead; the tooltip says so.
   const usLast = !usSessionStartedToday();
-  let tmData = rows.map(r => usLast && isFinite(r.sessionChange) ? {...r, change: r.sessionChange, lastSession: true} : r).concat(noPriceTiles(rows));
+  const tmAll = rows.map(r => usLast && isFinite(r.sessionChange) ? {...r, change: r.sessionChange, lastSession: true} : r).concat(noPriceTiles(rows));
+  if(tmView === 'groups') drawGroupMap(tmEl, tmAll, bookValue(rows)); else drawAllMap();
+  syncTmControls();
+  function drawAllMap(){
+  const narrowTm = tmW < 600;
+  let tmData = tmAll;
   {
     // Desktop (web) shows EVERY ticker as its own tile: the owner's rule (14 Nov 2026). Do not fold small holdings into
     // "Other" there, whatever a design review says; only phones fold (under 1.5%).
@@ -12408,8 +12433,23 @@ function render(rows, totals){
   }
   const tmH = narrowTm ? Math.min(560, Math.max(420, Math.round(tmW * 1.5))) : Math.min(960, Math.round(Math.max(480, 12 * tmData.length) * 1100 / Math.max(tmW, 1)));
   tmEl.style.height = tmH + 'px';
-  const root = d3.hierarchy({children: tmData}).sum(d => d.value).sort((a,b) => (a.data.isOther ? 1 : 0) - (b.data.isOther ? 1 : 0) || b.value - a.value);   // "Other" last
-  d3.treemap().size([tmW, tmH]).paddingInner(2).paddingOuter(1)(root);
+  // Owner, 25 Dec 2026: every ticker's name must be readable. So small holdings get a
+  // minimum tile area, raised step by step until every name fits; the tooltip keeps the real weight. Laid out in a narrower
+  // box and stretched back, because names need wide tiles, not tall ones.
+  const tmCtx = document.createElement('canvas').getContext('2d');
+  tmCtx.font = '600 11px ' + getComputedStyle(document.body).getPropertyValue('--sans');
+  const nameFits = n => n.x1 - n.x0 >= tmCtx.measureText(n.data.name).width + 8 && n.y1 - n.y0 >= 16;
+  const tmTot = tmData.reduce((a, d) => a + d.value, 0), stretch = narrowTm ? 1 : 1.5;
+  let root, minArea = 0;
+  for(; minArea <= 6000; minArea += 200){
+    const floor = tmTot * minArea / (tmW * tmH);
+    root = d3.hierarchy({children: tmData}).sum(d => d.value > 0 ? Math.max(d.value, floor) : 0)
+      .sort((a,b) => (a.data.isOther ? 1 : 0) - (b.data.isOther ? 1 : 0) || b.value - a.value || b.data.value - a.data.value);   // "Other" last
+    d3.treemap().size([tmW / stretch, tmH]).paddingInner(2).paddingOuter(1)(root);
+    root.each(n => { n.x0 = n.x0 * stretch - (stretch - 1); n.x1 = n.x1 * stretch + (stretch - 1); });   // keeps the gaps near 2 px
+    if(root.leaves().every(nameFits)) break;
+  }
+  document.getElementById('tmMinNote').hidden = !minArea;
   root.leaves().forEach(n=>{
     const w = n.x1 - n.x0, h = n.y1 - n.y0;
     const div = document.createElement('div');
@@ -12435,7 +12475,7 @@ function render(rows, totals){
     // it never covers the name. Only when that line fits the tile -- otherwise the tooltip shows it.
     const nameFont = Math.min(13, Math.max(11, w/6));   // 11 px floor (29 Oct 2026)
     const logoSize = Math.round(Math.max(14, Math.min(22, nameFont * 1.7)));
-    const nameLineW = logoSize + 5 + n.data.name.length * nameFont * 0.68;   // rough bold-caps width
+    const nameLineW = logoSize + 5 + tmCtx.measureText(n.data.name).width * nameFont / 11;
     const tileFitsBadge = !!n.data.logoUrl && w > 26 && h > logoSize + 4 && nameLineW <= w - 8;
     const logoImgHtml = (n.data.logoUrl && !tileFitsBadge)
       ? `<img src="${logoSrc}" alt="" onerror="this.remove()" style="width:16px; height:16px; object-fit:contain; vertical-align:-3px; margin-right:5px; border-radius:50%; background:#fff;">`
@@ -12472,7 +12512,7 @@ function render(rows, totals){
     div.addEventListener('click', (e)=> showTapCard(tooltipHtml, e));
     const tc = textColorFor(n.data.change);
     let inner = '';
-    if(w>34 && h>18){
+    if((w>34 && h>18) || nameFits(n)){
       const logo = tileFitsBadge
         ? `<img class="tile-logo" src="${logoSrc}" alt="" onerror="this.remove()" style="width:${logoSize}px; height:${logoSize}px;">`
         : '';
@@ -12492,6 +12532,7 @@ function render(rows, totals){
     div.setAttribute('aria-label', (n.data.isOther ? n.data.otherList.length + ' smaller holdings' : n.data.name) + (isNaN(n.data.change) ? '' : (n.data.lastSession ? ', last US session ' : ', today ') + sgnPct(n.data.change)));
     tmEl.appendChild(div);
   });
+  }
 
   // 18 hues kept well apart (13 Nov 2026 review: the old 15 had three near-identical blues and two reds).
   const GROUP_PALETTE = ['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#7b4fd9','#12a0b8','#9fca3c','#a3542d','#8590a3','#c23b6e','#3f8a55','#b9a0e8','#3b5fb0','#d9c36a','#a23a4a','#58d0c0','#5b6472'];
@@ -12782,6 +12823,111 @@ document.querySelectorAll('#wfSwitch button').forEach(b => b.addEventListener('c
 }));
 
 function fmtIls3(n){ return "₪" + Math.round(Math.abs(n)).toLocaleString('en-US'); }
+// Holdings map, second layout "By group" (owner, 25 Dec 2026: two options, the map as it was and this one). Every ticker is a
+// button on every screen, phones too: hover or tap shows it in the bar above the map, a double click or Open its chart. A group's
+// name opens that group alone.
+const tmPref = (k, d) => { try{ return localStorage.getItem(k) || d; } catch(_){ return d; } };
+let tmView = tmPref('sp_tmView', 'all'), tmColor = tmPref('sp_tmColor', 'day'), tmSel = '', tmGroup = '';
+function tmGroupOf(r){
+  const s = r.sector || (UNIVERSE_BY_TICKER[r.name] || {}).sector || '';
+  if(ISRAELI_TICKERS.includes(r.name)) return 'Israel';
+  if(/^financial/i.test(s)) return 'Financials';
+  if(/^tech/i.test(s)) return 'Technology';
+  if(/^fixed income/i.test(s)) return 'Bonds and income';
+  if(/^(equit|international|global)/i.test(s)) return /international|global/i.test(s) ? 'International' : 'US market';
+  return 'Sectors and real assets';
+}
+function syncTmControls(){
+  const grouped = tmView === 'groups';
+  for(const [id, v] of [['tmViewSwitch', tmView], ['tmColorSwitch', tmColor]])
+    document.querySelectorAll(`#${id} button`).forEach(b => { b.classList.toggle('active', b.dataset.v === v); b.setAttribute('aria-pressed', String(b.dataset.v === v)); });
+  document.getElementById('tmColorSwitch').hidden = document.getElementById('tmBar').hidden = !grouped;
+  document.getElementById('tmBack').hidden = !(grouped && tmGroup);
+  if(grouped && tmColor === 'ret'){
+    document.querySelectorAll('.tm-day').forEach(e => { e.textContent = 'since you bought'; });
+    document.querySelectorAll('.tm-when').forEach(e => { e.textContent = 'total-return'; });
+  }
+}
+function redrawHoldingsMap(){ document.getElementById('customTooltip').style.display = 'none'; if(window.lastRows && window.lastTotals) render(window.lastRows, window.lastTotals); }
+document.getElementById('tmViewSwitch').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmView = v; tmGroup = ''; try{ localStorage.setItem('sp_tmView', v); } catch(_){} redrawHoldingsMap(); });
+document.getElementById('tmColorSwitch').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmColor = v; try{ localStorage.setItem('sp_tmColor', v); } catch(_){} redrawHoldingsMap(); });
+document.getElementById('tmBack').addEventListener('click', () => { const g = tmGroup; tmGroup = ''; redrawHoldingsMap(); const h = [...document.querySelectorAll('#treemap .g-head')].find(b => b.dataset.g === g); if(h) h.focus({preventScroll: true}); });
+function drawGroupMap(el, data, book){
+  const W = el.clientWidth, phone = W < 600, head = phone ? 44 : 28, by = {};
+  const share = v => { const p = v / book * 100; return p < 0.1 ? 'under 0.1%' : p.toFixed(1) + '%'; };
+  data.filter(d => d.value > 0).forEach(d => { (by[tmGroupOf(d)] = by[tmGroupOf(d)] || []).push(d); });
+  if(!by[tmGroup]) tmGroup = '';
+  const names = Object.keys(by).filter(g => !tmGroup || g === tmGroup), val = g => by[g].reduce((a, d) => a + d.value, 0);
+  const total = names.reduce((a, g) => a + val(g), 0), count = names.reduce((a, g) => a + by[g].length, 0);
+  // Phone: the groups stack down the page at full width. Otherwise one screen, growing with the number of holdings.
+  const H = tmGroup ? (phone ? 460 : 520) : phone ? Math.max(900, 19 * count) : Math.min(960, Math.max(560, 12 * count));
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.font = '600 12px ' + getComputedStyle(document.body).getPropertyValue('--sans');
+  const textW = {}, tw = t => textW[t] || (textW[t] = ctx.measureText(t).width);
+  // The boxes of one level, laid out in a narrower area and stretched back: names need wide tiles.
+  const boxes = (list, x, y, w, h, k) => {
+    const r = d3.hierarchy({kids: list}, d => d.kids).sum(d => d.kids ? 0 : d.area).sort((a, b) => b.value - a.value || b.data.v - a.data.v);
+    d3.treemap().size([Math.max(w, 1) / k, Math.max(h, 1)])(r);
+    return r.leaves().map(n => ({d: n.data, x: x + n.x0 * k, y: y + n.y0, w: (n.x1 - n.x0) * k, h: n.y1 - n.y0}));
+  };
+  // Small holdings get a minimum area, raised until every name fits, as on the other layout.
+  let heads, tiles, height;
+  for(let min = 0; min <= 24000; min += 200){
+    const floor = total * min / (W * H);
+    const gs = names.map(g => { const items = by[g].map(d => ({row: d, v: d.value, area: Math.max(d.value, floor)})); return {g, items, v: val(g), area: items.reduce((a, d) => a + d.area, 0)}; });
+    let ok = true, places; height = H; heads = []; tiles = [];
+    if(tmGroup) places = [{d: gs[0], x: 0, y: 0, w: W, h: H}];
+    else if(phone){
+      const sum = gs.reduce((a, g) => a + g.area, 0); let y = 0;
+      places = gs.sort((a, b) => b.v - a.v).map(d => { const h = head + Math.max(48, d.area / sum * H), p = {d, x: 0, y, w: W, h}; y += h + 6; return p; });
+      height = Math.ceil(y);
+    } else places = boxes(gs, 0, 0, W, H, 1.5);
+    places.forEach(p => {
+      const top = tmGroup ? 0 : head, gap = tmGroup || phone ? 0 : 6;
+      if(!tmGroup){ heads.push({...p, w: p.w - gap, h: head}); if(p.w - gap < tw(p.d.g) * 1.15 + 10) ok = false; }
+      boxes(p.d.items, p.x, p.y + top, p.w - gap, p.h - top - gap, 1.8).forEach(b => { b.w -= 2; b.h -= 2; tiles.push(b); if(b.w < tw(b.d.row.name) + 8 || b.h < (phone ? 24 : 18)) ok = false; });
+    });
+    if(ok) break;
+  }
+  el.style.height = height + 'px';
+  document.getElementById('tmMinNote').hidden = false;
+  const kept = document.activeElement && el.contains(document.activeElement) ? document.activeElement.dataset.t : '';
+  if(!tiles.some(b => b.d.row.name === tmSel)) tmSel = tiles.reduce((a, b) => b.d.v > a.d.v ? b : a).d.row.name;
+  const at = (b, p) => { b.style.cssText += `left:${p.x}px; top:${p.y}px; width:${Math.max(p.w, 0)}px; height:${Math.max(p.h, 0)}px;`; };
+  heads.forEach(p => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'g-head'; b.dataset.g = p.d.g; at(b, p);
+    b.innerHTML = p.d.g + (p.w > tw(p.d.g + share(p.d.v)) * 1.15 + 20 ? `<span>${share(p.d.v)}</span>` : '');
+    b.setAttribute('aria-label', `Open ${p.d.g}, ${share(p.d.v)} of the portfolio`);
+    b.addEventListener('click', () => { tmGroup = p.d.g; tmSel = ''; redrawHoldingsMap(); document.getElementById('tmBack').focus({preventScroll: true}); });
+    el.appendChild(b);
+  });
+  const pick = (r, b) => {
+    tmSel = r.name;
+    el.querySelectorAll('.g-tile.sel').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
+    const il = ISRAELI_TICKERS.includes(r.name), px = v => (il ? '₪' : '$') + fmtPx(il ? v / 100 : v), avg = r.price > 0 && r.cost > 0 ? r.price * r.cost / r.value : NaN;
+    const move = p => isNaN(p) ? 'n/a' : `<span class="${p >= 0 ? 'up' : 'down'}">${sgnPct(p)} (${p >= 0 ? '+' : '−'}${fmtIlsSmart(r.value - r.value / (1 + p / 100))})</span>`;
+    const f = (label, v) => `<span class="tb-f"><small>${label}</small><span>${v}</span></span>`;
+    const bar = document.getElementById('tmBar');
+    bar.innerHTML = `<span class="tb-name"><b>${escAttr(r.name)}</b>${escAttr(TICKER_NAME_MAP[r.name] || tmGroupOf(r))}</span>`
+      + f(r.noPrice ? 'Value (no live price)' : 'Value', '₪' + Math.round(r.value).toLocaleString('en-US')) + f('Of portfolio', share(r.value))
+      + (r.price > 0 ? f(isNaN(avg) ? 'Price' : `Price (avg cost ${px(avg)})`, `<span class="${isNaN(avg) ? '' : r.price >= avg ? 'up' : 'down'}">${px(r.price)}</span>`) : '')
+      + f(r.lastSession ? 'Last US session' : 'Today', move(r.change)) + f('Total return', move(r.ret)) + '<button type="button">Open</button>';
+    bar.querySelector('button').onclick = () => openUniverseForTicker(r);
+  };
+  tiles.forEach(p => {
+    const r = p.d.row, v = tmColor === 'ret' ? r.ret : r.change, c = tmColor === 'ret' ? v / 16 : v;   // return steps: 10, 20, 30 and 40%
+    const fs = Math.max(12, Math.min(phone ? 17 : 22, Math.sqrt(p.w * p.h) / 9, (p.w - 8) / tw(r.name) * 12)), b = document.createElement('button');
+    b.type = 'button'; b.className = 'tile g-tile' + (v < 0 ? ' fall' : ''); b.dataset.t = r.name; at(b, p);
+    b.style.background = tileColorFor(c); b.style.color = tileTextColorFor(c);
+    b.innerHTML = `<span class="t-name" style="font-size:${fs}px"><span>${escAttr(r.name)}</span></span>` + (p.w > 58 && p.h > 40 && !isNaN(v) ? `<span style="font-size:${Math.max(11, fs * 0.72)}px">${sgnPct(v)}</span>` : '');
+    b.setAttribute('aria-label', `${r.name}, ${share(r.value)} of the portfolio` + (isNaN(v) ? '' : `, ${tmColor === 'ret' ? 'total return' : r.lastSession ? 'last US session' : 'today'} ${sgnPct(v)}`));
+    for(const ev of ['click', 'mouseenter', 'focus']) b.addEventListener(ev, () => pick(r, b));
+    b.addEventListener('dblclick', () => openUniverseForTicker(r));
+    el.appendChild(b);
+    if(r.name === tmSel) pick(r, b);
+    if(kept === r.name) b.focus({preventScroll: true});
+  });
+}
 function fmtIlsSmart(n){
   const abs = Math.abs(n);
   if(abs < 0.005) return "₪0";
