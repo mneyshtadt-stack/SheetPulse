@@ -2047,7 +2047,7 @@
     </div>
     <div class="tm-controls">
       <div id="tmViewSwitch" class="tm-switch" role="group" aria-label="Holdings map layout"><button type="button" data-v="all">All holdings</button><button type="button" data-v="groups">By group</button></div>
-      <div id="tmColorSwitch" class="tm-switch" role="group" aria-label="Color the map by" hidden><button type="button" data-v="day">Day change</button><button type="button" data-v="ret">Total return</button></div>
+      <div id="tmColorSwitch" class="tm-switch" role="group" aria-label="Color the map by"><button type="button" data-v="day">Day change</button><button type="button" data-v="ret">Total return</button></div>
       <button type="button" id="tmBack" hidden>All groups</button>
     </div>
     <div id="tmBar" aria-live="polite" hidden></div>
@@ -2218,7 +2218,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798221207";
+const BUILD_ID = "1798222491";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -12427,8 +12427,9 @@ function render(rows, totals){
       const priced = small.filter(d => !isNaN(d.change));
       const dayAmt = priced.reduce((a, d) => a + (d.value - d.value / (1 + d.change / 100)), 0);
       const pv = priced.reduce((a, d) => a + d.value, 0);
+      const bought = small.filter(d => !isNaN(d.ret)), rv = bought.reduce((a, d) => a + d.value, 0), rc = bought.reduce((a, d) => a + d.value / (1 + d.ret / 100), 0);
       tmData = tmData.filter(d => d.value / tot >= minShare).concat([{name: `Other ${small.length}`, value: small.reduce((a, d) => a + d.value, 0),
-        change: pv - dayAmt ? dayAmt / (pv - dayAmt) * 100 : NaN, ret: NaN, isOther: true, otherList: small}]);
+        change: pv - dayAmt ? dayAmt / (pv - dayAmt) * 100 : NaN, ret: rv ? (rv / rc - 1) * 100 : NaN, isOther: true, otherList: small}]);
     }
   }
   const tmH = narrowTm ? Math.min(560, Math.max(420, Math.round(tmW * 1.5))) : Math.min(960, Math.round(Math.max(480, 12 * tmData.length) * 1100 / Math.max(tmW, 1)));
@@ -12456,7 +12457,8 @@ function render(rows, totals){
     div.className = 'tile';
     div.style.left = n.x0+'px'; div.style.top = n.y0+'px';
     div.style.width = Math.max(w,0)+'px'; div.style.height = Math.max(h,0)+'px';
-    div.style.background = colorFor(n.data.change);
+    const v = tmMove(n.data);
+    div.style.background = colorFor(tmShade(v));
     const tt = document.getElementById('customTooltip');
     const changeHtml = isNaN(n.data.change)
       ? 'n/a'
@@ -12510,16 +12512,17 @@ function render(rows, totals){
     });
     // Touch screens have no hover: a tap shows the same card next to the finger for 3 seconds.
     div.addEventListener('click', (e)=> showTapCard(tooltipHtml, e));
-    const tc = textColorFor(n.data.change);
+    const tc = textColorFor(tmShade(v));
     let inner = '';
     if((w>34 && h>18) || nameFits(n)){
       const logo = tileFitsBadge
         ? `<img class="tile-logo" src="${logoSrc}" alt="" onerror="this.remove()" style="width:${logoSize}px; height:${logoSize}px;">`
         : '';
       inner += `<div class="t-name" style="color:${tc}; font-size:${nameFont}px">${logo}<span>${nm}</span></div>`;
-      if(w>84 && h>40 && !isNaN(n.data.change)){
-        const dayGainAmt = n.data.value - n.data.value/(1+n.data.change/100);
-        inner += `<div style="color:${tc}; font-size:11px; white-space:nowrap;">${sgnPct(n.data.change)} (${dayGainAmt>=0?'+':'−'}${fmtIlsSmart(dayGainAmt)})</div>`;
+      if(w>84 && h>40 && !isNaN(v)){
+        const dayGainAmt = n.data.value - n.data.value/(1+v/100);
+        const amt = ` (${dayGainAmt>=0?'+':'−'}${fmtIlsSmart(dayGainAmt)})`;   // left out where it would not fit
+        inner += `<div style="color:${tc}; font-size:11px; white-space:nowrap;">${sgnPct(v)}${tmCtx.measureText(sgnPct(v) + amt).width <= w - 2 ? amt : ''}</div>`;
       }
       if(n.data.noPrice && w>84 && h>40){
         inner += `<div style="color:${tc}; font-size:11px; white-space:nowrap;">no live price</div>`;
@@ -12529,7 +12532,7 @@ function render(rows, totals){
       }
     }
     div.innerHTML = inner;
-    div.setAttribute('aria-label', (n.data.isOther ? n.data.otherList.length + ' smaller holdings' : n.data.name) + (isNaN(n.data.change) ? '' : (n.data.lastSession ? ', last US session ' : ', today ') + sgnPct(n.data.change)));
+    div.setAttribute('aria-label', (n.data.isOther ? n.data.otherList.length + ' smaller holdings' : n.data.name) + (isNaN(v) ? '' : (tmColor === 'ret' ? ', total return ' : n.data.lastSession ? ', last US session ' : ', today ') + sgnPct(v)));
     tmEl.appendChild(div);
   });
   }
@@ -12828,6 +12831,9 @@ function fmtIls3(n){ return "₪" + Math.round(Math.abs(n)).toLocaleString('en-U
 // name opens that group alone.
 const tmPref = (k, d) => { try{ return localStorage.getItem(k) || d; } catch(_){ return d; } };
 let tmView = tmPref('sp_tmView', 'all'), tmColor = tmPref('sp_tmColor', 'day'), tmSel = '', tmGroup = '';
+// Both layouts: the move that colours the tiles, and its colour step (return steps: 10, 20, 30 and 40%). No live price: grey.
+function tmMove(d){ return d.noPrice ? NaN : tmColor === 'ret' ? d.ret : d.change; }
+function tmShade(v){ return tmColor === 'ret' ? v / 16 : v; }
 function tmGroupOf(r){
   const s = r.sector || (UNIVERSE_BY_TICKER[r.name] || {}).sector || '';
   if(ISRAELI_TICKERS.includes(r.name)) return 'Israel';
@@ -12841,9 +12847,9 @@ function syncTmControls(){
   const grouped = tmView === 'groups';
   for(const [id, v] of [['tmViewSwitch', tmView], ['tmColorSwitch', tmColor]])
     document.querySelectorAll(`#${id} button`).forEach(b => { b.classList.toggle('active', b.dataset.v === v); b.setAttribute('aria-pressed', String(b.dataset.v === v)); });
-  document.getElementById('tmColorSwitch').hidden = document.getElementById('tmBar').hidden = !grouped;
+  document.getElementById('tmBar').hidden = !grouped;
   document.getElementById('tmBack').hidden = !(grouped && tmGroup);
-  if(grouped && tmColor === 'ret'){
+  if(tmColor === 'ret'){
     document.querySelectorAll('.tm-day').forEach(e => { e.textContent = 'since you bought'; });
     document.querySelectorAll('.tm-when').forEach(e => { e.textContent = 'total-return'; });
   }
@@ -12915,7 +12921,7 @@ function drawGroupMap(el, data, book){
     bar.querySelector('button').onclick = () => openUniverseForTicker(r);
   };
   tiles.forEach(p => {
-    const r = p.d.row, v = tmColor === 'ret' ? r.ret : r.change, c = tmColor === 'ret' ? v / 16 : v;   // return steps: 10, 20, 30 and 40%
+    const r = p.d.row, v = tmMove(r), c = tmShade(v);
     const fs = Math.max(12, Math.min(phone ? 17 : 22, Math.sqrt(p.w * p.h) / 9, (p.w - 8) / tw(r.name) * 12)), b = document.createElement('button');
     b.type = 'button'; b.className = 'tile g-tile' + (v < 0 ? ' fall' : ''); b.dataset.t = r.name; at(b, p);
     b.style.background = tileColorFor(c); b.style.color = tileTextColorFor(c);
