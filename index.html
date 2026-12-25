@@ -2197,7 +2197,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798109984";
+const BUILD_ID = "1798219052";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -12383,10 +12383,8 @@ function render(rows, totals){
   const tmEl = document.getElementById('treemap');
   tmEl.innerHTML = '';
   const tmW = tmEl.clientWidth;
-  // On a narrow (mobile) screen, the same fixed 480px height leaves far too little total
-  // area for the smaller holdings to be visible at all — they'd shrink to invisible slivers.
-  // Scale the height up for narrow widths so small holdings keep roughly the same on-screen
-  // area they'd get on a ~1100px-wide desktop, capped so it doesn't get absurdly tall.
+  // Desktop: 12 px of height per holding, so the map grows with the portfolio (owner, 25 Dec 2026: 66 holdings no longer
+  // fitted 480 px), taller still on narrower windows to keep the tiles' area; 480 to 960 px, about one screen.
   // Phones (29 Oct 2026 review): about one screen instead of 1,660 px, with the holdings under 1.5% of the portfolio folded
   // into one "Other" tile (its card lists them). Desktop keeps every holding as its own tile.
   const narrowTm = tmW < 600;
@@ -12408,7 +12406,7 @@ function render(rows, totals){
         change: pv - dayAmt ? dayAmt / (pv - dayAmt) * 100 : NaN, ret: NaN, isOther: true, otherList: small}]);
     }
   }
-  const tmH = narrowTm ? Math.min(560, Math.max(420, Math.round(tmW * 1.5))) : Math.min(1800, Math.max(480, Math.round(480 * 1100 / Math.max(tmW, 1))));
+  const tmH = narrowTm ? Math.min(560, Math.max(420, Math.round(tmW * 1.5))) : Math.min(960, Math.round(Math.max(480, 12 * tmData.length) * 1100 / Math.max(tmW, 1)));
   tmEl.style.height = tmH + 'px';
   const root = d3.hierarchy({children: tmData}).sum(d => d.value).sort((a,b) => (a.data.isOther ? 1 : 0) - (b.data.isOther ? 1 : 0) || b.value - a.value);   // "Other" last
   d3.treemap().size([tmW, tmH]).paddingInner(2).paddingOuter(1)(root);
