@@ -321,6 +321,70 @@
     "Hertz added to the credit watch list (about 0.6% of rent)"
    ],
    "watch": "Q4 results: 2027 AFFO guide after the bond refinancing"
+  },
+  {
+   "ticker": "JNJ",
+   "verdict": "Watch",
+   "asOf": "2026-12-28",
+   "valuation": "24.2x adj. P/E vs 14.5-19.2x (2021-25)",
+   "vsHistory": "Rich",
+   "strengths": [
+    "Q3 2026 sales $25.4 bn, +5.9%; medicines +7.7%, MedTech +2.5%",
+    "Nine-month operating cash flow $18.9 bn vs $17.2 bn a year ago"
+   ],
+   "risks": [
+    "$5.5 bn talc charge; the deal needs 95% of claimants to accept",
+    "2026 adj. EPS outlook cut by about $0.90 for the Ollin purchase"
+   ],
+   "watch": "Talc deal: do 95% of claimants accept; full-year results in January"
+  },
+  {
+   "ticker": "MA",
+   "verdict": "Watch",
+   "asOf": "2026-12-28",
+   "valuation": "34.8x adj. P/E vs 32.7-42.8x (2021-25)",
+   "vsHistory": "Fair",
+   "strengths": [
+    "Q3 2026 net revenue $9.8 bn, +14%; adj. EPS $5.31 vs $4.38",
+    "Adj. operating margin 60.5% vs 59.8%; services revenue +19%"
+   ],
+   "risks": [
+    "Rebates and incentives +18% in Q3, faster than net revenue (+14%)",
+    "US merchant fee settlement not yet approved; trial in 2027 if refused"
+   ],
+   "watch": "Judge's ruling on the US merchant settlement; Q4 rebates growth"
+  },
+  {
+   "ticker": "V",
+   "verdict": "Watch",
+   "asOf": "2026-12-28",
+   "valuation": "33.7x adj. P/E vs 23.7-29.8x (2022-26)",
+   "vsHistory": "Rich",
+   "strengths": [
+    "FY2026 net revenue $45.9 bn, +15%; adj. EPS $13.27, +16%",
+    "Q4 payments volume +9%; cross-border (excl. intra-Europe) +14%"
+   ],
+   "risks": [
+    "US debit monopoly lawsuit still open; trial not expected before 2028",
+    "$1.7 bn litigation provision in FY2026; US merchant deal unapproved"
+   ],
+   "watch": "Judge's ruling on the US merchant settlement; client incentives growth"
+  },
+  {
+   "ticker": "WM",
+   "verdict": "Deeper look",
+   "asOf": "2026-12-28",
+   "valuation": "30.5x adj. P/E vs 27.9-34.5x (2021-25)",
+   "vsHistory": "Fair",
+   "strengths": [
+    "Nine-month free cash flow $3,009 m vs $2,114 m a year ago",
+    "Q3 2026 core price +5.8%; adj. EPS $2.15 vs $1.98"
+   ],
+   "risks": [
+    "Collection and disposal volume -0.4% in Q3, -1.3% in nine months",
+    "Debt 2.92x EBITDA, near the top of its 2.5-3.0x target"
+   ],
+   "watch": "2027 outlook under the new CEO; is volume growing again"
   }
  ]
 }
