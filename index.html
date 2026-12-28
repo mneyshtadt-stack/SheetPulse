@@ -579,6 +579,28 @@
   .div-table{margin-top:14px;}
   .div-filter{display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin-top:16px; font-size:13px;}
   .div-filter select{font:inherit; min-height:34px; padding:0 8px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); margin-left:6px;}
+  /* Transactions tab */
+  .md-stat-tiles.tx-tiles{grid-template-columns:repeat(4, 1fr);}
+  .tx-table{margin-top:14px;}
+  .tx-table td{white-space:nowrap;}
+  .tx-table td.tx-name{white-space:normal;}
+  .tx-more{margin-top:12px;}
+  @media (max-width:900px){ .md-stat-tiles.tx-tiles{grid-template-columns:repeat(2, 1fr);} }
+  /* Upright phones: one card per line -- ticker and amount, name, then date / broker / shares / commission. */
+  @media (max-width:600px){
+    .tx-table, .tx-table tbody{display:block; min-width:0;}
+    .x-scroll.tx-scroll{background:none;} .tx-table thead{display:none;}
+    .tx-table tr{display:grid; grid-template-columns:auto minmax(0, 1fr) auto; gap:2px 8px; padding:10px 0; border-bottom:1px solid var(--line);}
+    .md-holdings-table.tx-table tbody td{display:block; padding:0; border:0; background:none; min-width:0; text-align:left;}
+    .md-holdings-table.tx-table tbody td:empty{display:none;}
+    .tx-table .tx-tk{order:1;} .tx-table .tx-act{order:2;}
+    .md-holdings-table.tx-table tbody .tx-amt{order:3; grid-column:3; text-align:right; font-weight:600;}
+    .tx-table :is(.tx-name, .tx-meta){grid-column:1 / -1;}
+    .tx-table .tx-name{order:4;}
+    .tx-table .tx-meta{order:5; font-size:12px; color:var(--muted);}
+    .tx-table .tx-wide{display:none !important;}
+  }
+  @media (min-width:601px){ .tx-table .tx-meta{display:none;} }
   #premarketTreemap{position:relative; width:100%;}
   .pm-note{font-size:13px; color:var(--muted); padding:18px 0; line-height:1.5;}
   /* Payments window (design canvas "SheetPulse Payments tab", Oct 2026): status cards, bill check grid,
@@ -2229,7 +2251,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798483792";
+const BUILD_ID = "1798486003";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -3355,6 +3377,7 @@ async function applyTransactionLots(rows){
     (byTicker[t] = byTicker[t] || []).push({date: sheetYmd(r[cDate]) || null, shares,
       price: cPrice >= 0 ? num(r[cPrice]) : NaN, fee: isFinite(fee) ? fee : 0});
   });
+  window.txLinesByTicker = byTicker;   // every line, sold-out tickers too: the Portfolio's Transactions tab adds the newest ones
   const dividendsByTicker = await dividendsLoad;
   rows.forEach(row => {
     const txs = byTicker[row.name];
@@ -6140,6 +6163,7 @@ function renderPortfolioHeader(){
       <button type="button" class="md-tab" role="tab" data-tab="holdings">Holdings</button>
       <button type="button" class="md-tab" role="tab" data-tab="premarket">Pre-Market</button>
       <button type="button" class="md-tab" role="tab" data-tab="dividends">Dividends</button>
+      <button type="button" class="md-tab" role="tab" data-tab="transactions">Transactions</button>
       <button type="button" class="md-tab" role="tab" data-tab="performance">Performance</button>
     </div>
     <div id="chartRangeBar"></div>
@@ -6150,6 +6174,7 @@ function renderPortfolioHeader(){
     <div id="marketDetailTableArea"></div>
     <div id="mdPremarketArea" style="display:none;"></div>
     <div id="mdDividendsArea" style="display:none; padding-top:12px;"></div>
+    <div id="mdTransactionsArea" style="display:none; padding-top:12px;"></div>
     <div id="mdPerformanceArea" style="display:none; padding-top:4px;"></div>
   `;
   populateFxTile(getCombinedDayRangeForDate, ...(pfParts ? [pfParts.prev.day, pfParts.now.day] : []));
@@ -6266,7 +6291,7 @@ function applyPortfolioTab(){
   if(divArea) divArea.style.display = portfolioTab === 'dividends' ? '' : 'none';
   // The chart belongs to Holdings; Pre-Market, Dividends and Performance start right under the tabs.
   const chartOn = portfolioTab === 'holdings';   // review 16 Nov 2026: the 1D chart pushed the month grid 520 px down
-  document.querySelectorAll('#marketDetailBody #chartRangeBar, #marketDetailBody #intradayChart, #marketDetailBody .md-broker-note').forEach(e => { if(!e.closest('#mdDividendsArea')) e.style.display = chartOn ? '' : 'none'; });
+  document.querySelectorAll('#marketDetailBody #chartRangeBar, #marketDetailBody #intradayChart, #marketDetailBody .md-broker-note').forEach(e => { if(!e.closest('#mdDividendsArea, #mdTransactionsArea')) e.style.display = chartOn ? '' : 'none'; });
   // Pre-Market's tab shows only while there are pre-market or after-hours prices (checked at most every 5 minutes).
   const pmBtn = document.querySelector('#marketDetailBody .md-tab[data-tab="premarket"]');
   const pmSet = () => { const b = document.querySelector('#marketDetailBody .md-tab[data-tab="premarket"]'); if(b) b.hidden = portfolioTab !== 'premarket' && !premarketHasData(); };
@@ -6279,6 +6304,9 @@ function applyPortfolioTab(){
   }
   if(portfolioTab === 'premarket') renderPremarketTab();
   if(portfolioTab === 'dividends') renderDividendsTab();
+  const txArea = document.getElementById('mdTransactionsArea');
+  if(txArea) txArea.style.display = portfolioTab === 'transactions' ? '' : 'none';
+  if(portfolioTab === 'transactions') renderTransactionsTab();
   const perfArea = document.getElementById('mdPerformanceArea');
   if(perfArea) perfArea.style.display = portfolioTab === 'performance' ? '' : 'none';
   if(portfolioTab === 'performance') renderPerformanceTab();
@@ -6538,6 +6566,113 @@ function renderDividendsTab(){
           + `<div style="margin-top:4px; color:var(--muted); font-size:12px; max-width:280px;">${m.list.map(p => `${esc(p.ticker)} ${$(p.net)}`).join(' · ')}</div>`
         : `<div style="color:var(--muted);">No dividends</div>`));
   });
+}
+
+// ---- Transactions tab (Portfolio window, 28 Dec 2026) ----
+// Purchases, sales, commissions and dividends at both brokers since 2023, sold holdings too. The "Broker
+// History" sheet tab holds the brokers' own exports (Date | Broker | Action | Ticker | Name | Shares | Price |
+// Amount | Commission | Currency); it is display only and never feeds holdings or averages. What happened
+// after each broker's last export comes from the Transactions and Dividends tabs (buildTxRows).
+const BROKER_HISTORY_CSV_URL = proxyUrl(SHEET_ID, 'Broker History');
+let txHist = null, txHistAt = 0, txHistBusy = false, txHistErr = false;
+let txFilter = {act: '', year: '', tk: ''}, txSort = {k: 'ms', dir: -1}, txShown = 100;
+async function loadTxHistory(){
+  if(txHistBusy) return;
+  txHistBusy = true;
+  try{
+    const res = await fetchViaProxy(BROKER_HISTORY_CSV_URL);
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const table = Papa.parse(await res.text(), {skipEmptyLines: true}).data;
+    const h = (table[0] || []).map(x => String(x).trim().toLowerCase());
+    const c = Object.fromEntries(['date', 'broker', 'action', 'ticker', 'name', 'shares', 'price', 'amount', 'commission', 'currency'].map(k => [k, h.indexOf(k)]));
+    if(Object.values(c).includes(-1)) throw new Error('Broker History: a column is missing');
+    txHist = table.slice(1).map(r => ({ms: txDateMs(r[c.date]), broker: String(r[c.broker]).trim(), act: String(r[c.action]).trim(), t: safeLabel(r[c.ticker]), name: String(r[c.name]).trim(),
+      shares: num(r[c.shares]), price: num(r[c.price]), amt: num(r[c.amount]), fee: num(r[c.commission]) || 0, cur: String(r[c.currency]).trim() || 'USD'}))
+      .filter(r => !isNaN(r.ms) && !isNaN(r.amt));
+    txHistErr = false;
+  } catch(e){ txHistErr = true; console.warn('Broker History:', e.message); }   // rows already loaded stay
+  txHistAt = Date.now(); txHistBusy = false;
+  if(portfolioTab === 'transactions') renderTransactionsTab();
+}
+// The exports plus what is newer: Transactions lines after the broker's last exported day, and paid dividends the
+// export doesn't have (none for that ticker within 10 days: the Dividends tab's payment day can differ from the broker's).
+function buildTxRows(hist, lines, holdings){
+  const DAY = 86400000, cover = {}, brokerBy = {}, nameBy = {}, out = hist.slice();
+  hist.forEach(r => { cover[r.broker] = Math.max(cover[r.broker] || 0, r.ms); if(r.t){ brokerBy[r.t] = brokerBy[r.t] || r.broker; nameBy[r.t] = nameBy[r.t] || r.name; } });
+  holdings.forEach(r => { const p = pfPlatforms(r).join(' / '); if(p) brokerBy[r.name] = p; });
+  const has = (t, broker, dividend, ms, days) => hist.some(r => r.t === t && r.broker === broker && (r.act === 'Dividend') === dividend && Math.abs(r.ms - ms) <= days * DAY);
+  const base = t => ({t, broker: brokerBy[t] || '—', name: nameBy[t] || TICKER_NAME_MAP[t] || '', cur: ISRAELI_TICKERS.includes(t) ? 'ILS' : 'USD'});
+  Object.entries(lines).forEach(([t, list]) => list.forEach(x => {
+    const b = base(t), ms = txDateMs(x.date), last = cover[b.broker] || 0;
+    if(isNaN(ms) || ms < last || (ms === last && has(t, b.broker, false, ms, 0))) return;
+    const shares = Math.abs(x.shares);
+    out.push({...b, ms, act: x.shares > 0 ? 'Buy' : 'Sell', shares, price: x.price, amt: shares * x.price * (b.cur === 'ILS' ? 0.01 : 1), fee: x.fee || 0});
+  }));
+  // Meitav lists a dividend after the US tax, Psagot before tax: the same way here.
+  holdings.forEach(r => (r.dividends || []).forEach(d => {
+    const b = base(r.name);
+    if(d.payMs < (cover[b.broker] || 0) - 10 * DAY || has(r.name, b.broker, true, d.payMs, 10)) return;
+    out.push({...b, ms: d.payMs, act: 'Dividend', shares: NaN, price: NaN, amt: USD_COST_BROKERS.includes(b.broker) ? d.gross : d.net, fee: 0, est: true});
+  }));
+  return {rows: out, cover};
+}
+function renderTransactionsTab(){
+  const area = document.getElementById('mdTransactionsArea');
+  if(!area) return;
+  if(Date.now() - txHistAt > 600000) loadTxHistory();
+  if(!txHist && !txHistErr){ area.innerHTML = '<div class="pm-note">Loading transactions…</div>'; return; }
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const money = (n, cur) => (cur === 'ILS' ? '₪' : '$') + n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const day = ms => new Date(ms).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
+  const broker = activeBroker(window.lastRows || []), key = r => r.t || r.name, year = r => String(new Date(r.ms).getFullYear());
+  const built = buildTxRows(txHist || [], window.txLinesByTicker || {}, window.lastRows || []);
+  const all = built.rows.filter(r => !broker || r.broker.split(' / ').includes(broker));
+  const years = [...new Set(all.map(year))].sort().reverse(), tks = [...new Set(all.map(key))].sort((a, b) => a.localeCompare(b));
+  if(txFilter.year && !years.includes(txFilter.year)) txFilter.year = '';
+  if(txFilter.tk && !tks.includes(txFilter.tk)) txFilter.tk = '';
+  const rows = all.filter(r => (!txFilter.act || r.act === txFilter.act) && (!txFilter.year || year(r) === txFilter.year) && (!txFilter.tk || key(r) === txFilter.tk));
+
+  // [sort key, title, number?, cell class, sort value, cell]
+  const fx = window.lastFxRate, usd = r => r.cur === 'ILS' && fx ? r.amt / fx : r.amt;
+  const cols = [['ms', 'Date', 0, 'tx-wide', r => r.ms, r => day(r.ms)], ['broker', 'Broker', 0, 'tx-wide', r => r.broker, r => esc(r.broker)],
+    ['act', 'Action', 0, 'tx-act', r => r.act, r => `<span class="${r.act === 'Sell' ? 'down' : r.act === 'Dividend' ? 'up' : ''}">${esc(r.act)}</span>${r.est ? ' <span class="pay-sub" title="Not in the broker\'s export yet: from the Dividends tab">est.</span>' : ''}`],
+    ['t', 'Ticker', 0, 'tx-tk md-th-symbol', key, r => esc(r.t)], ['name', 'Name', 0, 'tx-name', r => r.name, r => `<bdi>${esc(r.name)}</bdi>`],
+    ['shares', 'Shares', 1, 'tx-wide', r => r.shares || 0, r => isNaN(r.shares) ? '' : r.shares.toLocaleString('en-US')], ['price', 'Price', 1, 'tx-wide', r => r.price || 0, r => isNaN(r.price) ? '' : money(r.price, r.cur)],
+    ['amt', 'Amount', 1, 'tx-amt', usd, r => money(r.amt, r.cur)], ['fee', 'Commission', 1, 'tx-wide', r => r.fee, r => r.fee ? money(r.fee, r.cur) : '']];
+  const sc = cols.find(c => c[0] === txSort.k);
+  rows.sort((a, b) => { const x = sc[4](a), y = sc[4](b); return ((typeof x === 'string' ? x.localeCompare(y) : x - y) * txSort.dir) || b.ms - a.ms; });
+  const meta = r => [day(r.ms), broker ? '' : esc(r.broker), isNaN(r.shares) ? '' : `${r.shares.toLocaleString('en-US')} × ${money(r.price, r.cur)}`, r.fee ? 'commission ' + money(r.fee, r.cur) : ''].filter(Boolean).join(' · ');
+  const tile = (label, cls, act) => {
+    const list = act ? rows.filter(r => r.act === act) : rows.filter(r => r.fee);
+    const sum = cur => list.reduce((a, r) => a + (r.cur === cur ? Math.round((act ? r.amt : r.fee) * 100) : 0), 0) / 100;
+    const u = sum('USD'), i = sum('ILS'), main = u || !i ? money(u, 'USD') : money(i, 'ILS');
+    return `<div class="md-stat-tile"><div class="md-stat-tile-label">${label}</div><div class="md-stat-tile-val ${cls}">${main}</div><div class="md-stat-tile-sub">${u && i ? 'and ' + money(i, 'ILS') + ' · ' : ''}${list.length} ${act === 'Dividend' ? 'payment' : 'trade'}${list.length === 1 ? '' : 's'}</div></div>`;
+  };
+  const pick = (k, label, any, opts) => `<label>${label} <select data-f="${k}" aria-label="${label}"><option value="">${any}</option>${opts.map(o => `<option value="${esc(o[0])}"${o[0] === txFilter[k] ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select></label>`;
+  const upTo = Object.keys(built.cover).filter(b => !broker || b === broker).sort().map(b => `${esc(b)} ${day(built.cover[b])}`).join(', ');
+
+  area.innerHTML = `
+    <div class="md-stat-tiles tx-tiles">${tile('Purchases', '', 'Buy')}${tile('Sales', '', 'Sell')}${tile('Commission', '')}${tile('Dividends', 'up', 'Dividend')}</div>
+    <div class="div-filter">${pick('act', 'Action', 'All', [['Buy', 'Purchases'], ['Sell', 'Sales'], ['Dividend', 'Dividends']])}${pick('year', 'Year', 'All years', years.map(y => [y, y]))}${pick('tk', 'Ticker', 'All tickers', tks.map(t => [t, t]))}<span class="pay-sub">${rows.length} line${rows.length === 1 ? '' : 's'}</span></div>
+    ${rows.length ? `<div class="x-scroll tx-scroll"><table class="md-holdings-table tx-table">
+      <thead><tr>${cols.map(c => `<th class="${c[2] ? 'num' : ''}${c === sc ? ' sorted' : ''}" data-sk="${c[0]}" aria-sort="${c === sc ? (txSort.dir < 0 ? 'descending' : 'ascending') : 'none'}">${c[1]}${c === sc ? (txSort.dir < 0 ? ' ▼' : ' ▲') : ''}</th>`).join('')}</tr></thead>
+      <tbody>${rows.slice(0, txShown).map(r => `<tr>${cols.map(c => `<td class="${c[2] ? 'num ' : ''}${c[3]}">${c[5](r)}</td>`).join('')}<td class="tx-meta">${meta(r)}</td></tr>`).join('')}</tbody>
+    </table></div>` : '<div class="pm-note">No transactions match these filters.</div>'}
+    ${rows.length > txShown ? `<button type="button" class="pay-btn tx-more">Show ${Math.min(100, rows.length - txShown)} more of ${rows.length - txShown}</button>` : ''}
+    <p class="md-broker-note">${txHistErr && !txHist ? 'The Broker History tab could not be read, so only the Transactions and Dividends tabs are shown. ' : ''}${upTo ? `From the brokers' own files, up to ${upTo}; newer trades come from the Transactions tab and newer dividends from the Dividends tab (est.). ` : ''}Amounts are before commission. Meitav's dividends are after US tax; Psagot's are as Psagot lists them. Shares and price are blank where Psagot's file doesn't give them. Money transfers, currency exchange, interest, account fees and capital gains tax are not listed.</p>`;
+
+  area.querySelectorAll('select[data-f]').forEach(el => el.addEventListener('change', () => {
+    txFilter[el.dataset.f] = el.value; txShown = 100;
+    renderTransactionsTab();
+    area.querySelector(`select[data-f="${el.dataset.f}"]`).focus();
+  }));
+  area.querySelectorAll('th[data-sk]').forEach(th => th.addEventListener('click', () => {
+    const k = th.dataset.sk;
+    txSort = txSort.k === k ? {k, dir: -txSort.dir} : {k, dir: ['broker', 'act', 't', 'name'].includes(k) ? 1 : -1};
+    renderTransactionsTab();
+  }));
+  const more = area.querySelector('.tx-more');
+  if(more) more.addEventListener('click', () => { txShown += 100; renderTransactionsTab(); });
 }
 
 // Treemap of the holdings that have a pre-market (or after-hours) trade right now: box size = the
