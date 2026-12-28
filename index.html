@@ -2251,7 +2251,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798486003";
+const BUILD_ID = "1798486874";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -6569,28 +6569,28 @@ function renderDividendsTab(){
 }
 
 // ---- Transactions tab (Portfolio window, 28 Dec 2026) ----
-// Purchases, sales, commissions and dividends at both brokers since 2023, sold holdings too. The "Broker
+// Purchases, sales, commissions and dividends at both brokers since 2023, sold holdings too. The "Transactions
 // History" sheet tab holds the brokers' own exports (Date | Broker | Action | Ticker | Name | Shares | Price |
 // Amount | Commission | Currency); it is display only and never feeds holdings or averages. What happened
 // after each broker's last export comes from the Transactions and Dividends tabs (buildTxRows).
-const BROKER_HISTORY_CSV_URL = proxyUrl(SHEET_ID, 'Broker History');
+const TX_HISTORY_CSV_URL = proxyUrl(SHEET_ID, 'Transactions History');
 let txHist = null, txHistAt = 0, txHistBusy = false, txHistErr = false;
 let txFilter = {act: '', year: '', tk: ''}, txSort = {k: 'ms', dir: -1}, txShown = 100;
 async function loadTxHistory(){
   if(txHistBusy) return;
   txHistBusy = true;
   try{
-    const res = await fetchViaProxy(BROKER_HISTORY_CSV_URL);
+    const res = await fetchViaProxy(TX_HISTORY_CSV_URL);
     if(!res.ok) throw new Error('HTTP ' + res.status);
     const table = Papa.parse(await res.text(), {skipEmptyLines: true}).data;
     const h = (table[0] || []).map(x => String(x).trim().toLowerCase());
     const c = Object.fromEntries(['date', 'broker', 'action', 'ticker', 'name', 'shares', 'price', 'amount', 'commission', 'currency'].map(k => [k, h.indexOf(k)]));
-    if(Object.values(c).includes(-1)) throw new Error('Broker History: a column is missing');
+    if(Object.values(c).includes(-1)) throw new Error('Transactions History: a column is missing');
     txHist = table.slice(1).map(r => ({ms: txDateMs(r[c.date]), broker: String(r[c.broker]).trim(), act: String(r[c.action]).trim(), t: safeLabel(r[c.ticker]), name: String(r[c.name]).trim(),
       shares: num(r[c.shares]), price: num(r[c.price]), amt: num(r[c.amount]), fee: num(r[c.commission]) || 0, cur: String(r[c.currency]).trim() || 'USD'}))
       .filter(r => !isNaN(r.ms) && !isNaN(r.amt));
     txHistErr = false;
-  } catch(e){ txHistErr = true; console.warn('Broker History:', e.message); }   // rows already loaded stay
+  } catch(e){ txHistErr = true; console.warn('Transactions History:', e.message); }   // rows already loaded stay
   txHistAt = Date.now(); txHistBusy = false;
   if(portfolioTab === 'transactions') renderTransactionsTab();
 }
@@ -6659,7 +6659,7 @@ function renderTransactionsTab(){
       <tbody>${rows.slice(0, txShown).map(r => `<tr>${cols.map(c => `<td class="${c[2] ? 'num ' : ''}${c[3]}">${c[5](r)}</td>`).join('')}<td class="tx-meta">${meta(r)}</td></tr>`).join('')}</tbody>
     </table></div>` : '<div class="pm-note">No transactions match these filters.</div>'}
     ${rows.length > txShown ? `<button type="button" class="pay-btn tx-more">Show ${Math.min(100, rows.length - txShown)} more of ${rows.length - txShown}</button>` : ''}
-    <p class="md-broker-note">${txHistErr && !txHist ? 'The Broker History tab could not be read, so only the Transactions and Dividends tabs are shown. ' : ''}${upTo ? `From the brokers' own files, up to ${upTo}; newer trades come from the Transactions tab and newer dividends from the Dividends tab (est.). ` : ''}Amounts are before commission. Meitav's dividends are after US tax; Psagot's are as Psagot lists them. Shares and price are blank where Psagot's file doesn't give them. Money transfers, currency exchange, interest, account fees and capital gains tax are not listed.</p>`;
+    <p class="md-broker-note">${txHistErr && !txHist ? 'The Transactions History tab could not be read, so only the Transactions and Dividends tabs are shown. ' : ''}${upTo ? `From the brokers' own files, up to ${upTo}; newer trades come from the Transactions tab and newer dividends from the Dividends tab (est.). ` : ''}Amounts are before commission. Meitav's dividends are after US tax; Psagot's are as Psagot lists them. Shares and price are blank where Psagot's file doesn't give them. Money transfers, currency exchange, interest, account fees and capital gains tax are not listed.</p>`;
 
   area.querySelectorAll('select[data-f]').forEach(el => el.addEventListener('change', () => {
     txFilter[el.dataset.f] = el.value; txShown = 100;
