@@ -2229,7 +2229,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798483002";
+const BUILD_ID = "1798483792";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -4129,6 +4129,7 @@ function universeGlanceHtml(r){
   const last = dates.length ? txDateMs(dates[dates.length - 1]) : NaN;
   const ret = !isNaN(r.totalGain) && r.value - r.totalGain > 0 ? r.totalGain / (r.value - r.totalGain) * 100 : r.ret;
   const p = pulseCheck[String(r.name).toUpperCase()];
+  const isFund = /\b(ETF|Fund)\b/i.test((universeRows.find(u => u.ticker === r.name) || {}).category || '');
   const ils = n => '₪' + Math.round(n).toLocaleString('en-US');
   return `<div class="ug-row">
     <div class="ug-box"><div class="ug-k">Where the price sits (1 year)</div><div class="ug-range"><span class="ug-wait">Loading…</span></div></div>
@@ -4137,7 +4138,7 @@ function universeGlanceHtml(r){
       ${isFinite(ret) ? `<div class="ug-sub ${ret >= 0 ? 'up' : 'down'}">${sgnPct(ret, 1)} since purchase</div>` : ''}
       <div class="ug-sub">${open.length} open ${open.length === 1 ? 'buy' : 'buys'}${isNaN(last) ? '' : ' · last ' + new Date(last).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'})}${isFinite(share) ? ' · ' + share.toFixed(1) + '% of portfolio' : ''}</div></div>
     <div class="ug-box"><div class="ug-k">Pulse Check</div>
-      ${p ? `<div class="ug-pills">${pulseBadgeHtml(p)}</div><div class="ug-sub">Checked ${pulseAsOfLabel(p)}; details below</div>` : '<div class="ug-sub">Not researched yet</div>'}</div>
+      ${p ? `<div class="ug-pills">${pulseBadgeHtml(p)}</div><div class="ug-sub">Checked ${pulseAsOfLabel(p)}; details below</div>` : `<div class="ug-sub">${isFund ? 'Fund: Pulse Check covers single companies only' : 'Not researched yet'}</div>`}</div>
   </div>`;
 }
 // The range bar: low and high of the last year's PriceHistory closes (with today's price), a tick for the price
