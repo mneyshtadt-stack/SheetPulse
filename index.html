@@ -2250,7 +2250,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798488751";
+const BUILD_ID = "1798489425";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -2403,7 +2403,7 @@ function quietSaveSheet(tab, tsv, upd){
 const DIAG_TIMEOUT_MS = 12000;
 let diagRunning = false, diagResults = [];
 
-// Identical Transactions lines the user confirmed as separate real purchases ("ticker|date|shares|price|count").
+// Identical Holdings Trades lines the user confirmed as separate real purchases ("ticker|date|shares|price|count").
 const DIAG_DUPS_KEY = 'pf_diagConfirmedDups';
 function diagConfirmedDups(){
   try{ const v = JSON.parse(localStorage.getItem(DIAG_DUPS_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch(e){ return []; }
@@ -2529,13 +2529,13 @@ const DIAG_CHECKS = [
       detail:`${rows.length} rows, ${Math.max(1, Math.round(text.length / 1024))} KB` + (na ? ` — ${na} cell(s) show #N/A (Google prices not loaded yet?).` : '.')};
   }},
 
-  {name: 'Transactions tab', run: async () => {
+  {name: 'Holdings Trades tab', run: async () => {
     // Mistakes that silently change share counts: a ticker on two Tracker rows (each with the
     // formulas shows the full total), Tracker Shares that don't match the lines, the same purchase
     // entered twice, shares typed as text.
     const U = s => String(s || '').trim().toUpperCase();
     const [rTrk, rTx] = await Promise.all([diagFetch(CSV_URL, diagAuth(), 20000), diagFetch(TRANSACTIONS_CSV_URL, diagAuth(), 20000)]);
-    if(!rTx.res || !rTx.res.ok) return {status:'ok', ms:rTx.ms, detail:'No Transactions tab (or not readable) — nothing to check.'};
+    if(!rTx.res || !rTx.res.ok) return {status:'ok', ms:rTx.ms, detail:'No Holdings Trades tab (or not readable) — nothing to check.'};
     if(!rTrk.res || !rTrk.res.ok) return diagFetchFailure(rTrk, 'Tracker data');
     const tr = Papa.parse(await rTrk.res.text(), {skipEmptyLines:false}).data;
     const hi = tr.findIndex(r => r.includes('Ticker') && r.includes('Shares'));
@@ -2550,7 +2550,7 @@ const DIAG_CHECKS = [
     const th = (tx[0] || []).map(x => String(x).trim().toLowerCase());
     const f = re => th.findIndex(x => re.test(x));
     const iT = f(/^ticker$/), iS = f(/^shares$/), iD = f(/^(buy )?date$/), iP = f(/^(price|cost\s*\/\s*share)$/);
-    if(iT === -1 || iS === -1) return {status:'warn', ms:rTx.ms, detail:'Transactions has no Ticker / Shares header.'};
+    if(iT === -1 || iS === -1) return {status:'warn', ms:rTx.ms, detail:'Holdings Trades has no Ticker / Shares header.'};
     const lines = tx.slice(1).map((r, i) => ({t: U(safeLabel(r[iT])), shares: num(r[iS]), date: sheetYmd(r[iD]), price: String(r[iP] || '').trim(), line: i + 2})).filter(l => l.t);
     const issues = [];
     const rowsBy = {}, txBy = {}, dayBy = {};
@@ -2559,12 +2559,12 @@ const DIAG_CHECKS = [
     Object.entries(rowsBy).filter(([t, v]) => v.length > 1 && txBy[t]).forEach(([t, v]) => issues.push(`${t} is on Tracker rows ${v.map(r => r.row).join(' and ')} (${v.map(r => r.shares).join(' + ')} shares) — keep one row`));
     Object.entries(txBy).forEach(([t, v]) => {
       const bad = v.filter(l => !isFinite(l.shares));
-      if(bad.length) issues.push(`${t}: Shares on Transactions line ${bad.map(l => l.line).join(', ')} isn't a number`);
+      if(bad.length) issues.push(`${t}: Shares on Holdings Trades line ${bad.map(l => l.line).join(', ')} isn't a number`);
       const rows = rowsBy[t];
-      if(!rows){ issues.push(`${t} is in Transactions (line ${v[0].line}) but not in the Tracker`); return; }
+      if(!rows){ issues.push(`${t} is in Holdings Trades (line ${v[0].line}) but not in the Tracker`); return; }
       const txShares = v.reduce((s, l) => s + (isFinite(l.shares) ? l.shares : 0), 0);
       const trkShares = rows.reduce((s, r) => s + (isFinite(r.shares) ? r.shares : 0), 0);
-      if(Math.abs(trkShares - txShares) > 1e-9) issues.push(`${t}: Tracker shows ${trkShares} shares, Transactions add up to ${txShares}`);
+      if(Math.abs(trkShares - txShares) > 1e-9) issues.push(`${t}: Tracker shows ${trkShares} shares, Holdings Trades adds up to ${txShares}`);
     });
     // Same ticker and date: identical lines are usually one purchase typed twice. Different shares or
     // prices on one day are normal (an order filled in parts) and not reported. Identical lines that
@@ -2705,7 +2705,7 @@ async function runDiagnostics(){
     row.querySelector('.diagMs').textContent = typeof res.ms === 'number' ? res.ms + ' ms' : '';
     row.querySelector('.diagDetail').textContent = res.detail;
     if(res.action){
-      // A check can offer one fix-it button (e.g. confirming identical Transactions lines as real).
+      // A check can offer one fix-it button (e.g. confirming identical Holdings Trades lines as real).
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'diagAction';
@@ -3317,13 +3317,13 @@ function noPriceTiles(rows){
   }).filter(t => t.value > 0);
 }
 
-// Transactions tab (Transactions.gs): one line per purchase or sale -- Date | Ticker | Shares | Price.
+// Holdings Trades tab (Transactions.gs): one line per purchase or sale -- Date | Ticker | Shares | Price.
 // The Tracker keeps one row per ticker (its Shares / price / Buy Date are formulas over this tab);
 // here each line becomes a lot for the history charts, so every purchase counts from its own date
 // and its cost is new money, not gain. A lot's ILS cost is scaled from the row's own Total Cost
 // (ILS), so it follows whatever the Tracker does (USD at the live rate, agorot for TASE funds).
 // No tab, or a ticker with no lines: the row's own Buy Date is used, as before.
-const TRANSACTIONS_CSV_URL = proxyUrl(SHEET_ID, 'Transactions');
+const TRANSACTIONS_CSV_URL = proxyUrl(SHEET_ID, 'Holdings Trades');
 // ---- Dividends (the "Dividends" tab, written daily by Dividends.gs) ----
 // Ticker | Ex-Date | Pay Date | Amount (per share) | Source. Used for dividend income at both brokers
 // and for Psagot's own average cost (purchase price without commission, minus each dividend once
@@ -3354,7 +3354,7 @@ async function fetchDividendRows(){
 }
 
 async function applyTransactionLots(rows){
-  const dividendsLoad = fetchDividendRows();   // in parallel with Transactions
+  const dividendsLoad = fetchDividendRows();   // in parallel with Holdings Trades
   let table;
   try{
     const res = await fetchViaProxy(TRANSACTIONS_CSV_URL);
@@ -3409,7 +3409,7 @@ async function applyTransactionLots(rows){
     row.lotsFromTransactions = true;   // the Portfolio table lists them under the holding
   });
 }
-// A holding's dividends from its own Transactions lines:
+// A holding's dividends from its own Holdings Trades lines:
 //  row.dividends     -- every dividend paid so far on shares held at its ex-date: {exMs, payMs, amount,
 //                       shares, gross, net, estimated} (net = after DIVIDEND_TAX), oldest first.
 //  row.brokerAvgAuto -- Psagot's way: buys at price without commission, sales at the running average,
@@ -3443,9 +3443,9 @@ function applyDividends(row, txs, divs){
   });
   row.brokerAvgAuto = sh > 0 ? cost / sh : NaN;
 }
-// Hover explanation of a holding's average price: each Transactions line in date order (the same
+// Hover explanation of a holding's average price: each Holdings Trades line in date order (the same
 // average-cost walk as the Tracker's formula), the total, and the division -- or, for a ticker not
-// yet in Transactions, where the Tracker's own figure comes from.
+// yet in Holdings Trades, where the Tracker's own figure comes from.
 function avgCostExplainHtml(r){
   const ccy = ISRAELI_TICKERS.includes(r.name) ? 'ILA ' : '$';
   const m = n => ccy + Math.abs(n).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -3453,7 +3453,7 @@ function avgCostExplainHtml(r){
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const head = `<b>How ${esc(r.name)}'s average price is calculated</b>`;
   if(!r.lotsFromTransactions || !(r.lots || []).length){
-    return head + `<div style="margin-top:6px; max-width:300px;">This ticker has no lines in the Transactions tab yet, so its Average Cost is the value typed in the Tracker.</div>`;
+    return head + `<div style="margin-top:6px; max-width:300px;">This ticker has no lines in the Holdings Trades tab yet, so its Average Cost is the value typed in the Tracker.</div>`;
   }
   let shares = 0, cost = 0, fees = 0, gross = 0, closedBefore = null;
   const lines = [];
@@ -3547,7 +3547,7 @@ function mergeLots(rows){
   rows.forEach(r => {
     const lot = {shares: r.shares, buyDate: r.buyDate, cost: r.cost};
     // Each broker's own part of the ticker (Tracker rows by column R "Platform"), for the Broker
-    // filter -- kept here because applyTransactionLots later replaces `lots` with the Transactions lines.
+    // filter -- kept here because applyTransactionLots later replaces `lots` with the Holdings Trades lines.
     const own = {value: r.value, cost: r.cost, shares: r.shares, valueUsd: r.valueUsd, lots: [lot]};
     const m = byTicker.get(r.name);
     if(!m){ byTicker.set(r.name, {...r, lots: [lot], byPlatform: {[r.platform]: own}}); return; }
@@ -4755,10 +4755,10 @@ function renderIlTickerCards(enriched){
 // | Total gain/loss | Market value | Cost basis (per share, commission included). Open purchases are
 // the buys since the position last went to 0; a partial sale after them shrinks each in proportion
 // (the average-cost method the Tracker uses). Sales follow as muted rows with their realized result.
-// A ticker not in Transactions shows one row from the Tracker's own figures.
+// A ticker not in Holdings Trades shows one row from the Tracker's own figures.
 // The purchases a holding still has: buys since the position last went to 0, each shrunk in
 // proportion by any later partial sale (the average-cost method the Tracker uses), plus every sale.
-// A ticker not in Transactions is one purchase from the Tracker's own figures.
+// A ticker not in Holdings Trades is one purchase from the Tracker's own figures.
 function pfOpenLots(r){
   let open = [], sales = [], closed = [];
   if(r.lotsFromTransactions && (r.lots || []).length){
@@ -5893,7 +5893,7 @@ function rowsForBroker(rows, broker){
     const key = Object.keys(parts).find(p => p === broker);
     if(key === undefined) return [];
     if(Object.keys(parts).length === 1) return [r];
-    // A ticker held at two brokers: this broker's own Tracker rows. The Transactions lines can't be
+    // A ticker held at two brokers: this broker's own Tracker rows. The Holdings Trades lines can't be
     // split by broker, so its purchase rows come from those Tracker rows instead.
     const p = parts[key];
     return [{...r, value: p.value, cost: p.cost, shares: p.shares, valueUsd: p.valueUsd,
@@ -6437,7 +6437,7 @@ async function renderPerformanceTab(opts){
   const pw = area.querySelector('.perf-wrap'); if(pw) pw.scrollLeft = pw.scrollWidth;   // Year and Gain first in view (31 Oct 2026)
   // The method lives in the (i) card, not a paragraph under the grid (29 Oct 2026 redesign).
   const how = area.querySelector('.perf-how');
-  if(how) attachHoverTooltip(how, () => `<b>How it's calculated</b>Each month: gain = end value − start value − net new money (a purchase adds the shekels you paid that day, commission included; a sale takes out its value at that day's close).<br>% = gain ÷ (start value + new money for the part of the month it was invested).<br>A month's % is on the money that was in it that month.<br>A year's % is on your money too: its gain ÷ (the value at the start of the year + the money added during it). Each year's tooltip also shows its months chained, which ignores how much was invested.<div style="margin-top:6px; color:var(--muted); font-size:12px;">Values are your Transactions' share counts × each day's close (the same history as the MAX chart); dividends, paid as cash, aren't included.</div>`);
+  if(how) attachHoverTooltip(how, () => `<b>How it's calculated</b>Each month: gain = end value − start value − net new money (a purchase adds the shekels you paid that day, commission included; a sale takes out its value at that day's close).<br>% = gain ÷ (start value + new money for the part of the month it was invested).<br>A month's % is on the money that was in it that month.<br>A year's % is on your money too: its gain ÷ (the value at the start of the year + the money added during it). Each year's tooltip also shows its months chained, which ignores how much was invested.<div style="margin-top:6px; color:var(--muted); font-size:12px;">Values are the share counts in your Holdings Trades sheet × each day's close (the same history as the MAX chart); dividends, paid as cash, aren't included.</div>`);
   wirePicker();
 }
 
@@ -6510,7 +6510,7 @@ function drawDividendChart(box, pays){
 // Purchases, sales, commissions and dividends at both brokers since 2023, sold holdings too. The "Transactions
 // History" sheet tab holds the brokers' own exports (Date | Broker | Action | Ticker | Name | Shares | Price |
 // Amount | Commission | Currency); it is display only and never feeds holdings or averages. What happened
-// after each broker's last export comes from the Transactions and Dividends tabs (buildTxRows).
+// after each broker's last export comes from the Holdings Trades and Dividends tabs (buildTxRows).
 const TX_HISTORY_CSV_URL = proxyUrl(SHEET_ID, 'Transactions History');
 let txHist = null, txHistAt = 0, txHistBusy = false, txHistErr = false;
 let txFilter = {act: '', year: '', tk: ''}, txSort = {k: 'ms', dir: -1}, txShown = 100, txActiveOnly = true;   // owner's request, 28 Dec 2026: sold holdings only on demand
@@ -6532,7 +6532,7 @@ async function loadTxHistory(){
   txHistAt = Date.now(); txHistBusy = false;
   if(portfolioTab === 'transactions') renderTransactionsTab();
 }
-// The exports plus what is newer: Transactions lines after the broker's last exported day, and paid dividends the
+// The exports plus what is newer: Holdings Trades lines after the broker's last exported day, and paid dividends the
 // export doesn't have (none for that ticker within 10 days: the Dividends tab's payment day can differ from the broker's).
 function buildTxRows(hist, lines, holdings){
   const DAY = 86400000, cover = {}, brokerBy = {}, nameBy = {}, out = hist.slice();
@@ -6599,7 +6599,7 @@ function renderTransactionsTab(){
       <tbody>${rows.slice(0, txShown).map(r => `<tr>${cols.map(c => `<td class="${c[2] ? 'num ' : ''}${c[3]}">${c[5](r)}</td>`).join('')}<td class="tx-meta">${meta(r)}</td></tr>`).join('')}</tbody>
     </table></div>` : '<div class="pm-note">No transactions match these filters.</div>'}
     ${rows.length > txShown ? `<button type="button" class="pay-btn tx-more">Show ${Math.min(100, rows.length - txShown)} more of ${rows.length - txShown}</button>` : ''}
-    <p class="md-broker-note">${txHistErr && !txHist ? 'The Transactions History tab could not be read, so only the Transactions and Dividends sheets are shown. ' : ''}${upTo ? `From the brokers' own files, up to ${upTo}; newer trades come from the Transactions sheet and newer dividends from the Dividends sheet (est.). ` : ''}Amounts are before commission. Meitav's dividends are after US tax; Psagot's are as Psagot lists them. Shares and price are blank where Psagot's file doesn't give them. Money transfers, currency exchange, interest, account fees and capital gains tax are not listed.</p>`;
+    <p class="md-broker-note">${txHistErr && !txHist ? 'The Transactions History tab could not be read, so only the Holdings Trades and Dividends sheets are shown. ' : ''}${upTo ? `From the brokers' own files, up to ${upTo}; newer trades come from the Holdings Trades sheet and newer dividends from the Dividends sheet (est.). ` : ''}Amounts are before commission. Meitav's dividends are after US tax; Psagot's are as Psagot lists them. Shares and price are blank where Psagot's file doesn't give them. Money transfers, currency exchange, interest, account fees and capital gains tax are not listed.</p>`;
 
   if(txFilter.act === 'Dividend' && rows.length) drawDividendChart(area.querySelector('#txDivChart'), rows);
   area.querySelector('#txActiveOnly').addEventListener('change', e => {
