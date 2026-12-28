@@ -576,17 +576,6 @@
   .div-legend{display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; font-family:var(--sans); font-size:12px; color:var(--ink); margin:4px 0 6px;}
   .div-legend i{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px;}
   .div-legend-note{color:var(--muted); margin-left:auto;}
-  .div-manual{margin:14px 0 4px; padding:10px 14px; border:1px solid var(--line); border-left:3px solid var(--warn); border-radius:6px; background:var(--panel); font-family:var(--sans); font-size:13px; line-height:1.5;}
-  .div-manual-title{font-weight:600; margin-bottom:6px; color:var(--ink);}
-  .div-manual-row{display:flex; gap:10px; align-items:baseline; padding:5px 0; border-top:1px solid var(--line);}
-  .div-manual-row:first-of-type{border-top:none;}
-  .div-manual-tag{flex:0 0 auto; font-size:11px; font-weight:700; padding:1px 7px; border-radius:4px; border:1px solid var(--warn); color:var(--warn-ink); white-space:nowrap;}
-  .div-manual-row.ok .div-manual-tag{border-color:var(--up-ink); color:var(--up-ink);}
-  .div-manual-row.done .div-manual-tag{border-color:var(--up-ink); color:var(--on-accent); background:var(--up-ink);}
-  .div-manual.all-done{border-left-color:var(--up-ink);}
-  .div-manual-row .div-clear{margin-left:auto; flex:0 0 auto; min-height:32px; padding:0 12px; font-size:13px;}
-  .div-dismiss{margin-left:auto; flex:0 0 auto; font-family:inherit; font-size:12px; color:var(--muted); background:none; border:1px solid var(--line); border-radius:5px; padding:2px 8px; cursor:pointer;}
-  .div-dismiss:hover{color:var(--ink); border-color:var(--accent);}
   .div-table{margin-top:14px;}
   .div-filter{display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin-top:16px; font-size:13px;}
   .div-filter select{font:inherit; min-height:34px; padding:0 8px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); margin-left:6px;}
@@ -1504,6 +1493,28 @@
   @media (min-width:1100px){ #marketDetailTableArea{overflow-x:visible;} }
   /* Market Universe's "Your holding" table: its header slid under the sticky price bar. */
   .md-pf-table.uh-table thead th{position:static;}
+  /* Upright phones (28 Dec 2026, owner's request): a holding and its purchases stack as labelled figures, two to a line,
+     in Market Universe and in the Portfolio cards; the 640 px table hid Price and Quantity behind the pinned ticker. */
+  @media (max-width:600px){
+    #universeHolding .uh-table, .md-pf-table.pf-card-table{display:block; min-width:0; overflow:visible;}
+    .uh-table thead{display:none;}
+    :is(.uh-table, .pf-card-table) tbody{display:block;}
+    .uh-table tr, .pf-card-table tr:not(.pf-row){display:grid !important; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:10px 16px; padding:12px 0; border-bottom:1px solid var(--line);}
+    .md-pf-table:is(.uh-table, .pf-card-table) tr > td{display:block; padding:0; border:0; text-align:left; background:none; min-width:0;}
+    .md-pf-table:is(.uh-table, .pf-card-table) tr > td:first-child, :is(.uh-table, .pf-card-table) tr.pf-lot-head > td:nth-child(n+3){display:none;}
+    .md-pf-table:is(.uh-table, .pf-card-table) tr > td:nth-child(2){grid-column:1 / -1; position:static; box-shadow:none;}
+    :is(.uh-table, .pf-card-table) :is(.md-th-sub, .pf-gain-pd){max-width:none; white-space:normal;}
+    :is(.uh-table, .pf-card-table) td:nth-child(n+3)::before{display:block; margin-bottom:1px; font:600 11px/1.4 var(--sans); letter-spacing:0.06em; text-transform:uppercase; color:var(--muted);}
+    :is(.uh-table, .pf-card-table) td:nth-child(3)::before{content:'Price';}
+    :is(.uh-table, .pf-card-table) .pf-lot-row td:nth-child(3)::before{content:'Purchase price';}
+    :is(.uh-table, .pf-card-table) .pf-lot-sale td:nth-child(3)::before{content:'Price';}
+    :is(.uh-table, .pf-card-table) td:nth-child(4)::before{content:'Quantity';}
+    :is(.uh-table, .pf-card-table) td:nth-child(5)::before{content:'Day change';}
+    :is(.uh-table, .pf-card-table) td:nth-child(6)::before{content:'Total gain/loss';}
+    :is(.uh-table, .pf-card-table) td:nth-child(7)::before{content:'Market value';}
+    :is(.uh-table, .pf-card-table) td:nth-child(8)::before{content:'Avg cost basis';}
+    :is(.uh-table, .pf-card-table) .pf-lot-row td:nth-child(8)::before{content:'Cost basis';}
+  }
   .pay-legs-fold{display:contents;}
   .pay-legs-fold > summary{display:none;}
   @media (max-width:600px){
@@ -2218,7 +2229,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798222491";
+const BUILD_ID = "1798483002";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -2604,14 +2615,12 @@ const DIAG_CHECKS = [
     const avTickers = new Set(data.filter(x => /^alpha vantage$/i.test(String(x[4] || '').trim())).map(x => String(x[0]).trim().toUpperCase())).size;
     const newest = Math.max(...data.map(x => txDateMs(x[5])).filter(ms => !isNaN(ms)));
     const age = isFinite(newest) ? Date.now() - newest : NaN;
-    const hand = (window.lastRows || []).filter(x => pfIsUsdCostBroker(x) && x.brokerAvgCost > 0).map(x => x.name);
     const issues = [];
     if(!headerOk) issues.push('the header row is missing (the script puts it back on its next run)');
     // 14 days: a quiet week with no new ex-dates is normal (all 51 tickers had none 15-28 Oct 2026)
     if(!isNaN(age) && age > 14 * 86400000) issues.push(`no new rows for ${diagDuration(age)} — check the updateDividends trigger (Executions page); new dividends may simply not exist yet`);
     if(!av) issues.push('Alpha Vantage hasn\'t confirmed any payment date — run checkAlphaVantageKey() in Apps Script');
-    const detail = `${data.length} rows for ${tickers} tickers in the Dividends tab (it lists upcoming ones too; Portfolio → Dividends counts only payments received while holding) · Alpha Vantage confirmed ${av} payment date${av === 1 ? '' : 's'} (${avTickers} tickers), ${est} still estimated${manual ? `, ${manual} manual` : ''} (25 Alpha Vantage requests a day: the rest follow over the next days)`
-      + (hand.length ? ` · ${hand.length} Psagot average${hand.length === 1 ? '' : 's'} still typed by hand (${hand.join(', ')}) — Portfolio → Dividends says when to clear ${hand.length === 1 ? 'it' : 'them'}` : '');
+    const detail = `${data.length} rows for ${tickers} tickers in the Dividends tab (it lists upcoming ones too; Portfolio → Dividends counts only payments received while holding) · Alpha Vantage confirmed ${av} payment date${av === 1 ? '' : 's'} (${avTickers} tickers), ${est} still estimated${manual ? `, ${manual} manual` : ''} (25 Alpha Vantage requests a day: the rest follow over the next days)`;
     return {status: issues.length ? 'warn' : 'ok', ms:r.ms, detail: issues.length ? issues.join(' · ') + ' · ' + detail : detail + '.'};
   }},
 
@@ -3333,12 +3342,10 @@ async function applyTransactionLots(rows){
   } catch(e){ return; }
   const h = (table[0] || []).map(x => String(x).trim().toLowerCase());
   // Header names as written in the tab: Ticker | Shares | Buy Date (or Date) | Cost/Share (or Price)
-  // | Commission (optional, per transaction, same currency as the price -- part of that purchase's cost)
-  // | Broker Avg Cost (optional: the broker app's own average cost, typed on the ticker's latest buy).
+  // | Commission (optional, per transaction, same currency as the price -- part of that purchase's cost).
   const find = re => h.findIndex(x => re.test(x));
   const cTicker = find(/^ticker$/), cShares = find(/^shares$/), cDate = find(/^(buy )?date$/),
-        cPrice = find(/^(price|cost\s*\/\s*share)$/), cFee = find(/^commis+ions?$/),
-        cBrokerAvg = find(/^broker\s*avg\.?\s*cost$/);
+        cPrice = find(/^(price|cost\s*\/\s*share)$/), cFee = find(/^commis+ions?$/);
   if([cDate, cTicker, cShares].some(i => i === -1)) return;
   const byTicker = {};
   table.slice(1).forEach(r => {
@@ -3346,8 +3353,7 @@ async function applyTransactionLots(rows){
     if(!t || !isFinite(shares) || !shares) return;
     const fee = cFee >= 0 ? num(r[cFee]) : NaN;
     (byTicker[t] = byTicker[t] || []).push({date: sheetYmd(r[cDate]) || null, shares,
-      price: cPrice >= 0 ? num(r[cPrice]) : NaN, fee: isFinite(fee) ? fee : 0,
-      brokerAvg: cBrokerAvg >= 0 ? num(r[cBrokerAvg]) : NaN});
+      price: cPrice >= 0 ? num(r[cPrice]) : NaN, fee: isFinite(fee) ? fee : 0});
   });
   const dividendsByTicker = await dividendsLoad;
   rows.forEach(row => {
@@ -3374,9 +3380,6 @@ async function applyTransactionLots(rows){
       return {...x, costNative: -basis, realized: isNaN(proceeds) ? NaN : proceeds - basis};
     });
     if(!(cost > 0)) return;
-    // The broker's own average cost: the newest line that has one (normally the latest buy).
-    const withBroker = sorted.filter(x => isFinite(x.brokerAvg) && x.brokerAvg > 0);
-    row.brokerAvgCost = withBroker.length ? withBroker[withBroker.length - 1].brokerAvg : NaN;
     const k = row.cost / cost;   // ILS per unit of native cost -- follows the Tracker's own Total Cost (ILS)
     row.lots = walked.map(x => ({
       shares: x.shares, buyDate: x.date, price: x.price, fee: x.fee, cost: x.costNative * k, costNative: x.costNative, realized: x.realized,
@@ -3418,21 +3421,6 @@ function applyDividends(row, txs, divs){
   });
   row.brokerAvgAuto = sh > 0 ? cost / sh : NaN;
 }
-// Psagot's average cost: the Broker Avg Cost typed in Transactions wins; otherwise it's calculated.
-// On a purchase-date-rate broker's (Meitav's) holding, Transactions' Broker Avg Cost is Meitav's own
-// average cost in ₪ per share (its export's "Average Cost"), for positions whose ₪ cost no rate rule
-// reproduces -- e.g. GDX, transferred in from another broker with its ₪ cost carried over (₪107.40 a
-// share). It replaces the next-weekday-rate cost in "Meitav's way". ₪ total, or null.
-function meitavManualIlsCost(r){
-  if(!pfUsesPurchaseDateRate(r) || ISRAELI_TICKERS.includes(r.name) || !(r.brokerAvgCost > 0) || !(r.shares > 0)) return null;
-  return r.brokerAvgCost * r.shares;
-}
-function pfBrokerAvg(r){
-  if(r.brokerAvgCost > 0) return {value: r.brokerAvgCost, manual: true};
-  if(r.brokerAvgAuto > 0) return {value: r.brokerAvgAuto, manual: false};
-  return null;
-}
-
 // Hover explanation of a holding's average price: each Transactions line in date order (the same
 // average-cost walk as the Tracker's formula), the total, and the division -- or, for a ticker not
 // yet in Transactions, where the Tracker's own figure comes from.
@@ -3465,21 +3453,18 @@ function avgCostExplainHtml(r){
   if(!(shares > 0)) return head + `<div style="margin-top:6px;">No shares left after the sales.</div>`;
   const avg = cost / shares;
   // Psagot: both averages, short -- SheetPulse's (what you paid) and Psagot's own (no commission,
-  // minus dividends after 25% Israeli tax; the dividend part is whatever separates the Broker Avg
-  // Cost typed in Transactions from the price without commission).
+  // minus dividends after 25% Israeli tax).
   if(pfIsUsdCostBroker(r)){
     const b = pfPlatforms(r).join(' / ');
     const row = (label, val, cls) => `<div style="display:flex; justify-content:space-between; gap:16px;"><span>${label}</span><span class="${cls || ''}">${val}</span></div>`;
     // Rounded to cents first, so the lines shown add up exactly ($48.18 − $0.76 = $47.42).
     const noComm = Math.round(gross / shares * 100) / 100;
-    const ba = pfBrokerAvg(r);
-    const target = ba ? Math.round(ba.value * 100) / 100 : NaN;
-    const divPart = ba ? Math.round((noComm - target) * 100) / 100 : NaN;
+    const target = r.brokerAvgAuto > 0 ? Math.round(r.brokerAvgAuto * 100) / 100 : NaN;
+    const divPart = Math.round((noComm - target) * 100) / 100;
     // Dividends counted since the current position opened (what Psagot subtracts).
     const openMs = (() => { let s = 0, from = -Infinity; [...(r.lots || [])].forEach(l => { const ms = txDateMs(l.buyDate); s += l.shares; if(s <= 1e-9){ s = 0; from = ms; } }); return from; })();
     const paidNow = (r.dividends || []).filter(d => d.exMs > openMs);
     const nDiv = paidNow.length;
-    const auto = r.brokerAvgAuto > 0 ? Math.round(r.brokerAvgAuto * 100) / 100 : NaN;
     return `<b>${esc(r.name)} average cost</b>`
       + `<div style="margin-top:6px; font-weight:600;">SheetPulse — what you paid</div>`
       + lines.join('')
@@ -3492,9 +3477,7 @@ function avgCostExplainHtml(r){
           ? row('Dividends since purchase', 'none') + row('=', `<b>${m(target)}</b>`)
           : row(divPart > 0 ? `${nDiv ? nDiv + ' dividend' + (nDiv === 1 ? '' : 's') : 'Dividends'} (after 25% Israeli tax)` : 'Other difference', (divPart > 0 ? '−' : '+') + m(divPart), divPart > 0 ? 'up' : '')
             + row('=', `<b>${m(target)}</b>`))
-      + (ba && ba.manual && !isNaN(auto) && Math.abs(auto - target) >= 0.01
-        ? `<div style="margin-top:4px; color:var(--muted); font-size:12px; max-width:300px;">From Broker Avg Cost in Transactions. Calculated from the Dividends tab: ${m(auto)}.</div>`
-        : ba && !ba.manual ? `<div style="margin-top:4px; color:var(--muted); font-size:12px; max-width:300px;">Calculated from the Dividends tab${paidNow.some(d => d.estimated) ? ' (payment dates estimated)' : ''}.</div>` : '')
+      + (!isNaN(target) ? `<div style="margin-top:4px; color:var(--muted); font-size:12px; max-width:300px;">Calculated from the Dividends tab${paidNow.some(d => d.estimated) ? ' (payment dates estimated)' : ''}.</div>` : '')
       + (closedBefore ? `<div style="margin-top:4px; color:var(--muted); font-size:12px; max-width:300px;">Purchases up to the sale on ${closedBefore} were closed out.</div>` : '');
   }
   return head
@@ -4954,11 +4937,10 @@ let pfGainTipSeq = 0;
 // One Total gain/loss cell: today's-rate gain (SheetPulse) on top, the purchase-date-rate gain
 // underneath. `lots` are the purchases the cell covers ({date, costNative}); value and costToday in ILS.
 // A USD-cost broker's own gain (Psagot): (price - its app's average cost) x shares, in dollars and
-// in ₪ at the holding's own rate today -- what its app shows. Needs Broker Avg Cost in Transactions.
+// in ₪ at the holding's own rate today -- what its app shows. The average is row.brokerAvgAuto.
 function pfBrokerGain(r){
-  const ba = pfIsUsdCostBroker(r) ? pfBrokerAvg(r) : null;
-  if(!ba || !(r.shares > 0) || !isFinite(r.valueUsd)) return null;
-  const costUsd = r.shares * ba.value, usd = r.valueUsd - costUsd;
+  if(!pfIsUsdCostBroker(r) || !(r.brokerAvgAuto > 0) || !(r.shares > 0) || !isFinite(r.valueUsd)) return null;
+  const costUsd = r.shares * r.brokerAvgAuto, usd = r.valueUsd - costUsd;
   return {usd, ils: r.valueUsd ? usd * r.value / r.valueUsd : NaN, pct: usd / costUsd * 100, costUsd, broker: pfPlatforms(r).join(' / ')};
 }
 function pfBrokerGainCellHtml(r, top){
@@ -4970,8 +4952,8 @@ function pfBrokerGainCellHtml(r, top){
   const id = ++pfGainTipSeq;
   pfGainTips.set(id, `<b>Total gain/loss, two ways</b>`
     + `<div style="margin-top:6px;"><b>SheetPulse</b> From what you paid, commission included (average ${$(r.avgCost || 0)}).</div>`
-    + `<div style="margin-top:6px;"><b>${b.broker}</b> ${r.shares} × (${$(r.valueUsd / r.shares)} − its average cost ${$(pfBrokerAvg(r).value)}) = ${sg(b.usd)}${$(b.usd)}</div>`
-    + `<div style="color:var(--muted); font-size:12px; max-width:340px; margin-top:4px;">${b.broker}'s average cost leaves out the commission and subtracts each dividend received, after 25% Israeli tax. It comes from the Broker Avg Cost column in Transactions when filled, otherwise from the Dividends tab.</div>`);
+    + `<div style="margin-top:6px;"><b>${b.broker}</b> ${r.shares} × (${$(r.valueUsd / r.shares)} − its average cost ${$(r.brokerAvgAuto)}) = ${sg(b.usd)}${$(b.usd)}</div>`
+    + `<div style="color:var(--muted); font-size:12px; max-width:340px; margin-top:4px;">${b.broker}'s average cost leaves out the commission and subtracts each dividend received, after 25% Israeli tax. It is calculated from the Dividends tab.</div>`);
   return `<td class="num pf-gain" data-gaintip="${id}">${top}<div class="pf-gain-pd">${b.broker}</div>`
     + `<div class="pf-gain-pd-val ${cls}">${sg(b.usd)}${$(b.usd)}</div>`
     + `<div class="pf-gain-pd-val ${cls}">${sg(b.ils)}${I(b.ils)}</div>`
@@ -4999,12 +4981,6 @@ function pfGainCellHtml(r, {value, costToday, gain, gainPct, lots, holding}, fmt
     costPd += o.costNative * fx.rate;
     return `<div>${day(txDateMs(o.date))}: ${$(o.costNative)} × ${fx.rate.toFixed(4)}${fx.label ? ` (${fx.label})` : (Math.abs(fx.ms - txDateMs(o.date)) > 86400000 ? ` (close of ${day(fx.ms)})` : '')} = ${I(o.costNative * fx.rate)}</div>`;
   });
-  const mc = holding ? meitavManualIlsCost(r) : null;
-  if(mc){
-    costPd = mc; missing = null;
-    parts.length = 0;
-    parts.push(`<div>${r.shares} × ₪${r.brokerAvgCost.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} (${pfPlatforms(r).join(' / ')}'s own average cost, from Broker Avg Cost in Transactions) = ${I(mc)}</div>`);
-  }
   const valueB = boiValueIls(r, value), boi = meitavBoiRate();
   const gainPd = missing ? NaN : valueB - costPd;
   const pctPd = missing || !costPd ? NaN : gainPd / costPd * 100;
@@ -5211,7 +5187,7 @@ function pfHoldingRowsHtml(r){
         </td>
         ${pfGainCellHtml(r, {value: r.value, costToday: r.cost, gain: r.totalGain, gainPct: r.ret, lots: pfOpenLots(r).open, holding: true}, fmt2)}
         <td class="num">${fmt2(r.value)}${pfUsdValueHtml(r, r.valueUsd)}</td>
-        <td class="num pf-avg">${avgCostStr}${pfBrokerGain(r) ? `<div class="pf-usd">${pfPlatforms(r).join(' / ')} $${pfBrokerAvg(r).value.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2})}</div>` : ''}</td>
+        <td class="num pf-avg">${avgCostStr}${pfBrokerGain(r) ? `<div class="pf-usd">${pfPlatforms(r).join(' / ')} $${r.brokerAvgAuto.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2})}</div>` : ''}</td>
       </tr>
 ${lotRowsHtml}`;
 }
@@ -5948,8 +5924,6 @@ function applyPurchaseDateGainTile(broker, rows, totals){
   let cost = 0, missing = null;
   rows.forEach(r => {
     if(ISRAELI_TICKERS.includes(r.name)){ cost += r.cost || 0; return; }
-    const mc = meitavManualIlsCost(r);
-    if(mc){ cost += mc; return; }
     const pd = pfPurchaseDateCost(pfOpenLots(r).open);
     if(isNaN(pd.cost)) missing = missing || r.name; else cost += pd.cost;
   });
@@ -5974,7 +5948,7 @@ function applyPurchaseDateGainTile(broker, rows, totals){
 }
 // A USD-cost broker's Total gain tile (Psagot): its own way -- each holding's dollar value minus
 // shares x the broker's average cost -- in ₪ at each holding's rate, with SheetPulse's figure under
-// it. Only when every holding has a Broker Avg Cost; otherwise the tile stays SheetPulse's.
+// it. Only when every holding has a calculated average; otherwise the tile stays SheetPulse's.
 function applyBrokerAvgGainTile(broker, rows, totals){
   const val = document.getElementById('mdTotalGainVal'), sub = document.getElementById('mdTotalGainSub');
   if(!val || !sub) return;
@@ -6446,38 +6420,8 @@ async function renderPerformanceTab(opts){
 
 // ---- Dividends tab (Portfolio window) ----
 // Dividends actually paid on the holdings shown (All or one broker), net of DIVIDEND_TAX: totals,
-// monthly bars stacked by broker, a per-ticker table, and the Psagot averages still typed by hand
-// in Transactions (column F), each with what to do about it. Data: row.dividends (applyDividends).
+// monthly bars stacked by broker, and a per-ticker table. Data: row.dividends (applyDividends).
 const DIV_BROKER_COLORS = ['var(--cmp-1)', 'var(--cmp-2)', 'var(--cmp-3)', 'var(--cmp-4)'];
-// "Dismiss" on a Done mark: forget the ticker, so the mark doesn't come back.
-// "Delete it" (a hand-typed average the calculation now matches): the proxy clears that ticker's Broker Avg
-// Cost cell in the Tracker's Transactions tab (POST /sheetpulse/clear-avg, only where it holds that value),
-// then the data reloads and the row turns into "✓ Done".
-async function clearBrokerAvg(ticker, value){
-  const res = await fetch(PROXY_BASE_URL + '/sheetpulse/clear-avg', {method: 'POST', cache: 'no-store',
-    headers: {'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('pf_idToken') || ''}`},
-    body: JSON.stringify({ticker, value})});
-  if(!res.ok){ let e = ''; try{ e = (await res.json()).error || ''; } catch(_){} throw new Error(res.status === 404 && !e ? 'the save route needs updating on the VM' : e || 'HTTP ' + res.status); }
-  return res.json();
-}
-function wireDividendDismiss(area, key){
-  area.querySelectorAll('.div-clear').forEach(b => b.addEventListener('click', () => {
-    const msg = b.parentElement.querySelector('.div-clear-msg');
-    b.disabled = true; b.textContent = 'Deleting…';
-    clearBrokerAvg(b.dataset.t, Number(b.dataset.v)).then(() => {
-      b.remove();
-      if(msg) msg.innerHTML = ' <span class="sheet-ok">✓ Deleted from Transactions.</span> Refreshing…';
-      const rb = document.getElementById('refreshBtn'); if(rb) setTimeout(() => rb.click(), 600);
-    }).catch(err => {
-      b.disabled = false; b.textContent = 'Delete it';
-      if(msg) msg.innerHTML = ` <span style="color:var(--down-ink)">Couldn't delete it (${String(err.message).replace(/[<>&]/g, '')}).</span>`;
-    });
-  }));
-  area.querySelectorAll('.div-dismiss').forEach(b => b.addEventListener('click', () => {
-    try{ localStorage.setItem(key, JSON.stringify(JSON.parse(localStorage.getItem(key) || '[]').filter(t => t !== b.dataset.t))); } catch(e){}
-    renderDividendsTab();
-  }));
-}
 // Dividends table: ticker filter ('' = all) and sort column, newest dividend first by default.
 let divTicker = '', divSort = {k: 'last', dir: -1};
 function renderDividendsTab(){
@@ -6504,48 +6448,8 @@ function renderDividendsTab(){
   const sum = list => Math.round(list.reduce((a, p) => a + Math.round(p.net * 100), 0)) / 100;
   const last12 = sum(pays.filter(p => p.payMs > yearAgo)), total = sum(pays);
 
-  // Psagot averages typed by hand (Transactions column F): what to do with each.
-  const manual = rows.filter(r => pfIsUsdCostBroker(r) && r.brokerAvgCost > 0).map(r => {
-    const buys = (r.lots || []).filter(l => l.shares > 0);
-    const latest = buys.reduce((a, l) => (!a || txDateMs(l.buyDate) >= txDateMs(a.buyDate)) ? l : a, null);
-    return {r, latest, auto: r.brokerAvgAuto};
-  });
-  // Tickers once listed here and since cleared from column F get a "Done" mark until dismissed
-  // (remembered in this browser only).
-  const SEEN_KEY = 'sp_divManualSeen';
-  let seen = [];
-  try{ seen = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); } catch(e){}
-  const manualNames = manual.map(x => x.r.name);
-  const done = seen.filter(t => !manualNames.includes(t) && rows.some(r => r.name === t && r.brokerAvgAuto > 0));
-  try{ localStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...manualNames, ...done])])); } catch(e){}
-  const doneHtml = done.map(t => {
-    const r = rows.find(x => x.name === t);
-    return `<div class="div-manual-row done"><span class="div-manual-tag">✓ Done</span>
-      <div><b>${esc(t)}</b>: column F is cleared — its ${esc(pfPlatforms(r).join(' / '))} average (${$(r.brokerAvgAuto)}) is now calculated automatically from the Dividends tab.</div>
-      <button type="button" class="div-dismiss" data-t="${esc(t)}" aria-label="Dismiss">Dismiss</button></div>`;
-  }).join('');
-  const manualHtml = !manual.length && !done.length ? '' : `
-    <div class="div-manual${manual.length ? '' : ' all-done'}">
-      <div class="div-manual-title">${manual.length ? `Hand-entered ${esc(USD_COST_BROKERS.join(' / '))} averages · Transactions column F (Broker Avg Cost)` : 'Hand-entered averages · all done'}</div>
-      ${doneHtml}
-      ${manual.map(({r, latest, auto}) => {
-        const matches = isFinite(auto) && Math.abs(auto - r.brokerAvgCost) < 0.01;
-        const where = `Transactions → column F, the <b>${esc(r.name)}</b> row of <b>${latest ? esc(day(txDateMs(latest.buyDate))) : 'its latest buy'}</b>${latest ? ` (${latest.shares} share${latest.shares === 1 ? '' : 's'})` : ''}`;
-        return `<div class="div-manual-row ${matches ? 'ok' : 'keep'}">
-          <span class="div-manual-tag">${matches ? 'Delete now' : 'Keep for now'}</span>
-          <div><b>${esc(r.name)}</b>: your value ${$(r.brokerAvgCost)}${isFinite(auto) ? `, calculated ${$(auto)}` : ''}.
-          ${matches
-            ? `The calculation now matches, so your typed value isn't needed (${where}).`
-            : `The calculation is still off (usually a dividend Yahoo hasn't listed yet, or one paid in the last few days). Check ${esc(r.name)}'s newest row in the Dividends tab; once the latest dividend is there and paid, clear ${$(r.brokerAvgCost)} from ${where}.`}
-          <span class="div-clear-msg" role="status"></span></div>
-          ${matches ? `<button type="button" class="pay-btn primary div-clear" data-t="${esc(r.name)}" data-v="${r.brokerAvgCost}">Delete it</button>` : ''}
-        </div>`;
-      }).join('')}
-    </div>`;
-
   if(!pays.length){
-    area.innerHTML = `<div class="pm-note">No dividends paid yet on these holdings — or the Dividends tab isn't filled (run updateDividends() in Apps Script).</div>${manualHtml}`;
-    wireDividendDismiss(area, SEEN_KEY);
+    area.innerHTML = `<div class="pm-note">No dividends paid yet on these holdings — or the Dividends tab isn't filled (run updateDividends() in Apps Script).</div>`;
     return;
   }
 
@@ -6612,7 +6516,6 @@ function renderDividendsTab(){
     </div>
     <div class="div-legend">${stackOrder.map(b => `<span><i style="background:${colorOf(b)}"></i>${esc(b)}</span>`).join('')}<span class="div-legend-note">Net dividends per month, by payment date</span></div>
     <svg id="divChart" viewBox="0 0 ${w} ${h}" style="width:100%; height:${h}px;">${grid}${bars}${labels}${hits}</svg>
-    ${manualHtml}
     <div class="div-filter"><label>Ticker <select class="div-tk" aria-label="Show one ticker"><option value="">All tickers</option>${payTickers.map(t => `<option${t === divTicker ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>${divTicker ? `<span class="pay-sub">${pays.length} payment${pays.length === 1 ? '' : 's'} of ${esc(divTicker)}</span>` : ''}</div>
     <div class="x-scroll"><table class="md-holdings-table div-table">
       <thead><tr>${cols.map(c => `<th class="${c[2] ? 'num' : ''}${c === sc ? ' sorted' : ''}" data-sk="${c[0]}" aria-sort="${c === sc ? (divSort.dir < 0 ? 'descending' : 'ascending') : 'none'}">${c[1]}${c === sc ? (divSort.dir < 0 ? ' ▼' : ' ▲') : ''}</th>`).join('')}</tr></thead>
@@ -6620,7 +6523,6 @@ function renderDividendsTab(){
     </table></div>
     <p class="md-broker-note">Paid on the shares held at each ex-date, after 25% tax, from the Dividends tab (Alpha Vantage, with Yahoo Finance as backup). Payment dates are the real ones from Alpha Vantage; the few that come only from Yahoo are estimated. ₪ at today's rate.</p>`;
 
-  wireDividendDismiss(area, SEEN_KEY);
   area.querySelector('.div-tk').addEventListener('change', e => { divTicker = e.target.value; renderDividendsTab(); });
   area.querySelectorAll('.div-table th[data-sk]').forEach(th => th.addEventListener('click', () => {
     const k = th.dataset.sk;
