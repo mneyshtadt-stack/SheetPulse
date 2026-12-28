@@ -112,6 +112,7 @@
   .hdr-status > div, .hdr-status > #status{margin:0; min-height:0;}   /* #status's own 6 px top margin put "Up to date." lower */
   .hdr-status #buildInfo{opacity:0.8;}
   #status.err{color:var(--down-ink);}
+  .tx-fail{margin:12px 0 0; font-size:13px; line-height:1.45; color:var(--down-ink);}
   .btnrow{display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
   /* Header (design canvas "SheetPulse header buttons", option 2 with option 5's icons, Oct 2026): two groups
      of views, [Market Universe | Net Worth] and [Payments | Shopping]; Refresh joined to its auto-refresh
@@ -2250,7 +2251,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798489959";
+const BUILD_ID = "1798492351";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -3353,21 +3354,26 @@ async function fetchDividendRows(){
   } catch(e){ return {}; }
 }
 
+// Owner's request (28 Dec 2026): say so when the purchases can't be read, instead of a bare "—".
+let txReadFailed = false;
+const TX_FAIL_MSG = 'Purchase costs could not be read from the Holdings Trades sheet. Purchases, average prices and gains in dollars may be missing or incomplete. Refresh to try again.';
+const txFailHtml = () => txReadFailed ? `<p class="tx-fail">${TX_FAIL_MSG}</p>` : '';
 async function applyTransactionLots(rows){
   const dividendsLoad = fetchDividendRows();   // in parallel with Holdings Trades
   let table;
   try{
     const res = await fetchViaProxy(TRANSACTIONS_CSV_URL);
-    if(!res.ok) return;
+    if(!res.ok) throw new Error('HTTP ' + res.status);
     table = Papa.parse(await res.text(), {skipEmptyLines: true}).data;
-  } catch(e){ return; }
+  } catch(e){ txReadFailed = true; return; }
   const h = (table[0] || []).map(x => String(x).trim().toLowerCase());
   // Header names as written in the tab: Ticker | Shares | Buy Date (or Date) | Cost/Share (or Price)
   // | Commission (optional, per transaction, same currency as the price -- part of that purchase's cost).
   const find = re => h.findIndex(x => re.test(x));
   const cTicker = find(/^ticker$/), cShares = find(/^shares$/), cDate = find(/^(buy )?date$/),
         cPrice = find(/^(price|cost\s*\/\s*share)$/), cFee = find(/^commis+ions?$/);
-  if([cDate, cTicker, cShares].some(i => i === -1)) return;
+  txReadFailed = [cDate, cTicker, cShares].some(i => i === -1);
+  if(txReadFailed) return;
   const byTicker = {};
   table.slice(1).forEach(r => {
     const t = safeLabel(r[cTicker]), shares = num(r[cShares]);
@@ -4122,7 +4128,7 @@ function renderUniverseHolding(row){
   if(!row){ el.innerHTML = ''; return; }
   const r = pfEnrichHolding(row);
   const head = PF_COLS.map(c => `<th class="${c.key === 'name' ? '' : 'num'}">${c.label}</th>`).join('');
-  el.innerHTML = `<div class="uni-facts-phone">${universeFactsHtml(universeRows.find(u => u.ticker === row.name))}</div>${universeGlanceHtml(r)}<div class="uh-title">Your holding</div>
+  el.innerHTML = `<div class="uni-facts-phone">${universeFactsHtml(universeRows.find(u => u.ticker === row.name))}</div>${txFailHtml()}${universeGlanceHtml(r)}<div class="uh-title">Your holding</div>
     <table class="md-holdings-table md-pf-table uh-table">
       <thead><tr><th class="expand-col"></th>${head}</tr></thead>
       <tbody>${pfHoldingRowsHtml(r).replace(/ style="display:none;"/g, '')}</tbody>
@@ -5607,6 +5613,7 @@ function renderMarketDetailHeader(marketKey){
     </div>
     <div class="md-headline-label">Market Value${inUsd ? ' (USD)' : ''}${headlineAsOfHtml(isMarketClosed, marketKey)}${usValFx && isMarketClosed && !inUsd ? ` <span style="text-transform:none; letter-spacing:normal; font-weight:400;">· at USD/ILS ${usValFx.toFixed(4)}${usPrevOverride !== null ? ' (close)' : ''}</span>` : ''}</div>
     ${statsHtml}
+    ${txFailHtml()}
     ${marketKey === 'us' ? `<div class="md-chart-tools"><label class="usd-check" title="The charts in dollars: your USA holdings' own price moves, without the USD/ILS rate"><input type="checkbox" id="usaUsdCheck"${usaUsd ? ' checked' : ''}> Market values in USD</label><div id="chartRangeBar"></div></div><div id="intradayChart"></div>`
       : marketKey === 'il' ? '<div id="chartRangeBar"></div><div id="intradayChart"></div>' : ''}
     <div id="marketDetailTableArea"></div>
@@ -5717,17 +5724,18 @@ function populateFxTile(rangeForDate, prevDay, day){
   document.getElementById('ilsxSpark').innerHTML = fxSparkHtml(window.logRows || [], rate - change, range, cls);
 }
 // The tile's small graph (23 Dec 2026, owner's request): the logged rates within `range`, readings only (nothing
-// filled in); its width is the whole range, so the line grows during the day. The dotted line is the previous close.
+// filled in); its width is the whole range, so the line grows during the day. The dotted line is the previous close,
+// and the line starts on it, 6% before the first hour, so the jump since that close shows (owner, 28 Dec 2026).
 function fxSparkHtml(rows, prevClose, range, cls){
   const p = rows.filter(r => r.t >= range.open && r.t <= range.close && r.fx > 0);
   if(p.length < 2) return '';
   const vals = p.map(r => r.fx).concat(prevClose), lo = Math.min(...vals), span = Math.max(...vals) - lo || 1;
   const hm = t => new Date(t).toLocaleTimeString('en-GB', {timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit'});
-  const x = t => ((t - range.open) / (range.close - range.open || 1) * 100).toFixed(1), y = v => (43 - (v - lo) / span * 40).toFixed(1);
-  const color = {up: 'var(--up-ink)', down: 'var(--down-ink)'}[cls] || 'var(--muted)', label = `USD/ILS ${hm(range.open)}–${hm(range.close)}, against the previous close ${prevClose.toFixed(4)} (dotted line)`;
+  const x = t => ((t - range.open) / (range.close - range.open || 1) * 94 + 6).toFixed(1), y = v => (43 - (v - lo) / span * 40).toFixed(1);
+  const color = {up: 'var(--up-ink)', down: 'var(--down-ink)'}[cls] || 'var(--muted)', label = `USD/ILS ${hm(range.open)}–${hm(range.close)}, starting from the previous close ${prevClose.toFixed(4)} (dotted line)`;
   return `<svg viewBox="0 0 100 46" preserveAspectRatio="none" role="img" aria-label="${label}"><title>${label}</title>`
     + `<line x1="0" x2="100" y1="${y(prevClose)}" y2="${y(prevClose)}" stroke="var(--muted)" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>`
-    + `<polyline points="${p.map(r => x(r.t) + ',' + y(r.fx)).join(' ')}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+    + `<polyline points="0,${y(prevClose)} ${p.map(r => x(r.t) + ',' + y(r.fx)).join(' ')}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
 // USD/ILS window: the live rate; 1D from IntradayLog's live rate (about every 5 minutes), longer
@@ -6157,6 +6165,7 @@ function renderPortfolioHeader(){
       </div>
       ${fxTileHtml()}
     </div>
+    ${txFailHtml()}
     <!-- Tabs above the chart (13 Nov 2026 review); the chart shows on Holdings only (applyPortfolioTab). -->
     <div class="md-tabs" role="tablist">
       <button type="button" class="md-tab" role="tab" data-tab="holdings">Holdings</button>
@@ -13373,7 +13382,7 @@ async function doRefresh(){
     render(rows, totals);
     const asOfText = 'Last refreshed ' + formatRefreshTimestamp(new Date());
     document.getElementById('asOf').textContent = asOfText;
-    setStatus('Up to date.', false);
+    setStatus(txReadFailed ? TX_FAIL_MSG : 'Up to date.', txReadFailed);
     lastRefreshAt = Date.now();
     saveCache(rows, totals, asOfText);
     retryFxIfLoading();
