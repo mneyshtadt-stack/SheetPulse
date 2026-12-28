@@ -2250,7 +2250,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798489425";
+const BUILD_ID = "1798489959";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -2535,7 +2535,7 @@ const DIAG_CHECKS = [
     // entered twice, shares typed as text.
     const U = s => String(s || '').trim().toUpperCase();
     const [rTrk, rTx] = await Promise.all([diagFetch(CSV_URL, diagAuth(), 20000), diagFetch(TRANSACTIONS_CSV_URL, diagAuth(), 20000)]);
-    if(!rTx.res || !rTx.res.ok) return {status:'ok', ms:rTx.ms, detail:'No Holdings Trades tab (or not readable) — nothing to check.'};
+    if(!rTx.res || !rTx.res.ok) return {status:'warn', ms:rTx.ms, detail:'The Holdings Trades tab is missing or could not be read, so purchases and averages were not checked. If the sheet was renamed, the page needs the same name.'};
     if(!rTrk.res || !rTrk.res.ok) return diagFetchFailure(rTrk, 'Tracker data');
     const tr = Papa.parse(await rTrk.res.text(), {skipEmptyLines:false}).data;
     const hi = tr.findIndex(r => r.includes('Ticker') && r.includes('Shares'));
