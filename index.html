@@ -2251,7 +2251,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798617602";
+const BUILD_ID = "1798619034";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -11113,7 +11113,7 @@ function chartLoading(el, msgHtml){
 }
 // Round axis values (29 Oct 2026 review): about `count` ticks on a 1-2-5 step inside [lo, hi], e.g. 662,000 / 664,000 / 666,000.
 function niceTicks(lo, hi, count){
-  const span = (hi - lo) || 1, mag = Math.pow(10, Math.floor(Math.log10(span / Math.max(1, count))));
+  const span = hi - lo > 1e-6 ? hi - lo : 1, mag = Math.pow(10, Math.floor(Math.log10(span / Math.max(1, count))));
   const ticksFor = step => { const out = []; for(let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10)); return out; };
   // The 1-2-2.5-5 step whose tick count is closest to `count` (at least two ticks when possible).
   let best = null;
@@ -11312,7 +11312,7 @@ async function renderIntradayChart(prevClose, fetchRawFn, dayRange, cost, dayRan
   const axisH = 26, bandH = singlePoint ? 0 : moveBandHeight(h), padB = axisH + bandH;
   const vals = log.map(p=>p.v);
   const minV = Math.min(prevClose, ...vals), maxV = Math.max(prevClose, ...vals);
-  const range = (maxV - minV) || 1;
+  const range = maxV - minV > 1e-6 ? maxV - minV : prevClose * 0.001 || 1;   // unmoved since the close: a rounding crumb (1e-11) isn't a range, and hung the axis (30 Dec 2026)
   const pad = range * 0.12;
   const yMin = minV - pad, yMax = maxV + pad;
 
@@ -11322,7 +11322,7 @@ async function renderIntradayChart(prevClose, fetchRawFn, dayRange, cost, dayRan
   const yFor = v => h - padB - ((v - yMin)/(yMax - yMin)) * (h - padT - padB);
 
   const latest = log[log.length-1].v;
-  const isUp = latest >= prevClose;
+  const isUp = latest >= prevClose - 1e-6;
   const lineColor = isUp ? 'var(--up-ink)' : 'var(--down-ink)';
 
   const points = (lineLog || log).map(p=>({x: xFor(p.t), y: yFor(p.v)}));
