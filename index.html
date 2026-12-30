@@ -585,6 +585,7 @@
   .tx-table td{white-space:nowrap;}
   .tx-table td.tx-name{white-space:normal;}
   .tx-more{margin-top:12px;}
+  .tx-upload{margin-left:auto; text-decoration:none;}
   @media (max-width:900px){ .md-stat-tiles.tx-tiles{grid-template-columns:repeat(2, 1fr);} }
   /* Upright phones: one card per line -- ticker and amount, name, then date / broker / shares / commission. */
   @media (max-width:600px){
@@ -2251,7 +2252,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798619034";
+const BUILD_ID = "1798643610";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -6523,6 +6524,14 @@ function drawDividendChart(box, pays){
 // Amount | Commission | Currency); it is display only and never feeds holdings or averages. What happened
 // after each broker's last export comes from the Holdings Trades and Dividends tabs (buildTxRows).
 const TX_HISTORY_CSV_URL = proxyUrl(SHEET_ID, 'Transactions History');
+// Upload page of TransactionsHistory.gs: opens only for the owner's Google account, saves to the Brokers Drive folder and imports at once
+const TX_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbzMCqHIS5qa3zqKQPI8yzsEX6c3PPLpbArH9i7F-ea05tQdiRu-CaIH4Ch7u9TeeKY5oA/exec';
+let txUploadOpened = false;
+document.addEventListener('visibilitychange', () => {   // back from the upload page: read the new lines
+  if(document.hidden || !txUploadOpened) return;
+  txHistAt = 0;
+  if(portfolioTab === 'transactions') renderTransactionsTab();
+});
 let txHist = null, txHistAt = 0, txHistBusy = false, txHistErr = false;
 let txFilter = {act: '', year: '', tk: ''}, txSort = {k: 'ms', dir: -1}, txShown = 100, txActiveOnly = true;   // owner's request, 28 Dec 2026: sold holdings only on demand
 async function loadTxHistory(){
@@ -6603,7 +6612,7 @@ function renderTransactionsTab(){
 
   area.innerHTML = `
     <div class="md-stat-tiles tx-tiles">${tile('Purchases', '', 'Buy')}${tile('Sales', '', 'Sell')}${tile('Commission', '')}${tile('Dividends', 'up', 'Dividend')}</div>
-    <div class="div-filter">${pick('act', 'Action', 'All', [['Buy', 'Purchases'], ['Sell', 'Sales'], ['Dividend', 'Dividends']])}${pick('year', 'Year', 'All years', years.map(y => [y, y]))}${pick('tk', 'Ticker', 'All tickers', tks.map(t => [t, t]))}<label class="usd-check" title="Only what you hold now. Untick to add the holdings you have sold."><input type="checkbox" id="txActiveOnly"${txActiveOnly ? ' checked' : ''}> Active holdings only</label><span class="pay-sub">${rows.length} line${rows.length === 1 ? '' : 's'}</span></div>
+    <div class="div-filter">${pick('act', 'Action', 'All', [['Buy', 'Purchases'], ['Sell', 'Sales'], ['Dividend', 'Dividends']])}${pick('year', 'Year', 'All years', years.map(y => [y, y]))}${pick('tk', 'Ticker', 'All tickers', tks.map(t => [t, t]))}<label class="usd-check" title="Only what you hold now. Untick to add the holdings you have sold."><input type="checkbox" id="txActiveOnly"${txActiveOnly ? ' checked' : ''}> Active holdings only</label><span class="pay-sub">${rows.length} line${rows.length === 1 ? '' : 's'}</span><a class="pay-btn tx-upload" href="${TX_UPLOAD_URL}" target="_blank" rel="noopener" title="Meitav_Transactions_20XX.xlsx, Psagot_Transactions_20XX.xlsx">Upload broker files</a></div>
     <div id="txDivChart"></div>
     ${rows.length ? `<div class="x-scroll tx-scroll"><table class="md-holdings-table tx-table">
       <thead><tr>${cols.map(c => `<th class="${c[2] ? 'num' : ''}${c === sc ? ' sorted' : ''}" data-sk="${c[0]}" aria-sort="${c === sc ? (txSort.dir < 0 ? 'descending' : 'ascending') : 'none'}">${c[1]}${c === sc ? (txSort.dir < 0 ? ' ▼' : ' ▲') : ''}</th>`).join('')}</tr></thead>
@@ -6613,6 +6622,7 @@ function renderTransactionsTab(){
     <p class="md-broker-note">${txHistErr && !txHist ? 'The Transactions History tab could not be read, so only the Holdings Trades and Dividends sheets are shown. ' : ''}${upTo ? `From the brokers' own files, up to ${upTo}; newer trades come from the Holdings Trades sheet and newer dividends from the Dividends sheet (est.). ` : ''}Amounts are before commission. Meitav's dividends are after US tax; Psagot's are as Psagot lists them. Shares and price are blank where Psagot's file doesn't give them. Money transfers, currency exchange, interest, account fees and capital gains tax are not listed.</p>`;
 
   if(txFilter.act === 'Dividend' && rows.length) drawDividendChart(area.querySelector('#txDivChart'), rows);
+  area.querySelector('.tx-upload').addEventListener('click', () => { txUploadOpened = true; });
   area.querySelector('#txActiveOnly').addEventListener('change', e => {
     txActiveOnly = e.target.checked; txShown = 100;
     renderTransactionsTab();
