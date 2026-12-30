@@ -2251,7 +2251,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798492351";
+const BUILD_ID = "1798617602";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -6388,7 +6388,9 @@ async function renderPerformanceTab(opts){
   const left = new Set(missing.concat(mismatched));
   const today = new Date(); today.setHours(12, 0, 0, 0);
   const pts = points.filter(p => new Date(p.t).toDateString() !== today.toDateString());
-  const live = rows.filter(r => !left.has(r.name)).reduce((a, r) => a + r.value, 0);
+  const sum = list => list.reduce((a, r) => a + r.value, 0);
+  // All holdings ends at the window's own value, as its header and charts do: until 10:00 the last close's rate, not the live one (owner, 29 Dec 2026).
+  const live = !embedded && !perfTicker && chartCtx && chartCtx.liveValue > 0 ? chartCtx.liveValue - sum(rows.filter(r => left.has(r.name))) : sum(rows.filter(r => !left.has(r.name)));
   if(live > 0) pts.push({t: today.getTime(), v: live});
   const months = perfMonths(pts, perfFlows(ph, rows, left)).filter(m => !isNaN(m.ret));
   // Months that ended with under a tenth of today's value (review 24 Nov 2026): with ₪90-₪27,000 in it, one holding or one
