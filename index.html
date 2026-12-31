@@ -2252,7 +2252,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798643610";
+const BUILD_ID = "1798730289";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -6522,7 +6522,7 @@ function drawDividendChart(box, pays){
 // Purchases, sales, commissions and dividends at both brokers since 2023, sold holdings too. The "Transactions
 // History" sheet tab holds the brokers' own exports (Date | Broker | Action | Ticker | Name | Shares | Price |
 // Amount | Commission | Currency); it is display only and never feeds holdings or averages. What happened
-// after each broker's last export comes from the Holdings Trades and Dividends tabs (buildTxRows).
+// after each broker's last export comes from the Holdings Trades tab (buildTxRows). Dividends: only the brokers' own (owner, 31 Dec 2026).
 const TX_HISTORY_CSV_URL = proxyUrl(SHEET_ID, 'Transactions History');
 // Upload page of TransactionsHistory.gs: opens only for the owner's Google account, saves to the Brokers Drive folder and imports at once
 const TX_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbzMCqHIS5qa3zqKQPI8yzsEX6c3PPLpbArH9i7F-ea05tQdiRu-CaIH4Ch7u9TeeKY5oA/exec';
@@ -6552,25 +6552,18 @@ async function loadTxHistory(){
   txHistAt = Date.now(); txHistBusy = false;
   if(portfolioTab === 'transactions') renderTransactionsTab();
 }
-// The exports plus what is newer: Holdings Trades lines after the broker's last exported day, and paid dividends the
-// export doesn't have (none for that ticker within 10 days: the Dividends tab's payment day can differ from the broker's).
+// The exports plus what is newer: Holdings Trades lines after the broker's last exported day.
 function buildTxRows(hist, lines, holdings){
-  const DAY = 86400000, cover = {}, brokerBy = {}, nameBy = {}, out = hist.slice();
+  const cover = {}, brokerBy = {}, nameBy = {}, out = hist.slice();
   hist.forEach(r => { cover[r.broker] = Math.max(cover[r.broker] || 0, r.ms); if(r.t){ brokerBy[r.t] = brokerBy[r.t] || r.broker; nameBy[r.t] = nameBy[r.t] || r.name; } });
   holdings.forEach(r => { const p = pfPlatforms(r).join(' / '); if(p) brokerBy[r.name] = p; });
-  const has = (t, broker, dividend, ms, days) => hist.some(r => r.t === t && r.broker === broker && (r.act === 'Dividend') === dividend && Math.abs(r.ms - ms) <= days * DAY);
+  const has = (t, broker, ms) => hist.some(r => r.t === t && r.broker === broker && r.act !== 'Dividend' && r.ms === ms);
   const base = t => ({t, broker: brokerBy[t] || '—', name: nameBy[t] || TICKER_NAME_MAP[t] || '', cur: ISRAELI_TICKERS.includes(t) ? 'ILS' : 'USD'});
   Object.entries(lines).forEach(([t, list]) => list.forEach(x => {
     const b = base(t), ms = txDateMs(x.date), last = cover[b.broker] || 0;
-    if(isNaN(ms) || ms < last || (ms === last && has(t, b.broker, false, ms, 0))) return;
+    if(isNaN(ms) || ms < last || (ms === last && has(t, b.broker, ms))) return;
     const shares = Math.abs(x.shares);
     out.push({...b, ms, act: x.shares > 0 ? 'Buy' : 'Sell', shares, price: x.price, amt: shares * x.price * (b.cur === 'ILS' ? 0.01 : 1), fee: x.fee || 0});
-  }));
-  // Meitav lists a dividend after the US tax, Psagot before tax: the same way here.
-  holdings.forEach(r => (r.dividends || []).forEach(d => {
-    const b = base(r.name);
-    if(d.payMs < (cover[b.broker] || 0) - 10 * DAY || has(r.name, b.broker, true, d.payMs, 10)) return;
-    out.push({...b, ms: d.payMs, act: 'Dividend', shares: NaN, price: NaN, amt: USD_COST_BROKERS.includes(b.broker) ? d.gross : d.net, fee: 0, est: true});
   }));
   return {rows: out, cover};
 }
@@ -6594,7 +6587,7 @@ function renderTransactionsTab(){
   // [sort key, title, number?, cell class, sort value, cell]
   const fx = window.lastFxRate, usd = r => r.cur === 'ILS' && fx ? r.amt / fx : r.amt;
   const cols = [['ms', 'Date', 0, 'tx-wide', r => r.ms, r => day(r.ms)], ['broker', 'Broker', 0, 'tx-wide', r => r.broker, r => esc(r.broker)],
-    ['act', 'Action', 0, 'tx-act', r => r.act, r => `<span class="${r.act === 'Sell' ? 'down' : r.act === 'Dividend' ? 'up' : ''}">${esc(r.act)}</span>${r.est ? ' <span class="pay-sub" title="Not in the broker\'s export yet: from the Dividends sheet">est.</span>' : ''}`],
+    ['act', 'Action', 0, 'tx-act', r => r.act, r => `<span class="${r.act === 'Sell' ? 'down' : r.act === 'Dividend' ? 'up' : ''}">${esc(r.act)}</span>`],
     ['t', 'Ticker', 0, 'tx-tk md-th-symbol', key, r => esc(r.t)], ['name', 'Name', 0, 'tx-name', r => r.name, r => `<bdi>${esc(r.name)}</bdi>`],
     ['shares', 'Shares', 1, 'tx-wide', r => r.shares || 0, r => isNaN(r.shares) ? '' : r.shares.toLocaleString('en-US')], ['price', 'Price', 1, 'tx-wide', r => r.price || 0, r => isNaN(r.price) ? '' : money(r.price, r.cur)],
     ['amt', 'Amount', 1, 'tx-amt', usd, r => money(r.amt, r.cur)], ['fee', 'Commission', 1, 'tx-wide', r => r.fee, r => r.fee ? money(r.fee, r.cur) : '']];
@@ -6619,7 +6612,7 @@ function renderTransactionsTab(){
       <tbody>${rows.slice(0, txShown).map(r => `<tr>${cols.map(c => `<td class="${c[2] ? 'num ' : ''}${c[3]}">${c[5](r)}</td>`).join('')}<td class="tx-meta">${meta(r)}</td></tr>`).join('')}</tbody>
     </table></div>` : '<div class="pm-note">No transactions match these filters.</div>'}
     ${rows.length > txShown ? `<button type="button" class="pay-btn tx-more">Show ${Math.min(100, rows.length - txShown)} more of ${rows.length - txShown}</button>` : ''}
-    <p class="md-broker-note">${txHistErr && !txHist ? 'The Transactions History tab could not be read, so only the Holdings Trades and Dividends sheets are shown. ' : ''}${upTo ? `From the brokers' own files, up to ${upTo}; newer trades come from the Holdings Trades sheet and newer dividends from the Dividends sheet (est.). ` : ''}Amounts are before commission. Meitav's dividends are after US tax; Psagot's are as Psagot lists them. Shares and price are blank where Psagot's file doesn't give them. Money transfers, currency exchange, interest, account fees and capital gains tax are not listed.</p>`;
+    <p class="md-broker-note">${txHistErr && !txHist ? 'The Transactions History tab could not be read, so only the Holdings Trades sheet is shown, without dividends. ' : ''}${upTo ? `From the brokers' own files, up to ${upTo}; newer trades come from the Holdings Trades sheet, newer dividends appear after the next upload. ` : ''}Amounts are before commission. Meitav's dividends are after US tax; Psagot's are before tax. Shares and price are blank where Psagot's file doesn't give them. Money transfers, currency exchange, interest, account fees and capital gains tax are not listed.</p>`;
 
   if(txFilter.act === 'Dividend' && rows.length) drawDividendChart(area.querySelector('#txDivChart'), rows);
   area.querySelector('.tx-upload').addEventListener('click', () => { txUploadOpened = true; });
