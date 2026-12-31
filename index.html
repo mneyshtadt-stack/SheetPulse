@@ -486,6 +486,7 @@
   .ut-add{display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; font-size:12px; color:var(--muted);}
   .ut-add label{display:flex; flex-direction:column; gap:4px; font-weight:600;}
   .ut-add select, .ut-add input{font:14px var(--sans); min-height:36px; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink);}
+  .ut-msg{flex:1 0 100%; color:var(--down-ink);} .ut-msg:empty{display:none;}
   .ut-add input[name="p"]{width:110px;} .ut-why-in{flex:1 1 200px;}
   .ut-add button{min-height:36px; padding:0 16px; border:0; border-radius:8px; background:var(--accent); color:var(--on-accent); font:600 13px var(--sans); cursor:pointer;}
   .ut-table{width:100%; border-collapse:collapse; font-size:13px;} .ut-table th{text-align:left; font-weight:600; color:var(--muted); padding:8px; border-bottom:1px solid var(--line);}
@@ -2259,7 +2260,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798733087";
+const BUILD_ID = "1798745604";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -3185,7 +3186,7 @@ async function discoverNetWorthYears(){
 let _nwYearsPromise = null;
 function getNetWorthYears(){
   if(!_nwYearsPromise){
-    _nwYearsPromise = discoverNetWorthYears().then(discovered => discovered || NET_WORTH_YEARS_FALLBACK);
+    _nwYearsPromise = discoverNetWorthYears().then(discovered => { if(!discovered) _nwYearsPromise = null; return discovered || NET_WORTH_YEARS_FALLBACK; });   // a failed listing is asked again next time
   }
   return _nwYearsPromise;
 }
@@ -3416,6 +3417,9 @@ async function applyTransactionLots(rows){
       return {...x, costNative: -basis, realized: isNaN(proceeds) ? NaN : proceeds - basis};
     });
     if(!(cost > 0)) return;
+    // The sheet rounds Total Cost to the agora; on a ₪10 holding that moved the average by a cent (QA 31 Dec 2026).
+    const exact = ISRAELI_TICKERS.includes(row.name) ? NaN : cost * window.lastFxRate;
+    if(Math.abs(exact - row.cost) <= 0.02){ row.cost = exact; row.ret = (row.value - exact) / exact * 100; }
     const k = row.cost / cost;   // ILS per unit of native cost -- follows the Tracker's own Total Cost (ILS)
     row.lots = walked.map(x => ({
       shares: x.shares, buyDate: x.date, price: x.price, fee: x.fee, cost: x.costNative * k, costNative: x.costNative, realized: x.realized,
@@ -3818,7 +3822,7 @@ function portfolioLastSessionUsd(){
   const ks = Object.keys(c).filter(k => k <= il.endKey && typeof c[k].il === 'number' && uL[k] > 0 && uF[k] > 0).sort().reverse();
   if(ks.length < 2 || ks[0] !== us.endKey) return null;
   const v = k => (((window.ilDaySettle || {})[k] || c[k].il) + uL[k]) / uF[k];   // ilDaySettle: the ₪ day change's own closes
-  return {end: v(ks[0]), start: v(ks[1])};
+  return {end: v(ks[0]), start: v(ks[1]) + usTradesAtClose(ks[1], ks[0])};
 }
 function splitByMarket(rows){
   const isIL = r => ISRAELI_TICKERS.includes(r.name);
@@ -4335,11 +4339,12 @@ function universeTargetsHtml(){
     </tr>`;
   }).join('');
   return `<p class="ur-intro">The price you'd buy at, closest first. Saved on this device only; nothing is ever ordered.</p>
-    <form class="ut-add">
+    <form class="ut-add" novalidate>
       <label>Ticker<select name="t" required>${opts}</select></label>
-      <label>Buy at<input name="p" type="number" min="0" step="any" required inputmode="decimal" placeholder="price"></label>
+      <label>Buy at<input name="p" type="number" min="0" step="any" required inputmode="decimal" placeholder="price" aria-describedby="utMsg"></label>
       <label class="ut-why-in">Why (optional)<input name="w" type="text" maxlength="80" placeholder="e.g. fills the Defensive gap"></label>
       <button type="submit">Add target</button>
+      <div id="utMsg" class="ut-msg" role="alert"></div>
     </form>
     ${rows.length ? `<div class="x-scroll"><table class="ut-table"><thead><tr><th>Ticker</th><th>Pulse</th><th class="num">Price</th><th class="num">Target</th><th>Distance</th><th>Why</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`
       : '<p class="ur-intro">No targets yet. Pick a ticker and the price you would buy it at.</p>'}`;
@@ -4382,7 +4387,12 @@ function renderUniverseView(){
   if(form) form.addEventListener('submit', e => {
     e.preventDefault();
     const t = form.t.value, p = parseFloat(form.p.value);
-    if(!universeRows.some(u => u.ticker === t) || !(p > 0)) return;
+    const h = (window.lastRows || []).find(x => x.name === t), last = uniLastClose(t), px = h && h.price > 0 ? h.price : last ? last.px : NaN;
+    const bad = !universeRows.some(u => u.ticker === t) ? 'Pick a ticker from the list.' : !(p > 0) ? 'Enter a price above 0.'
+      : p > px * 10 ? `That is more than 10 times ${t}'s price now (${uniMoney(t, px)}). Check the number.` : '';
+    form.querySelector('.ut-msg').textContent = bad;
+    form.p.setAttribute('aria-invalid', String(!!bad));
+    if(bad){ form.p.focus(); return; }
     const all = uniTargets(); all[t] = {price: p, why: form.w.value.trim().slice(0, 80)}; saveUniTargets(all);
     renderUniverseView();
   });
@@ -5536,7 +5546,7 @@ function renderMarketDetailHeader(marketKey){
       const today = dayKeyOf(Date.now());
       const past = Object.keys(window.usDayLast).filter(k => k < today).sort();
       if (past.length >= 2) {
-        const val = window.usDayLast[past[past.length - 1]], prior = window.usDayLast[past[past.length - 2]];
+        const val = window.usDayLast[past[past.length - 1]], prior = usPrevIls(past[past.length - 2], past[past.length - 1]);
         seg = {...seg, value: val, gain: val - prior, pct: prior ? (val - prior) / prior * 100 : 0};
         usPrevOverride = prior;
         fxDays = past.slice(-2);
@@ -6114,9 +6124,9 @@ function renderPortfolioHeader(){
     const pk = Object.keys(window.ilDaySettle).filter(k => k < dk && window.usDayLast[k] !== undefined).sort();
     if (pk.length >= 2) {
       const a = pk[pk.length - 1], b = pk[pk.length - 2];
-      const v1 = window.ilDaySettle[a] + window.usDayLast[a], v0 = window.ilDaySettle[b] + window.usDayLast[b];
+      const usB = usPrevIls(b, a), v1 = window.ilDaySettle[a] + window.usDayLast[a], v0 = window.ilDaySettle[b] + usB;
       const fx = window.usDayLastFx || {};
-      pfParts = {now: {il: window.ilDaySettle[a], us: window.usDayLast[a], fx: fx[a], day: a}, prev: {il: window.ilDaySettle[b], us: window.usDayLast[b], fx: fx[b], day: b}};
+      pfParts = {now: {il: window.ilDaySettle[a], us: window.usDayLast[a], fx: fx[a], day: a}, prev: {il: window.ilDaySettle[b], us: usB, fx: fx[b], day: b}};
       totals = {...totals, totalValue: v1, dayGain: v1 - v0, dayGainPct: v0 ? (v1 - v0) / v0 * 100 : 0};
       if (window.ilDaySettleT && window.ilDaySettleT[b]) ilPrevTs = new Date(window.ilDaySettleT[b]);
     }
@@ -6252,7 +6262,7 @@ function renderPortfolioHeader(){
       return rawRows.map(r => ({t: r.t, v: shIl * r.il + shUs * (typeof r.us === 'number' ? r.us : flatUs)}));
     };
     chartCtx = {
-      holdings: rows, liveValue: totals.totalValue, noSync: true,
+      holdings: rows, liveValue: totals.totalValue, noSync: true, logHoldings: allRows, logShare: il => il ? shIl : shUs,   // its 5D line is a share of the whole log
       fetchIntradayRaw: brokerRaw, dayRangeForDate: getCombinedDayRangeForDate,
       renderDay: () => renderIntradayChart(totals.totalValue - totals.dayGain, brokerRaw, getCombinedDayRangeMs(), totals.totalCost, getCombinedDayRangeForDate, [
         {id:'chTaseStatus', label:'TASE', isOpen: getTaseStatus(), nextOpenMsFn: getNextTaseOpenMs, nextCloseMsFn: getTaseCloseMs},
@@ -6267,9 +6277,10 @@ function renderPortfolioHeader(){
   }
   attachHoverTooltip(document.getElementById('mdDayChangeAsOf'), () => {
     const prevClose = totals.totalValue - totals.dayGain;
-    const ilPart = typeof window.lastCloseIL === 'number' ? window.lastCloseIL : null;
-    const usPart = typeof window.lastCloseUS === 'number' ? window.lastCloseUS : null;
-    const rate = typeof window.lastCloseFxRate === 'number' ? window.lastCloseFxRate : null;
+    const closeOk = typeof window.ilCloseIls === 'number' && typeof window.usCloseUsd === 'number' && window.usCloseFx > 0;
+    const ilPart = closeOk ? window.ilCloseIls : typeof window.lastCloseIL === 'number' ? window.lastCloseIL : null;
+    const usPart = closeOk ? window.usCloseUsd * window.usCloseFx : typeof window.lastCloseUS === 'number' ? window.lastCloseUS : null;
+    const rate = closeOk ? window.usCloseFx : typeof window.lastCloseFxRate === 'number' ? window.lastCloseFxRate : null;
     // A replayed session (markets closed) lists its own two values by market (4 Nov 2026: it listed the home page's close
     // references, ₪547,832 at 3.1730, under a Nov 2 prev. close they weren't part of). Open markets keep the old lines.
     const dayLbl = k => new Date(k + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
@@ -6286,7 +6297,7 @@ function renderPortfolioHeader(){
       <div>&minus; Prev. close: ${fmt(prevClose)}</div>
       <div style="margin-top:2px;">= <span class="${totals.dayGain>=0?'up':'down'}">${totals.dayGain>=0?'+':'−'}${fmt(Math.abs(totals.dayGain))} (${sgnPct(totals.dayGainPct)})</span></div>
       ${breakdown}
-      <div style="margin-top:6px; color:var(--muted); font-size:12px;">Prev. close is each market's closing value from IntradayLog: USA's close row, frozen at that moment (never recalculated with today's live rate), and TASE's official close.</div>`;
+      <div style="margin-top:6px; color:var(--muted); font-size:12px;">Prev. close is each market's closing value from IntradayLog: USA's close row, frozen at that moment (never recalculated with today's live rate), and TASE's official close.</div>${usTradesNote()}`;
   });
   if(yesterdayUsdTotal !== null) attachHoverTooltip(document.getElementById('mdUsdRate'), () => {
     const fmtUsd = n => "$" + Math.round(n).toLocaleString('en-US');
@@ -6295,7 +6306,7 @@ function renderPortfolioHeader(){
     const breakdown = (todayIlUsd !== null && yesterdayIlUsd !== null) ? `
       <div style="margin-top:6px; padding-top:6px; border-top:1px solid var(--line);">
         <div>Israeli (TASE): ${fmtUsd(todayIlUsd)} &rarr; was ${fmtUsd(yesterdayIlUsd)} (&divide; USD/ILS ${window.lastFxRate.toFixed(4)} today, ${window.lastCloseFxRate.toFixed(4)} at close)</div>
-        <div>USA: ${fmtUsd(todayUsdTotal - todayIlUsd)} &rarr; was $${Math.round(window.lastCloseUSD).toLocaleString('en-US')} (real, recorded at the close)</div>
+        <div>USA: ${fmtUsd(todayUsdTotal - todayIlUsd)} &rarr; was $${Math.round(window.lastCloseUSD).toLocaleString('en-US')} (at the close)</div>
       </div>` : '';
     return `<b>How market value (USD) is calculated</b>
       <div>Today's total: ${fmtUsd(todayUsdTotal)}</div>
@@ -6371,8 +6382,8 @@ function applyPortfolioTab(){
 // The range charts use the same flows (23 Dec 2026); inUsd: the USA window in dollars, no rate.
 function perfFlows(ph, rows, left, inUsd){
   const fx = ph.cols['USDILS'] || [];
-  return rows.filter(h => ph.cols[h.name] && !left.has(h.name)).flatMap(h => (h.lots || [h]).map(l => {
-    const ms = l.buyDate ? new Date(l.buyDate).getTime() : NaN, col = ph.cols[h.name];
+  return rows.filter(h => !left.has(h.name)).flatMap(h => (h.lots || [h]).map(l => {
+    const ms = l.buyDate ? new Date(l.buyDate).getTime() : NaN, col = ph.cols[h.name] || [];   // none yet: a ticker bought today
     if(isNaN(ms) || isNaN(l.shares)) return null;
     const k0 = ph.dates.findIndex(t => t >= ms);   // the first day the series counts this lot
     const k = k0 < 0 ? ph.dates.length - 1 : k0;   // bought after the last close (today): the latest prices
@@ -6389,6 +6400,15 @@ function perfFlows(ph, rows, left, inUsd){
     const v = l.shares > 0 && paid > 0 && ph.dates.length && ms >= ph.dates[0] ? paid : atClose;
     return isNaN(v) ? null : {ms: k0 < 0 ? ms : ph.dates[k], v};
   })).filter(Boolean);
+}
+// The 5D chart's money in and out for one market. Its line is the log's, which held tickers sold out since; their trades are no
+// longer in Holdings Trades, so they come from Transactions History (QA 31 Dec 2026: a sale read as a loss).
+function logFlows(ph, holdings, il, inUsd){
+  const held = new Set((window.lastRows || []).map(h => h.name)), fx = ph.cols['USDILS'] || [];
+  const rateOn = ms => { let v = NaN; for(let i = 0; i < ph.dates.length; i++){ if(!isNaN(fx[i])) v = fx[i]; if(ph.dates[i] >= ms) break; } return v; };
+  return perfFlows(ph, holdings.filter(h => ISRAELI_TICKERS.includes(h.name) === il), new Set(), inUsd)
+    .concat(allTrades().filter(r => !held.has(r.t) && (r.cur === 'ILS') === il).map(r => ({ms: r.ms, v: (r.act === 'Buy' ? r.amt + r.fee : -r.amt) * (il || inUsd ? 1 : rateOn(r.ms))})))
+    .filter(f => isFinite(f.v));
 }
 function perfMonths(points, flows){
   const lots = flows.map(f => ({ms: f.ms, cost: f.v}));
@@ -6486,7 +6506,7 @@ async function renderPerformanceTab(opts){
   area.innerHTML = picker + `<div class="perf-sum">${done.length ? `<b>${upN} of ${done.length}</b> full months were up (${(upN / done.length * 100).toFixed(0)}%) · best: <b class="up">${MON[best.m]} ${best.y} ${pc(best.ret)}</b> · worst: <b class="down">${MON[worst.m]} ${worst.y} ${pc(worst.ret)}</b>` : ''} <span class="has-help perf-how" style="cursor:help; color:var(--muted);">How it's calculated</span></div>
     <div class="perf-wrap"><table class="perf-table"><thead><tr><th></th>${MON.map(m => `<th>${m}</th>`).join('')}<th data-tip="yearHead" class="has-help" style="cursor:help;">Year</th><th data-tip="gainHead" class="has-help" style="cursor:help;">Gain</th></tr></thead><tbody>${body}</tbody></table></div>
     ${lastSmall ? `<div class="perf-note">Faded months (${smallMs.length}, the last in ${MON[lastSmall.m]} ${lastSmall.y}): the portfolio held under a tenth of today's value (${val(Math.max(...smallMs.map(m => m.endV)))} or less), so one holding or one commission moved them a lot. They are left out of the line above.</div>` : ''}
-    <div class="perf-note">* = month so far. A purchase counts at the shekels paid that day, so these gains include the dollar's move since each purchase; the chart's ranges count US purchases at today's rate, which is why its year-to-date figure differs.${left.size ? ` Left out (no matching price history): ${[...left].join(', ')}.` : ''}</div>`;
+    <div class="perf-note">* = month so far. A purchase counts at the shekels paid that day, so these gains include the dollar's move since each purchase; the chart's year-to-date gain starts at the year's first close, this grid at the last close before the year, so the two differ by that day's move.${left.size ? ` Left out (no matching price history): ${[...left].join(', ')}.` : ''}</div>`;
   tips.yearHead = `<b>Year %</b>What you made on your money: the year's gain ÷ (the value at the start of the year + the money you added during it).<div style="margin-top:6px; color:var(--muted); font-size:12px;">Money added late in a year still counts in full, so that year's % looks smaller. It is not the months multiplied together; that figure is in each year's tooltip.</div>`;
   tips.gainHead = `<b>Gain</b>The year's gain in shekels: end value − start value − net new money. A purchase counts at the shekels you paid that day, commission included (a USA purchase: its dollar cost × that day's USD/ILS).<div style="margin-top:6px; color:var(--muted); font-size:12px;">So it includes the dollar's move against the shekel since each purchase. The heatmap's "Total return" leaves the currency out (it prices your dollar cost at today's rate), which is why the two can differ for a USA holding, even in sign.</div>`;
   area.querySelectorAll('[data-tip]').forEach(td => attachHoverTooltip(td, () => tips[td.dataset.tip]));
@@ -7579,11 +7599,7 @@ async function loadNetWorthYear(year){
     renderNetWorthBody({...nw, behind}, crossYearPrev, crossYearAgo);
   } catch(err){
     if(stale()) return;
-    body.innerHTML = `
-      <div style="font-family:var(--sans); color:var(--down-ink); font-size:13px; line-height:1.8; padding:12px 0 24px;">
-        Could not load the${year?' '+year:''} Net Worth sheet (${err.message}).
-      </div>
-    `;
+    loadFailed(body, 'your net worth', err, () => loadNetWorthYear(year));
   }
 }
 
@@ -8578,6 +8594,11 @@ function renderReceipts(area){
   });
 }
 
+// A window whose data didn't come: what failed, and a way to try again.
+function loadFailed(body, what, e, retry){
+  body.innerHTML = `<div class="pm-note" role="alert" style="color:var(--down-ink);">Could not load ${what} (${String(e.message).replace(/[<>&]/g, '')}). Check the connection; Diagnostics shows where it breaks.<br><button type="button" class="pay-btn load-retry" style="margin-top:12px;">Try again</button></div>`;
+  body.querySelector('.load-retry').addEventListener('click', retry);
+}
 async function openPaymentsDetail(){
   document.getElementById('marketDetailTitle').textContent = 'Bills & Contracts';
   document.getElementById('marketDetailSubtitle').textContent = 'Recurring bills and the contracts behind them';
@@ -8596,7 +8617,7 @@ async function openPaymentsDetail(){
     renderPayments();
     if(!contractsList) fetchContracts().then(l => { if(!contractsList){ contractsList = l; refreshPayTabs(); } }).catch(() => {});
   } catch(e){
-    body.innerHTML = `<div class="pm-note" style="color:var(--down-ink);">Could not load the Payments spreadsheet (${String(e.message).replace(/[<>&]/g, '')}). Diagnostics shows whether the proxy is reachable.</div>`;
+    loadFailed(body, 'your bills', e, openPaymentsDetail);
   }
 }
 // Which months each payee's bills cover. The cadence is the payee's usual gap between billed
@@ -8851,7 +8872,10 @@ function renderPayments(){
   // Review 16 Nov 2026: compare with the year before only when the records cover most of it (a partial year gave +1,308%).
   // The earlier year must be about as well recorded as this one: 10 of its months for the total, 60% as many bills for a category.
   const prevArr = past.filter(inPrev12);
-  const vs12 = prev12 && new Set(prevArr.map(p => monthKey(p.charge))).size >= 10 ? (last12 - prev12) / prev12 * 100 : NaN;
+  // And every payee that matters (5% of the year or more) had its bills then too (QA 31 Dec 2026: +65% on 1 January, most payees new).
+  const nOf = (arr, payee) => arr.filter(p => p.payee === payee).length, arr12 = past.filter(in12);
+  const samePayees = [...new Set(arr12.map(p => p.payee))].every(x => sum(arr12.filter(p => p.payee === x)) < last12 * 0.05 || nOf(prevArr, x) >= nOf(arr12, x) * 0.6);
+  const vs12 = prev12 && samePayees && new Set(prevArr.map(p => monthKey(p.charge))).size >= 10 ? (last12 - prev12) / prev12 * 100 : NaN;
   // Top row (redesign 24 Nov 2026, canvas "Bills & Contracts redesign"): what you spent this month, what you pay next,
   // whether anything is missing, and the last 12 months. Each figure comes from the same lists as the panels below.
   const ups = paidNow.map(p => { const prev = past.filter(x => x.payee === p.payee && x.charge < p.charge).sort((a, b) => b.charge - a.charge)[0];
@@ -9413,7 +9437,7 @@ async function openShoppingDetail(){
     renderShopping();
     if(!receiptsList) fetchReceipts().then(l => { if(!receiptsList){ receiptsList = l; refreshPayTabs(); } }).catch(() => {});
   } catch(e){
-    body.innerHTML = `<div class="pm-note" style="color:var(--down-ink);">Could not load the Shopping tab (${String(e.message).replace(/[<>&]/g, '')}). Run updateShopping() in the Payments spreadsheet's Apps Script.</div>`;
+    loadFailed(body, 'your purchases', e, openShoppingDetail);
   }
 }
 
@@ -10260,7 +10284,7 @@ function usaTipHtml(){
   return `<div><b>USA</b> = your US holdings in shekels.</div>`
     + `<div style="margin-top:4px;">Actual: <span style="color:${col}; font-weight:700;">${isFinite(usd) ? fmtUsd(usd) : '—'}</span> at USD/ILS <span style="color:${rateCol}; font-weight:700;">${typeof rate === 'number' ? rate.toFixed(4) : '—'}</span> = <span style="color:${ilsCol}; font-weight:700;">${isFinite(actualIls) ? ils(actualIls) : '—'}</span></div>`
     + `<div style="margin-top:4px;">USA close, ${closeLbl}: <b>${isFinite(closeUsd) ? fmtUsd(closeUsd) : '—'}</b> at USD/ILS <b>${hasClose ? closeRate.toFixed(4) : 'not recorded yet'}</b> = <b>${isFinite(closeIls) ? ils(closeIls) : '—'}</b></div>`
-    + `<div style="margin-top:4px; color:var(--muted);">The day change is the change since that close, from the rate and any US price moves.</div>`;
+    + `<div style="margin-top:4px; color:var(--muted);">The day change is the change since that close, from the rate and any US price moves.</div>` + usTradesNote();
 }
 function attachUsTipPopup(el){
   if(!el) return;
@@ -10468,7 +10492,7 @@ function findPriorClose(y, m, d, market){
   // USA: the previous Israel day's last logged reading (its end-of-day close), not the older recorded close (22 Oct 2026).
   if (market === 'us' && window.usDayLast) {
     const ks = Object.keys(window.usDayLast).filter(k => k < sessionKey).sort().reverse();
-    if (ks.length) return window.usDayLast[ks[0]];
+    if (ks.length) return usPrevIls(ks[0], sessionKey);
   }
   // TASE: the previous session's 18:30 settle from the log, the same close the window header uses (27 Oct 2026: the
   // recorded-close table had taken in a weekend price change, so the replayed chart's Prev. close was ₪46 off the header).
@@ -10682,7 +10706,7 @@ function refreshUsPrevFromLog(){
   const today = new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Jerusalem'});
   const pk = Object.keys(window.usdDayLast || {}).filter(k => k < today).sort();
   const idx = usLastSessionFreeze() && pk.length >= 2 ? pk.length - 2 : pk.length - 1;
-  if (idx >= 0) { window.lastCloseUSD = window.usdDayLast[pk[idx]]; window.lastCloseUSTs = new Date(window.usdDayLastT[pk[idx]]); }
+  if (idx >= 0) { window.lastCloseUSD = usPrevDollars(pk[idx], pk[idx + 1] || today); window.lastCloseUSTs = new Date(window.usdDayLastT[pk[idx]]); }
 }
 function usLastSessionFreeze(){
   // Today's USA open, worked out from New York's 09:30 (24 Oct 2026): 16:30 Israel most of the year, but 15:30 in the weeks
@@ -10854,12 +10878,7 @@ async function fetchIntradayLogRows(){
   window.usdDayLast = {};
   window.usdDayLastT = {};
   sessionRows.forEach(r => { if (typeof r.usd === 'number' && r.usd > 0) { const k = ilParts(r.t).day; window.usdDayLast[k] = r.usd; window.usdDayLastT[k] = r.t; } });
-  {
-    const todayK = new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Jerusalem'});
-    const pastK = Object.keys(window.usdDayLast).filter(k => k < todayK).sort();
-    const idx = usLastSessionFreeze() && pastK.length >= 2 ? pastK.length - 2 : pastK.length - 1;
-    if (idx >= 0) { window.lastCloseUSD = window.usdDayLast[pastK[idx]]; window.lastCloseUSTs = new Date(window.usdDayLastT[pastK[idx]]); }
-  }
+  refreshUsPrevFromLog();
   // The USA close rate and dollars (the 23:55 reading of the last session, until today's is logged): set on every log
   // load, not only when the chart is redrawn, so the USA window and tooltip don't fall back to the old 23:00 close (22 Oct 2026).
   {
@@ -10873,7 +10892,7 @@ async function fetchIntradayLogRows(){
     // day before today: on a weekend that stepped back past Friday to Thursday (24 Oct 2026).
     const todayKey = ilDayKey(Date.now());
     const closeRd = dayOver && !isWeekendIL(Date.now()) ? lastOfDay(todayKey) : sessionRows.filter(r => ilDayKey(r.t) !== todayKey && typeof r.fx === 'number').pop();
-    if(closeRd) { window.usCloseFx = closeRd.fx; window.usCloseTs = new Date(closeRd.t); if(typeof closeRd.usd === 'number') window.usCloseUsd = closeRd.usd; }
+    if(closeRd) { window.usCloseFx = closeRd.fx; window.usCloseTs = new Date(closeRd.t); if(typeof closeRd.usd === 'number'){ window.usCloseTrades = usTradesAtClose(ilDayKey(closeRd.t), todayKey); window.usCloseUsd = closeRd.usd + window.usCloseTrades; } }
     window.usWeekendFx = closeRd ? weekendFinalFx(rows, closeRd.t) : null;
     if(window.usWeekendFx) window.usCloseFx = window.usWeekendFx.fx;
   }
@@ -11605,7 +11624,7 @@ const fmtUsd0 = n => '$' + Math.round(n).toLocaleString('en-US');
 function priorUsdClose(y, m, d){
   const pad = n => String(n).padStart(2, '0'), key = `${y}-${pad(m)}-${pad(d)}`;
   const ks = Object.keys(window.usdDayLast || {}).filter(k => k < key).sort();
-  return ks.length ? window.usdDayLast[ks[ks.length - 1]] : null;
+  return ks.length ? usPrevDollars(ks[ks.length - 1], key) : null;
 }
 // IntradayLog's dollar column (E) as the chart value.
 async function fetchUsdIntradayRaw(){
@@ -11802,21 +11821,31 @@ async function renderRangeChart(ctx, range){
       });
       const days = [...new Set(inSession.map(p => dayKey(p.t)))].sort().slice(-5);
       pts = inSession.filter(p => days.includes(dayKey(p.t)));
-      // Only when something was bought or sold in these days; counted from the start of its day, as the log's value is.
-      if(pts.length && ctx.holdings.some(h => (h.lots || [h]).some(l => l.buyDate && new Date(l.buyDate).getTime() > pts[0].t)))
-        flows = perfFlows(await fetchPriceHistory(), ctx.holdings, new Set(), !!ctx.usd).map(f => ({ms: new Date(f.ms).setHours(0,0,0,0), v: f.v}));
+      // Counted from the start of its day, as the log's value is; the first day's right after the first reading, taken before it.
+      if(pts.length){
+        const [ph] = await Promise.all([fetchPriceHistory(), txHist ? null : loadTxHistory()]);
+        const first = new Date(pts[0].t).setHours(0,0,0,0), all = ctx.logHoldings || ctx.holdings;
+        flows = [true, false].filter(il => mk5 === null || (mk5 === 'il') === il).flatMap(il => logFlows(ph, all, il, !!ctx.usd).map(f => {
+          const day = new Date(f.ms).setHours(0,0,0,0);
+          return {ms: day === first ? pts[0].t + 1 : day, v: f.v * (ctx.logShare ? ctx.logShare(il) : 1)};
+        }));
+      }
       if(days.length < 5) note = `IntradayLog currently holds ${days.length} trading day${days.length===1?'':'s'}; 5D fills in as more days are logged.`;
     } else {
       const ph = await fetchPriceHistory();
       const {points, missing, mismatched} = buildDailyValueSeries(ph, ctx.holdings, !!ctx.usd);
-      flows = perfFlows(ph, ctx.holdings, new Set([...missing, ...mismatched]), !!ctx.usd);
+      const left = new Set([...missing, ...mismatched]);
+      flows = perfFlows(ph, ctx.holdings, left, !!ctx.usd);
       const today = new Date(); today.setHours(12,0,0,0);
+      // The live last point includes them, the past points don't: their value today is not gain (as Performance leaves them out).
+      const leftV = ctx.holdings.filter(h => left.has(h.name)).reduce((a, h) => a + ((ctx.usd ? h.valueUsd : h.value) || 0), 0);
+      if(leftV) flows.push({ms: today.getTime(), v: leftV});
       const series = points.filter(p => new Date(p.t).toDateString() !== today.toDateString());
       if(typeof ctx.liveValue === 'number' && !isNaN(ctx.liveValue)) series.push({t: today.getTime(), v: ctx.liveValue});
       const start = chartRangeStartMs(range);
       pts = series.filter(p => p.t >= start);
       note = 'Past values: current share counts × each day\'s close, from each holding\'s Buy Date.'
-        + (missing.length ? ` No price history for ${missing.join(', ')}.` : '')
+        + (missing.length ? ` No price history yet for ${missing.join(', ')}: not in the gain.` : '')
         + (mismatched.length ? ` Left out — price history doesn't match the Tracker's price (check the symbol in the History tab): ${mismatched.join(', ')}.` : '');
     }
   } catch(e){
@@ -12065,7 +12094,7 @@ async function renderHomeDay(rows, totals){
         const dk = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
         const ilK = Object.keys(window.ilDaySettle || {}).filter(k => k < dk).sort().pop();
         const usK = Object.keys(window.usDayLast || {}).filter(k => k < dk).sort().pop();
-        const il = ilK ? window.ilDaySettle[ilK] : findPriorClose(y, m, d, 'il'), us = usK ? window.usDayLast[usK] : findPriorClose(y, m, d, 'us');
+        const il = ilK ? window.ilDaySettle[ilK] : findPriorClose(y, m, d, 'il'), us = usK ? usPrevIls(usK, dk) : findPriorClose(y, m, d, 'us');
         if(typeof il === 'number' && typeof us === 'number') prevClose = il + us;
         log = l; range = r;
         label = new Date(r.open).toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
@@ -12159,6 +12188,26 @@ function taseOfficialPrev(rows){
   if(!il.length || !il.every(r => r.price > 0 && r.prevClose > 0 && r.value > 0)) return null;
   return il.reduce((a, r) => a + r.value * r.prevClose / r.price, 0);
 }
+// Shares bought or sold since a close aren't the day's gain (QA 31 Dec 2026, owner: fix): the USA close counts them at their own
+// previous close, as TASE's official close does. Net dollars of the US trades dated after day `after`, up to day `upTo` (yyyy-mm-dd).
+// Sold-out tickers are in Transactions History only, so their sale counts once the broker's file is imported.
+function allTrades(){ return buildTxRows(txHist || [], window.txLinesByTicker || {}, window.lastRows || []).rows.filter(r => r.act === 'Buy' || r.act === 'Sell'); }
+function usTradesAtClose(after, upTo){
+  const key = ms => new Date(ms).toLocaleDateString('en-CA'), ph = _priceHistoryCache && _priceHistoryCache.data;
+  const shown = usSessionStartedToday() ? ymdIn('Asia/Jerusalem') : lastUsSessionKey();   // the session the sheet's prevClose belongs to
+  return allTrades().filter(r => r.cur !== 'ILS' && key(r.ms) > after && key(r.ms) <= upTo).reduce((a, r) => {
+    const h = (window.lastRows || []).find(x => x.name === r.t), col = ph && ph.cols[r.t];
+    let px = h && h.prevClose > 0 && h.prevClose !== h.price && key(r.ms) === shown ? h.prevClose : NaN;
+    for(let i = col ? col.length - 1 : -1; i >= 0 && isNaN(px); i--) if(col[i] > 0 && key(ph.dates[i]) < key(r.ms)) px = col[i];
+    if(!(px > 0)) px = r.price;
+    const v = r.shares * px;
+    return isFinite(v) ? a + (r.act === 'Buy' ? v : -v) : a;
+  }, 0);
+}
+// Day `b`'s closing USA value as the previous close of day `a`: in ₪ at b's rate, and in dollars.
+const usPrevIls = (b, a) => window.usDayLast[b] + usTradesAtClose(b, a) * ((window.usDayLastFx || {})[b] || 0);
+const usPrevDollars = (b, a) => window.usdDayLast[b] + usTradesAtClose(b, a);
+const usTradesNote = () => Math.abs(window.usCloseTrades || 0) >= 1 ? `<div style="margin-top:4px; color:var(--muted); font-size:12px;">The USA close includes ${window.usCloseTrades > 0 ? '+' : '−'}$${Math.round(Math.abs(window.usCloseTrades)).toLocaleString('en-US')} for shares bought or sold since, at their previous close, so that money isn't counted as gain.</div>` : '';
 function taseSessionStartedToday(){
   const wd = new Intl.DateTimeFormat('en-US', {timeZone: 'Asia/Jerusalem', weekday: 'short'}).format(new Date());
   return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(wd) && !isMarketHoliday('il') && Date.now() >= getTaseDayRangeMs().open;
@@ -12408,7 +12457,7 @@ function render(rows, totals){
   const prevHelp = document.getElementById('todayPrevClose');
   if(prevHelp) attachHoverTooltip(prevHelp, () => `<b>Previous close ${fmt(totals.totalValue - totals.dayGain)}</b>`
     + (window.usCloseTs ? (window.ilCloseTs ? `TASE ${ilCloseLabel(true)}<br>` : '') + `USA ${formatPrevCloseLabel(window.usCloseTs, true)}` : prevCloseReferenceLabel())
-    + (typeof window.usCloseFx === 'number' ? `<br>at USD/ILS ${window.usCloseFx.toFixed(4)}` : ''));
+    + (typeof window.usCloseFx === 'number' ? `<br>at USD/ILS ${window.usCloseFx.toFixed(4)}` : '') + usTradesNote());
   const noDollar = document.getElementById('todayNoDollar');
   if(noDollar) attachHoverTooltip(noDollar, () => noDollarTipHtml(rows, totals, fmt));
   // The Holdings card opens Market Universe (one click or two), never Portfolio; the other cards open Portfolio (23 Oct 2026).
@@ -13440,7 +13489,9 @@ async function doRefresh(){
     const rows = await fetchAndParseWithRetry(2, 2000);
     window.lastRows = rows;   // the TASE close is built from these rows' official previous closes (taseOfficialClose, 10 Nov 2026)
     // The log sets the USA close rate that the closed-market day change needs, so it lands before the first render (23 Oct 2026).
-    await Promise.all([applyTickerLogos(rows), fetchLastClose(), applyTransactionLots(rows), fetchBoiRates(), fetchExtraHolidays(), fetchIntradayLogRows().catch(()=>[])]);
+    await Promise.all([applyTickerLogos(rows), fetchLastClose(), applyTransactionLots(rows), fetchBoiRates(), fetchExtraHolidays(), fetchIntradayLogRows().catch(()=>[]),
+      Date.now() - txHistAt > 600000 ? loadTxHistory() : null]);
+    await fetchIntradayLogRows().catch(()=>[]);   // the closes again (from the kept text), now that the trades are in (usTradesAtClose)
     const totals = await applyTotalFallback(computeTotals(rows));
     render(rows, totals);
     const asOfText = 'Last refreshed ' + formatRefreshTimestamp(new Date());
