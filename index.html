@@ -2260,7 +2260,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798745604";
+const BUILD_ID = "1798746276";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -2629,8 +2629,8 @@ const DIAG_CHECKS = [
   }},
 
   {name: 'Dividends (Yahoo + Alpha Vantage)', run: async () => {
-    // What Dividends.gs wrote: header present, refreshed recently (its daily 08:00 trigger), and how
-    // many payment dates Alpha Vantage has confirmed vs still estimated. The browser never calls
+    // What Dividends.gs wrote: header present, refreshed recently (its daily 08:00 trigger), and Alpha Vantage
+    // answering. The browser never calls
     // Alpha Vantage itself -- its key lives only in Apps Script.
     const r = await diagFetch(DIVIDENDS_CSV_URL, diagAuth(), 20000);
     if(!r.res || !r.res.ok) return {status:'warn', ms:r.ms, detail:'No Dividends tab (or not readable) — in Apps Script run updateDividends() and installDividendsTrigger() (Dividends.gs).'};
@@ -2640,10 +2640,6 @@ const DIAG_CHECKS = [
     if(!data.length) return {status:'warn', ms:r.ms, detail:'The Dividends tab is empty — run updateDividends() in Apps Script.'};
     const src = data.map(x => String(x[4] || ''));
     const av = src.filter(s => /^alpha vantage$/i.test(s.trim())).length;
-    const est = src.filter(s => /estimat/i.test(s)).length;
-    const manual = src.filter(s => /manual/i.test(s)).length;
-    const tickers = new Set(data.map(x => String(x[0] || '').trim().toUpperCase())).size;
-    const avTickers = new Set(data.filter(x => /^alpha vantage$/i.test(String(x[4] || '').trim())).map(x => String(x[0]).trim().toUpperCase())).size;
     const newest = Math.max(...data.map(x => txDateMs(x[5])).filter(ms => !isNaN(ms)));
     const age = isFinite(newest) ? Date.now() - newest : NaN;
     const issues = [];
@@ -2651,8 +2647,7 @@ const DIAG_CHECKS = [
     // 14 days: a quiet week with no new ex-dates is normal (all 51 tickers had none 15-28 Oct 2026)
     if(!isNaN(age) && age > 14 * 86400000) issues.push(`no new rows for ${diagDuration(age)} — check the updateDividends trigger (Executions page); new dividends may simply not exist yet`);
     if(!av) issues.push('Alpha Vantage hasn\'t confirmed any payment date — run checkAlphaVantageKey() in Apps Script');
-    const detail = `${data.length} rows for ${tickers} tickers in the Dividends tab (it lists upcoming ones too; Portfolio → Transactions adds only payments received while holding) · Alpha Vantage confirmed ${av} payment date${av === 1 ? '' : 's'} (${avTickers} tickers), ${est} still estimated${manual ? `, ${manual} manual` : ''} (25 Alpha Vantage requests a day: the rest follow over the next days)`;
-    return {status: issues.length ? 'warn' : 'ok', ms:r.ms, detail: issues.length ? issues.join(' · ') + ' · ' + detail : detail + '.'};
+    return {status: issues.length ? 'warn' : 'ok', ms:r.ms, detail: issues.length ? issues.join(' · ') + '. Used for Psagot\'s average cost and gain.' : 'Up to date · used for Psagot\'s average cost and gain.'};
   }},
 
   {name: 'AI analysis (Gemini)', run: async () => {
