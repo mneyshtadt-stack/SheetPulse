@@ -464,6 +464,12 @@
   .ug-ends{display:flex; justify-content:space-between; font-size:12px; color:var(--muted);}
   .ug-key-px{display:inline-block; width:4px; height:12px; border-radius:2px; background:var(--ink); vertical-align:-1px;}
   .ug-key-cost{display:inline-block; width:10px; height:10px; border-radius:50%; border:2px solid var(--accent); vertical-align:-1px;}
+  .cf-table{border-collapse:collapse; width:100%; max-width:560px; margin-top:6px; font-family:var(--sans); font-size:14px; font-variant-numeric:tabular-nums;}
+  .cf-table th, .cf-table td{padding:8px 10px; text-align:right; border-bottom:1px solid var(--line); color:var(--ink); white-space:nowrap; cursor:default;}
+  .cf-table th:first-child{text-align:left; font-weight:500;} .cf-table thead th{font-size:12px; font-weight:600; color:var(--muted);}
+  .cf-table td.up{color:var(--up-ink);} .cf-table td.down{color:var(--down-ink);}
+  .cf-table .cf-key th, .cf-table .cf-key td{background:var(--hover); font-weight:700;}
+  .cf-note{margin:8px 0 18px; max-width:560px; font-family:var(--sans); font-size:12px; line-height:1.5; color:var(--muted);}
   #universeAlt:empty{display:none;}
   .um-wrap{overflow-x:auto;}
   .um-grid{display:grid; grid-template-columns:140px repeat(3, minmax(0, 1fr)); gap:8px; min-width:620px;}
@@ -2082,6 +2088,7 @@
     <div class="tm-controls">
       <div id="tmViewSwitch" class="tm-switch" role="group" aria-label="Holdings map layout"><button type="button" data-v="all">All holdings</button><button type="button" data-v="groups">By group</button></div>
       <div id="tmColorSwitch" class="tm-switch" role="group" aria-label="Color the map by"><button type="button" data-v="day">Day change</button><button type="button" data-v="ret">Total return</button></div>
+      <label class="usd-check" id="tmFoldLabel" title="Folds every holding under 1.5% of the portfolio into one &quot;Other&quot; tile"><input type="checkbox" id="tmFold"> Group small holdings</label>
       <button type="button" id="tmBack" hidden>All groups</button>
     </div>
     <div id="tmBar" aria-live="polite" hidden></div>
@@ -2252,7 +2259,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798730289";
+const BUILD_ID = "1798733087";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -4129,7 +4136,7 @@ function renderUniverseHolding(row){
   if(!row){ el.innerHTML = ''; return; }
   const r = pfEnrichHolding(row);
   const head = PF_COLS.map(c => `<th class="${c.key === 'name' ? '' : 'num'}">${c.label}</th>`).join('');
-  el.innerHTML = `<div class="uni-facts-phone">${universeFactsHtml(universeRows.find(u => u.ticker === row.name))}</div>${txFailHtml()}${universeGlanceHtml(r)}<div class="uh-title">Your holding</div>
+  el.innerHTML = `<div class="uni-facts-phone">${universeFactsHtml(universeRows.find(u => u.ticker === row.name))}</div>${txFailHtml()}${universeGlanceHtml(r)}${companyFiguresHtml(r)}<div class="uh-title">Your holding</div>
     <table class="md-holdings-table md-pf-table uh-table">
       <thead><tr><th class="expand-col"></th>${head}</tr></thead>
       <tbody>${pfHoldingRowsHtml(r).replace(/ style="display:none;"/g, '')}</tbody>
@@ -4143,6 +4150,7 @@ function renderUniverseHolding(row){
   el.querySelectorAll('td.pf-avg').forEach(c => { c.style.cursor = 'help'; attachHoverTooltip(c, () => avgCostExplainHtml(r)); });
   wirePfGainTips(el);
   fillUniverseRange(el.querySelector('.ug-range'), r);
+  el.querySelectorAll('[data-cftip]').forEach(s => attachHoverTooltip(s, () => `<b>${s.dataset.cftip}</b><div style="max-width:280px; margin-top:4px;">${CF_TIPS[s.dataset.cftip]}</div>`));
   if(pfNeedsUsdIls([r])) ensureUsdIlsHistory().then(() => {
     if(usdIlsHistory && universeCardTicker === row.name) renderUniverseHolding(row);
   });
@@ -4190,6 +4198,42 @@ async function fillUniverseRange(box, r){
       ${isFinite(cost) ? `<span class="ug-cost" style="left:${pos(cost)}"></span>` : ''}<span class="ug-px" style="left:${pos(r.price)}"></span></div>
     <div class="ug-ends"><span>Low ${money(Math.min(...closes))}</span><span>High ${money(Math.max(...closes))}</span></div>
     <div class="ug-sub"><span class="ug-key-px"></span> price ${money(r.price)}${isFinite(cost) ? ` &nbsp;<span class="ug-key-cost"></span> your average cost ${money(cost)}` : ''}</div>`;
+}
+
+// "Company figures" (owner, 31 Dec 2026): a single company's price, sales, profit, EPS and P/E, two years ago and now.
+// From the "Fig ..." columns of Investment Universe, kept by CompanyFigures.gs (3 companies a day, from Alpha Vantage);
+// funds have none.
+let companyFigures = {};
+const CF_TIPS = {   // the same words as the header notes in the sheet (CF_NOTES)
+  'Share price': 'The price of one share two years ago (adjusted for share splits) and now.',
+  'Revenue': 'Revenue: all the money the company received from customers in 12 months, before any costs. Growing = it sells more.',
+  'Net income': 'Net income: the profit left after all costs, interest and taxes in 12 months. Negative = a loss. It can jump because of one-off items.',
+  'Net margin': 'How much of each $100 of revenue stays as profit: net income ÷ revenue. 20% = $20 of profit. Higher is better; compare companies of the same kind.',
+  'Free cash flow': 'Free cash flow: the cash left after running the business and buying equipment and buildings. It can pay dividends, buybacks and debt. Empty for banks and brokers, where it means little.',
+  'EPS': 'EPS (earnings per share): the profit for one share in 12 months, without one-off items, in US dollars. Growing = each share earns more. Empty when the source is not reliable (after a share split, for example).',
+  'P/E': 'Price ÷ EPS: how many dollars you pay for $1 of yearly profit. Lower = cheaper for the same profit; higher = the market expects more growth. "loss" = there was no profit to compare with.'};
+function companyFiguresHtml(r){
+  const cat = (universeRows.find(u => u.ticker === r.name) || {}).category || '';
+  if(!cat || /\b(ETF|Fund|CEF)\b/i.test(cat) || !Object.keys(companyFigures).length) return '';
+  const wrap = t => `<div class="uh-title">Company figures</div>${t}`, f = companyFigures[r.name];
+  if(!f || !f['Fig Period']) return wrap(`<p class="cf-note">${f ? 'No figures: the data source has none for this company.' : 'Not read yet: 3 companies are read each day, so all are in within about 9 days.'}</p>`);
+  const v = k => { const t = String(f['Fig ' + k] || '').replace(/,/g, ''); return t === '' ? NaN : Number(t); }, pair = k => [v(k + ' 2Y ago'), v(k)];
+  const cur = f['Fig Currency'] === 'USD' ? '$' : f['Fig Currency'] + ' ', sign = n => n < 0 ? '−' : '';
+  const big = n => { const a = Math.abs(n); return sign(n) + cur + (a >= 1e9 ? (a / 1e9).toFixed(1) + 'B' : Math.round(a / 1e6) + 'M'); };
+  const per = n => sign(n) + '$' + Math.abs(n).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const rev = pair('Revenue'), net = pair('Net income'), eps = pair('EPS');
+  const price = [v('Price 2Y ago'), r.price > 0 ? r.price : NaN], pe = price.map((p, i) => p / eps[i]);
+  // Change in %, only between two positive numbers; percentages change in points; P/E is colored by neither good nor bad.
+  const pct = ([a, b]) => a > 0 && b > 0 ? {t: sgnPct((b / a - 1) * 100, 0), c: b >= a ? 'up' : 'down'} : {t: '—', c: ''};
+  const margin = net.map((n, i) => n / rev[i] * 100), pts = margin[1] - margin[0];
+  const rows = [['Share price', price, per, pct(price)], ['Revenue', rev, big, pct(rev)], ['Net income', net, big, pct(net)],
+    ['Net margin', margin, n => sign(n) + Math.abs(n).toFixed(1) + '%', isFinite(pts) ? {t: (pts < 0 ? '−' : '+') + Math.abs(pts).toFixed(1) + ' pts', c: pts >= 0 ? 'up' : 'down'} : {t: '—', c: ''}],
+    ['Free cash flow', pair('Free cash flow'), big, pct(pair('Free cash flow'))], ['EPS', eps, per, pct(eps), 1],
+    ['P/E', pe, n => n > 0 ? n.toFixed(1) + 'x' : 'loss', {...pct(pe), c: ''}, 1]].filter(x => x[1].some(isFinite));
+  const month = t => /^\d{4}-\d\d$/.test(t) ? new Date(t + '-15').toLocaleDateString('en-US', {month: 'short', year: 'numeric'}) : '—';
+  return wrap(`<table class="cf-table"><thead><tr><th></th><th>2 years ago</th><th>Now</th><th>Change</th></tr></thead><tbody>${rows.map(([k, p, fmt, ch, key]) =>
+    `<tr${key ? ' class="cf-key"' : ''}><th scope="row"><span class="has-help" style="cursor:help;" data-cftip="${k}">${k}</span></th>${p.map(n => `<td>${isFinite(n) ? fmt(n) : '—'}</td>`).join('')}<td class="${ch.c}">${ch.t}</td></tr>`).join('')}</tbody></table>
+    <p class="cf-note">Revenue to EPS: the 12 months to ${month(f['Fig Period'])} and to ${month(f['Fig Period 2Y ago'])}, from the company's reports. EPS = profit per share without one-off items. P/E = share price ÷ EPS.${eps.some(isFinite) ? '' : ' Left out here: the source has no reliable EPS for this company.'}</p>`);
 }
 
 // "Roles" view of Market Universe (15 Dec 2026, owner's pick 2 on the same canvas): tickers grouped by the first part
@@ -12417,8 +12461,9 @@ function render(rows, totals){
   let tmData = tmAll;
   {
     // Desktop (web) shows EVERY ticker as its own tile: the owner's rule (14 Nov 2026). Do not fold small holdings into
-    // "Other" there, whatever a design review says; only phones fold (under 1.5%).
-    const minShare = narrowTm ? 0.015 : 0;
+    // "Other" there, whatever a design review says; only phones fold (under 1.5%), or the owner's own "Group small
+    // holdings" checkbox (31 Dec 2026), off by default.
+    const minShare = narrowTm || document.getElementById('tmFold').checked ? 0.015 : 0;
     const tot = tmData.reduce((a, d) => a + d.value, 0) || 1;
     const small = tmData.filter(d => d.value / tot < minShare);
     if(small.length > 1){
@@ -12432,21 +12477,22 @@ function render(rows, totals){
   }
   const tmH = narrowTm ? Math.min(560, Math.max(420, Math.round(tmW * 1.5))) : Math.min(960, Math.round(Math.max(480, 12 * tmData.length) * 1100 / Math.max(tmW, 1)));
   tmEl.style.height = tmH + 'px';
-  // Owner, 25 Dec 2026: every ticker's name must be readable. So small holdings get a
-  // minimum tile area, raised step by step until every name fits; the tooltip keeps the real weight. Laid out in a narrower
-  // box and stretched back, because names need wide tiles, not tall ones.
+  // Owner, 25 Dec 2026: every ticker's name must be readable; the tooltip keeps the real weight. So every tile gets the same
+  // small area on top of its own, raised step by step until every name fits. On top, not as a minimum: the smallest holding
+  // stays the smallest tile (owner, 31 Dec 2026). Laid out in a narrower box and
+  // stretched back, because names need wide tiles, not tall ones; the stretch that needs the least extra area wins.
   const tmCtx = document.createElement('canvas').getContext('2d');
   tmCtx.font = '600 11px ' + getComputedStyle(document.body).getPropertyValue('--sans');
   const nameFits = n => n.x1 - n.x0 >= tmCtx.measureText(n.data.name).width + 8 && n.y1 - n.y0 >= 16;
-  const tmTot = tmData.reduce((a, d) => a + d.value, 0), stretch = narrowTm ? 1 : 1.5;
+  const tmTot = tmData.reduce((a, d) => a + d.value, 0);
   let root, minArea = 0;
-  for(; minArea <= 6000; minArea += 200){
+  fit: for(; minArea <= 6000; minArea += 50) for(const stretch of TM_STRETCH){
     const floor = tmTot * minArea / (tmW * tmH);
-    root = d3.hierarchy({children: tmData}).sum(d => d.value > 0 ? Math.max(d.value, floor) : 0)
+    root = d3.hierarchy({children: tmData}).sum(d => d.value > 0 ? d.value + floor : 0)
       .sort((a,b) => (a.data.isOther ? 1 : 0) - (b.data.isOther ? 1 : 0) || b.value - a.value || b.data.value - a.data.value);   // "Other" last
     d3.treemap().size([tmW / stretch, tmH]).paddingInner(2).paddingOuter(1)(root);
     root.each(n => { n.x0 = n.x0 * stretch - (stretch - 1); n.x1 = n.x1 * stretch + (stretch - 1); });   // keeps the gaps near 2 px
-    if(root.leaves().every(nameFits)) break;
+    if(root.leaves().every(nameFits)) break fit;
   }
   document.getElementById('tmMinNote').hidden = !minArea;
   root.leaves().forEach(n=>{
@@ -12845,6 +12891,7 @@ function syncTmControls(){
   const grouped = tmView === 'groups';
   for(const [id, v] of [['tmViewSwitch', tmView], ['tmColorSwitch', tmColor]])
     document.querySelectorAll(`#${id} button`).forEach(b => { b.classList.toggle('active', b.dataset.v === v); b.setAttribute('aria-pressed', String(b.dataset.v === v)); });
+  document.getElementById('tmFoldLabel').hidden = grouped || document.getElementById('treemap').clientWidth < 600;   // phones always fold
   document.getElementById('tmBar').hidden = !grouped;
   document.getElementById('tmBack').hidden = !(grouped && tmGroup);
   if(tmColor === 'ret'){
@@ -12855,7 +12902,9 @@ function syncTmControls(){
 function redrawHoldingsMap(){ document.getElementById('customTooltip').style.display = 'none'; if(window.lastRows && window.lastTotals) render(window.lastRows, window.lastTotals); }
 document.getElementById('tmViewSwitch').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmView = v; tmGroup = ''; redrawHoldingsMap(); });
 document.getElementById('tmColorSwitch').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmColor = v; redrawHoldingsMap(); });
+document.getElementById('tmFold').addEventListener('change', redrawHoldingsMap);
 document.getElementById('tmBack').addEventListener('click', () => { const g = tmGroup; tmGroup = ''; redrawHoldingsMap(); const h = [...document.querySelectorAll('#treemap .g-head')].find(b => b.dataset.g === g); if(h) h.focus({preventScroll: true}); });
+const TM_STRETCH = [1.5, 1, 1.2, 1.35, 1.65, 1.8, 2, 2.2, 2.5];   // tile shapes tried by both maps, the usual one first
 function drawGroupMap(el, data, book){
   const W = el.clientWidth, phone = W < 600, head = phone ? 44 : 28, by = {};
   const share = v => { const p = v / book * 100; return p < 0.1 ? 'under 0.1%' : p.toFixed(1) + '%'; };
@@ -12874,24 +12923,33 @@ function drawGroupMap(el, data, book){
     d3.treemap().size([Math.max(w, 1) / k, Math.max(h, 1)])(r);
     return r.leaves().map(n => ({d: n.data, x: x + n.x0 * k, y: y + n.y0, w: (n.x1 - n.x0) * k, h: n.y1 - n.y0}));
   };
-  // Small holdings get a minimum area, raised until every name fits, as on the other layout.
+  // Every box gets the same small area on top of its own, raised until every name fits, as on the other layout.
   let heads, tiles, height;
-  for(let min = 0; min <= 24000; min += 200){
+  fit: for(let min = 0; min <= 24000; min += 50) for(const outer of phone || tmGroup ? [1.5] : [1.5, 2, 1]) for(const k of TM_STRETCH){
     const floor = total * min / (W * H);
-    const gs = names.map(g => { const items = by[g].map(d => ({row: d, v: d.value, area: Math.max(d.value, floor)})); return {g, items, v: val(g), area: items.reduce((a, d) => a + d.area, 0)}; });
+    const gs = names.map(g => { const items = by[g].map(d => ({row: d, v: d.value, area: d.value + floor})); return {g, items, v: val(g), area: items.reduce((a, d) => a + d.area, 0)}; });
     let ok = true, places; height = H; heads = []; tiles = [];
     if(tmGroup) places = [{d: gs[0], x: 0, y: 0, w: W, h: H}];
     else if(phone){
       const sum = gs.reduce((a, g) => a + g.area, 0); let y = 0;
       places = gs.sort((a, b) => b.v - a.v).map(d => { const h = head + Math.max(48, d.area / sum * H), p = {d, x: 0, y, w: W, h}; y += h + 6; return p; });
       height = Math.ceil(y);
-    } else places = boxes(gs, 0, 0, W, H, 1.5);
+    } else {
+      // A group's title and gaps take room too: added to its area, so boxes in different groups keep one scale (31 Dec 2026).
+      const own = gs.map(d => d.area), sum = own.reduce((a, v) => a + v, 0);
+      places = boxes(gs, 0, 0, W, H, outer);
+      for(let i = 0; i < 4; i++){
+        const lost = p => p.w * (head + 6) + (p.h - head - 6) * 6, unit = sum / (W * H - places.reduce((a, p) => a + lost(p), 0));
+        places.forEach(p => { p.d.area = own[gs.indexOf(p.d)] + lost(p) * unit; });
+        places = boxes(gs, 0, 0, W, H, outer);
+      }
+    }
     places.forEach(p => {
       const top = tmGroup ? 0 : head, gap = tmGroup || phone ? 0 : 6;
       if(!tmGroup){ heads.push({...p, w: p.w - gap, h: head}); if(p.w - gap < tw(p.d.g) * 1.15 + 10) ok = false; }
-      boxes(p.d.items, p.x, p.y + top, p.w - gap, p.h - top - gap, 1.8).forEach(b => { b.w -= 2; b.h -= 2; tiles.push(b); if(b.w < tw(b.d.row.name) + 8 || b.h < (phone ? 24 : 18)) ok = false; });
+      boxes(p.d.items, p.x, p.y + top, p.w - gap, p.h - top - gap, k).forEach(b => { b.w -= 2; b.h -= 2; tiles.push(b); if(b.w < tw(b.d.row.name) + 8 || b.h < (phone ? 24 : 18)) ok = false; });
     });
-    if(ok) break;
+    if(ok) break fit;
   }
   el.style.height = height + 'px';
   document.getElementById('tmMinNote').hidden = false;
@@ -14064,6 +14122,8 @@ async function fetchUniverseRows(){
     });
   }
   if(!rows.length) throw new Error('No ticker rows found in the sheet');
+  companyFigures = {};
+  table.slice(1).forEach(r => { const t = safeLabel(r[col('Fig Ticker')]); if(t) companyFigures[t] = Object.fromEntries(headers.map((h, i) => [h, r[i]])); });
   // Holding names come from the sheet's Name column (16 Nov 2026: QSR, a new holding, had no name because names were only
   // a list in this page). The built-in list is the fallback until the sheet answers; the last answer is kept on the device.
   rows.forEach(u => { if(u.name) TICKER_NAME_MAP[u.ticker] = u.name; });
