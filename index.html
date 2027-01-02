@@ -1249,7 +1249,28 @@
   .tm-controls{display:flex; flex-wrap:wrap; gap:8px 12px; margin-top:12px;}
   .tm-controls [hidden], #tmBar[hidden], #tmPerfNote[hidden]{display:none;}
   #tmPerfNote{margin:10px 0 0;}
-  #tmMonthSwitch{flex-wrap:wrap;}
+  /* Performance tab (owner, 2 Jan 2027, design "Months show their result"): the years beside the tabs, every month with its
+     own result, and the map's layout choices behind View. */
+  .tm-head{display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:0 20px; margin-top:18px; border-bottom:1px solid var(--line);}
+  .tm-head .md-tabs{margin-top:0; border-bottom:0;}
+  .tm-when-pick{display:flex; align-items:center; gap:12px; padding-bottom:6px;}
+  .tm-when-pick:not(:has(> :not([hidden]))), .tm-when-pick [hidden], #tmMonthSwitch[hidden]{display:none;}
+  #tmYearSwitch{display:flex; gap:2px;}
+  #tmYearSwitch button, #tmViewBtn, #tmMonthSwitch button{font-family:var(--sans); font-size:13px; color:var(--muted); background:none; border:0; border-radius:8px; min-height:36px; padding:0 11px; cursor:pointer;}
+  #tmYearSwitch button:hover{color:var(--ink);}
+  #tmYearSwitch button.active{background:color-mix(in srgb, var(--accent) 15%, transparent); color:var(--ink); font-weight:600;}
+  #tmViewBtn{display:inline-flex; align-items:center; gap:8px; border:1px solid var(--line); color:var(--ink);}
+  #tmViewBtn:hover, #tmViewBtn[aria-expanded="true"]{background:var(--hover);}
+  #tmMonthSwitch{display:grid; grid-template-columns:1.5fr repeat(12, minmax(0, 1fr)); gap:6px; margin-top:12px;}
+  #tmMonthSwitch button{min-height:52px; padding:6px 2px; background:var(--hover); line-height:1.4; font-variant-numeric:tabular-nums;}
+  #tmMonthSwitch b{display:block; font-size:14px; font-weight:600;}
+  #tmMonthSwitch b.up{color:var(--up-ink);} #tmMonthSwitch b.down{color:var(--down-ink);}
+  #tmMonthSwitch button:hover:not(:disabled, .active){box-shadow:inset 0 0 0 1px var(--axis);}
+  #tmMonthSwitch button.active, #tmMonthSwitch button.active b{background:var(--accent); color:var(--on-accent);}
+  #tmMonthSwitch button:disabled{background:none; cursor:default;}
+  .tm-perf:not(.tm-view) :is(#tmViewSwitch, #tmFoldLabel){display:none;}
+  @media (max-width:900px){ #tmMonthSwitch{grid-template-columns:repeat(4, minmax(0, 1fr));} #tmMonthSwitch button:first-child{grid-column:1 / -1;} }
+  @media (max-width:600px){ #tmYearSwitch button, #tmViewBtn{min-height:44px;} }
   #tmMonthsBox{--paper:var(--panel); margin-top:22px;}
   #tmBar{position:sticky; top:0; z-index:2; display:flex; flex-wrap:wrap; align-items:center; gap:6px 24px; margin-top:12px; padding:10px 14px; border:1px solid var(--line); border-radius:8px; background:var(--hover); font-family:var(--sans); font-variant-numeric:tabular-nums;}
   #tmBar .tb-name{flex:1 1 220px; min-width:0; font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
@@ -2094,13 +2115,16 @@
       </div>
       <div id="aiDailyResult" class="ai-result"></div>
     </div>
+    <div class="tm-head">
     <div class="md-tabs" id="tmTabs" role="tablist" aria-label="Holdings map"><button type="button" class="md-tab active" role="tab" aria-selected="true" data-v="map">Map</button><button type="button" class="md-tab" role="tab" aria-selected="false" data-v="perf">Performance</button><button type="button" class="md-tab" role="tab" aria-selected="false" data-v="pre" hidden>Pre-Market</button></div>
+      <div class="tm-when-pick"><div id="tmYearSwitch" role="group" aria-label="Year" hidden></div>
+      <button type="button" id="tmViewBtn" aria-expanded="false" aria-controls="tmControls" hidden><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 5h6M12.5 5h2M1.5 11h2M8.5 11h6"/><circle cx="10" cy="5" r="2"/><circle cx="6" cy="11" r="2"/></svg>View</button></div>
+    </div>
+    <div id="tmMonthSwitch" role="group" aria-label="Month" hidden></div>
     <div id="tmPre"></div>
-    <div class="tm-controls">
+    <div class="tm-controls" id="tmControls">
       <div id="tmViewSwitch" class="tm-switch" role="group" aria-label="Holdings map layout"><button type="button" data-v="all">All holdings</button><button type="button" data-v="groups">By group</button></div>
       <div id="tmColorSwitch" class="tm-switch" role="group" aria-label="Color the map by"><button type="button" data-v="day">Day change</button><button type="button" data-v="ret">Total return</button></div>
-      <div id="tmYearSwitch" class="tm-switch" role="group" aria-label="Year" hidden></div>
-      <div id="tmMonthSwitch" class="tm-switch" role="group" aria-label="Month" hidden></div>
       <label class="usd-check" id="tmFoldLabel" title="Folds every holding under 1.5% of the portfolio into one &quot;Other&quot; tile"><input type="checkbox" id="tmFold"> Group small holdings</label>
       <button type="button" id="tmBack" hidden>All groups</button>
     </div>
@@ -2274,7 +2298,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798889094";
+const BUILD_ID = "1798892165";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -12945,12 +12969,13 @@ function tmMoveName(d){ return tmColor === 'perf' ? tmPeriod() + ' performance' 
 let tmYear = new Date(Date.now() - 31 * 86400000).getFullYear(), tmYears = [], tmPh = null;
 // One month of that year instead (owner, 2 Jan 2027), exactly its cell in the month table; -1 = the full year.
 const TM_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-let tmMonth = -1, tmMonths = [];
+let tmMonth = -1, tmMonths = [], tmTotal = [];   // tmTotal: all holdings together, the figures on the month buttons
 function tmPeriod(){ return tmMonth < 0 ? String(tmYear) : TM_MON[tmMonth] + ' ' + tmYear; }
 function tmAddYears(list){
   tmLoadPrices();
   if(!tmPh) return;
   const all = list.filter(r => !r.noPrice).map(r => ({r, months: perfMonthsOf(tmPh, [r]).months}));
+  tmTotal = perfMonthsOf(tmPh, list).months;   // as the month table's All holdings
   tmYears = [...new Set(all.flatMap(x => x.months.map(m => m.y)))].sort((a, b) => b - a);
   if(tmYears.length && !tmYears.includes(tmYear)) tmYear = tmYears[0];
   tmMonths = [...new Set(all.flatMap(x => x.months.filter(m => m.y === tmYear).map(m => m.m)))].sort((a, b) => a - b);
@@ -12993,11 +13018,14 @@ function syncTmControls(){
   const perf = tmColor === 'perf', years = document.getElementById('tmYearSwitch'), note = document.getElementById('tmPerfNote'), now = new Date().getFullYear();
   document.querySelectorAll('#tmTabs .md-tab').forEach(b => { const on = b.dataset.v === (perf || tmColor === 'pre' ? tmColor : 'map'); b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
   document.getElementById('tmColorSwitch').hidden = perf;
+  document.getElementById('tmViewBtn').hidden = !perf;
+  years.closest('section').classList.toggle('tm-perf', perf);
   if(tmColor === 'pre') document.querySelectorAll('.tm-when').forEach(e => { e.textContent = 'pre-market or after-hours'; });
   // Pre-Market's tab shows only while there are pre-market or after-hours prices (checked at most every 5 minutes).
   const pmSet = () => { document.querySelector('#tmTabs [data-v=pre]').hidden = tmColor !== 'pre' && !premarketHasData(); };
-  pmSet();
-  if(Date.now() - premarketCheckedAt > 300000){
+  // Not while the saved snapshot is drawn at load: universeRows does not exist yet (2 Jan 2027: the snapshot was thrown away).
+  if(!window.fxFromCache) pmSet();
+  if(!window.fxFromCache && Date.now() - premarketCheckedAt > 300000){
     premarketCheckedAt = Date.now();
     fetchUniverseRows().then(r => { universeRows = r; premarketFetchedAt = Date.now(); pmSet(); }).catch(() => {});
   }
@@ -13009,7 +13037,11 @@ function syncTmControls(){
     years.innerHTML = tmYears.map(y => `<button type="button" data-v="${y}" class="${y === tmYear ? 'active' : ''}" aria-pressed="${y === tmYear}">${y}</button>`).join('');
     if(had) years.querySelector('.active').focus({preventScroll: true});
     const hadM = mons.contains(document.activeElement);
-    mons.innerHTML = [-1, ...tmMonths].map(m => `<button type="button" data-v="${m}" class="${m === tmMonth ? 'active' : ''}" aria-pressed="${m === tmMonth}">${m < 0 ? 'Full year' : TM_MON[m]}</button>`).join('');
+    mons.innerHTML = [-1, ...TM_MON.keys()].map(m => {
+      const x = m < 0 ? perfYear(tmTotal, tmYear) : tmTotal.find(q => q.y === tmYear && q.m === m), r = x ? x.ret : NaN, flat = Math.abs(r) < 0.05;
+      const name = m >= 0 ? TM_MON[m] : tmYear === now ? 'Year so far' : 'Full year', v = isNaN(r) ? '–' : flat ? '0.0%' : sgnPct(r, 1);
+      return `<button type="button" data-v="${m}" class="${m === tmMonth ? 'active' : ''}" aria-pressed="${m === tmMonth}"${m >= 0 && !tmMonths.includes(m) ? ' disabled' : ''}>${name} <b class="${isNaN(r) || flat ? '' : r > 0 ? 'up' : 'down'}">${v}</b></button>`;
+    }).join('');
     if(hadM) mons.querySelector('.active').focus({preventScroll: true});
     document.querySelectorAll('.tm-day').forEach(e => { e.textContent = 'in ' + tmPeriod(); });
     document.querySelectorAll('.tm-when').forEach(e => { e.textContent = tmPeriod(); });
@@ -13021,7 +13053,8 @@ document.getElementById('tmViewSwitch').addEventListener('click', e => { const v
 document.getElementById('tmColorSwitch').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmColor = tmMapColor = v; redrawHoldingsMap(); });
 document.getElementById('tmTabs').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmColor = v === 'map' ? tmMapColor : v; redrawHoldingsMap(); });
 document.getElementById('tmYearSwitch').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmYear = Number(v); redrawHoldingsMap(); });
-document.getElementById('tmMonthSwitch').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmMonth = Number(v); redrawHoldingsMap(); });
+document.getElementById('tmMonthSwitch').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; tmMonth = Number(b.dataset.v); redrawHoldingsMap(); });
+document.getElementById('tmViewBtn').addEventListener('click', e => { const b = e.currentTarget; b.setAttribute('aria-expanded', String(b.closest('section').classList.toggle('tm-view'))); });
 document.getElementById('tmFold').addEventListener('change', redrawHoldingsMap);
 document.getElementById('tmBack').addEventListener('click', () => { const g = tmGroup; tmGroup = ''; redrawHoldingsMap(); const h = [...document.querySelectorAll('#treemap .g-head')].find(b => b.dataset.g === g); if(h) h.focus({preventScroll: true}); });
 const TM_STRETCH = [1.5, 1, 1.2, 1.35, 1.65, 1.8, 2, 2.2, 2.5];   // tile shapes tried by both maps, the usual one first
