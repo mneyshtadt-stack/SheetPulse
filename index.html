@@ -1253,24 +1253,47 @@
      own result, and the map's layout choices behind View. */
   .tm-head{display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:0 20px; margin-top:18px; border-bottom:1px solid var(--line);}
   .tm-head .md-tabs{margin-top:0; border-bottom:0;}
-  .tm-when-pick{display:flex; align-items:center; gap:12px; padding-bottom:6px;}
-  .tm-when-pick:not(:has(> :not([hidden]))), .tm-when-pick [hidden], #tmMonthSwitch[hidden]{display:none;}
-  #tmYearSwitch{display:flex; gap:2px;}
-  #tmYearSwitch button, #tmViewBtn, #tmMonthSwitch button{font-family:var(--sans); font-size:13px; color:var(--muted); background:none; border:0; border-radius:8px; min-height:36px; padding:0 11px; cursor:pointer;}
-  #tmYearSwitch button:hover{color:var(--ink);}
-  #tmYearSwitch button.active{background:color-mix(in srgb, var(--accent) 15%, transparent); color:var(--ink); font-weight:600;}
-  #tmViewBtn{display:inline-flex; align-items:center; gap:8px; border:1px solid var(--line); color:var(--ink);}
-  #tmViewBtn:hover, #tmViewBtn[aria-expanded="true"]{background:var(--hover);}
-  #tmMonthSwitch{display:grid; grid-template-columns:1.5fr repeat(12, minmax(0, 1fr)); gap:6px; margin-top:12px;}
-  #tmMonthSwitch button{min-height:52px; padding:6px 2px; background:var(--hover); line-height:1.4; font-variant-numeric:tabular-nums;}
-  #tmMonthSwitch b{display:block; font-size:14px; font-weight:600;}
-  #tmMonthSwitch b.up{color:var(--up-ink);} #tmMonthSwitch b.down{color:var(--down-ink);}
-  #tmMonthSwitch button:hover:not(:disabled, .active){box-shadow:inset 0 0 0 1px var(--axis);}
-  #tmMonthSwitch button.active, #tmMonthSwitch button.active b{background:var(--accent); color:var(--on-accent);}
-  #tmMonthSwitch button:disabled{background:none; cursor:default;}
+  .tm-when-pick{display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding-bottom:6px;}
+  .tm-when-pick:not(:has(> :not([hidden]))), .tm-when-pick [hidden], .tm-when-row > div[hidden]{display:none !important;}
+  /* The year as a chart (owner's design choice, 2 Jan 2027): each month is a button with its bar; the full year is one large figure. */
+  .tm-when-pick{gap:6px;}
+  .tm-when-row{display:flex; flex-wrap:wrap; align-items:stretch; gap:0 20px;}
+  .tm-when-row button, #tmViewBtn{font-family:var(--sans); color:var(--ink); background:none; border:0; border-radius:8px; cursor:pointer;}
+  #tmViewBtn{display:inline-flex; align-items:center; justify-content:center; width:44px; min-height:42px; padding:0; border:1px solid var(--line);}
+  #tmViewBtn:hover, #tmViewBtn[aria-expanded="true"], .tm-when-row button:hover:not(:disabled, .active){background:var(--hover);}
+  #tmYearSwitch{flex:1 0 220px; display:grid; grid-template-columns:40px minmax(0, 1fr) 40px; gap:6px 2px; margin-top:12px;}
+  #tmShow{grid-column:1 / -1; min-width:0; min-height:36px; padding:0 8px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); font:600 13px var(--sans);}
+  #tmOlder, #tmNewer{display:flex; align-items:center; justify-content:center; padding:0;}
+  .tm-when-row button:disabled{cursor:default;} #tmOlder:disabled, #tmNewer:disabled{opacity:0.3;}
+  #tmFull{min-height:72px; padding:6px 2px; font-size:13px; font-variant-numeric:tabular-nums;}
+  #tmFull > span{color:var(--muted);} #tmFull b{display:block; font-size:24px; line-height:1.3; font-weight:650;}
+  #tmMonthSwitch{flex:999 1 760px; min-width:0; display:grid; grid-template-columns:repeat(12, minmax(0, 1fr)); gap:8px 0; margin-top:12px;}
+  #tmMonthSwitch button{min-width:0; padding:6px 0; font-size:13px; line-height:1.4; color:var(--muted); font-variant-numeric:tabular-nums;}
+  #tmMonthSwitch b{display:block; font-size:13px; font-weight:600;}
+  .tm-when-row b.up{color:var(--up-ink);} .tm-when-row b.down{color:var(--down-ink);}
+  .tm-when-row button.active{background:color-mix(in srgb, var(--accent) 15%, transparent); box-shadow:inset 0 0 0 2px var(--accent); color:var(--ink);}
+  .tm-col{position:relative; display:block; height:64px; margin:4px 0;}
+  .tm-col::before{content:''; position:absolute; left:0; right:0; top:var(--zero); border-top:1px solid var(--axis);}
+  .tm-col i{position:absolute; left:28%; right:28%; min-height:2px; border-radius:2px; background:var(--up-4);}
+  .tm-col i.down{background:var(--down-4);}
+  .tm-perf:not(.tm-view) .tm-controls:not(:has(> #tmBack:not([hidden]))){display:none;}
   .tm-perf:not(.tm-view) :is(#tmViewSwitch, #tmFoldLabel){display:none;}
-  @media (max-width:900px){ #tmMonthSwitch{grid-template-columns:repeat(4, minmax(0, 1fr));} #tmMonthSwitch button:first-child{grid-column:1 / -1;} }
-  @media (max-width:600px){ #tmYearSwitch button, #tmViewBtn{min-height:44px;} }
+  /* Performance as ranked bars (owner, 2 Jan 2027): one line per holding, losses to the left of the zero line. */
+  .tm-ranked :is(#tmViewSwitch, #tmFoldLabel, #tmViewBtn, .tm-box-text, .legend){display:none;}
+  #treemap .rb-row{display:grid; grid-template-columns:112px minmax(0, 1fr) 72px 84px; align-items:center; gap:10px; width:100%; min-height:30px; padding:0 6px; border:0; border-radius:6px; background:none; color:var(--ink); font:500 13px var(--sans); font-variant-numeric:tabular-nums; text-align:right; cursor:pointer;}
+  #treemap .rb-row:hover{background:var(--hover);}
+  .rb-name{display:flex; align-items:center; gap:7px; min-width:0; font-weight:600; text-align:left; white-space:nowrap;}
+  .rb-name img{width:18px; height:18px; flex:none; object-fit:contain; border-radius:50%; background:#fff;}
+  .rb-track{position:relative; height:16px;}
+  .rb-track::before{content:''; position:absolute; top:-7px; bottom:-7px; left:var(--zero); border-left:1px solid var(--axis);}
+  .rb-track i{position:absolute; top:0; bottom:0; min-width:2px; border-radius:2px; background:var(--up-4);}
+  .rb-row.down .rb-track i{background:var(--down-4);}
+  .rb-row b{font-weight:600; color:var(--up-ink);} .rb-row.down b{color:var(--down-ink);}
+  .rb-row small{font-size:12px; color:var(--muted);}
+  @media (max-width:600px){ #treemap .rb-row{grid-template-columns:88px minmax(0, 1fr) 58px 58px; gap:6px; min-height:44px; padding:0 2px;} }
+  @media (min-width:601px){ #tmYearSwitch{max-width:360px;} }
+  @media (max-width:860px){ #tmMonthSwitch{flex-basis:100%; grid-template-columns:repeat(6, minmax(0, 1fr));} }
+  @media (max-width:600px){ .tm-when-pick{flex:1 1 100%;} .tm-when-pick .tm-switch button{padding:0 10px;} #tmViewBtn{min-height:44px; margin-left:auto;} #tmShow{min-height:44px;} .tm-gain #tmMonthSwitch{grid-template-columns:repeat(4, minmax(0, 1fr));} }   /* shekels need wider months */
   #tmMonthsBox{--paper:var(--panel); margin-top:22px;}
   #tmBar{position:sticky; top:0; z-index:2; display:flex; flex-wrap:wrap; align-items:center; gap:6px 24px; margin-top:12px; padding:10px 14px; border:1px solid var(--line); border-radius:8px; background:var(--hover); font-family:var(--sans); font-variant-numeric:tabular-nums;}
   #tmBar .tb-name{flex:1 1 220px; min-width:0; font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
@@ -2099,7 +2122,7 @@
     <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px;">
       <div>
         <h2 style="margin-bottom:2px;">Holdings map</h2>
-        <p style="margin:0; font-family:var(--sans); font-size:12px; color:var(--muted);">Box size represents the asset's weight in your portfolio<span id="tmMinNote" hidden>; the smallest are enlarged to fit their names</span>. Color indicates <span class="tm-when">today's</span> performance.</p>
+        <p style="margin:0; font-family:var(--sans); font-size:12px; color:var(--muted);"><span class="tm-box-text">Box size represents <span id="tmSizeNote">the asset's weight in your portfolio</span><span id="tmMinNote" hidden>; the smallest are enlarged to fit their names</span>. </span>Color indicates <span class="tm-when">today's</span> performance.</p>
       </div>
       <span style="display:flex; gap:8px;">
         <button id="digestBtn" title="Today's biggest moves, worked out on this page (no AI)">Today's facts</button>
@@ -2117,10 +2140,15 @@
     </div>
     <div class="tm-head">
     <div class="md-tabs" id="tmTabs" role="tablist" aria-label="Holdings map"><button type="button" class="md-tab active" role="tab" aria-selected="true" data-v="map">Map</button><button type="button" class="md-tab" role="tab" aria-selected="false" data-v="perf">Performance</button><button type="button" class="md-tab" role="tab" aria-selected="false" data-v="pre" hidden>Pre-Market</button></div>
-      <div class="tm-when-pick"><div id="tmYearSwitch" role="group" aria-label="Year" hidden></div>
-      <button type="button" id="tmViewBtn" aria-expanded="false" aria-controls="tmControls" hidden><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 5h6M12.5 5h2M1.5 11h2M8.5 11h6"/><circle cx="10" cy="5" r="2"/><circle cx="6" cy="11" r="2"/></svg>View</button></div>
+      <div class="tm-when-pick">
+      <div id="tmUnitSwitch" class="tm-switch" role="group" aria-label="Show performance by" hidden><button type="button" data-v="pct">Percent</button><button type="button" data-v="gain">Gain ₪</button></div>
+      <div id="tmShapeSwitch" class="tm-switch" role="group" aria-label="Show holdings as" hidden><button type="button" data-v="boxes">Boxes</button><button type="button" data-v="bars" title="A list instead of boxes, the best result first">Bars</button></div>
+      <button type="button" id="tmViewBtn" aria-label="View options" title="View options" aria-expanded="false" aria-controls="tmControls" hidden><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 5h6M12.5 5h2M1.5 11h2M8.5 11h6"/><circle cx="10" cy="5" r="2"/><circle cx="6" cy="11" r="2"/></svg></button></div>
     </div>
-    <div id="tmMonthSwitch" role="group" aria-label="Month" hidden></div>
+    <div class="tm-when-row">
+      <div id="tmYearSwitch" role="group" aria-label="Year" hidden><select id="tmShow" aria-label="Show all holdings, a broker or one holding"></select><button type="button" id="tmOlder" aria-label="Year before"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4 6 9l5 5"/></svg></button><button type="button" id="tmFull"><span><span id="tmFullName">Full year</span> <span id="tmYearNow"></span></span><b></b></button><button type="button" id="tmNewer" aria-label="Year after"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l5 5-5 5"/></svg></button></div>
+      <div id="tmMonthSwitch" role="group" aria-label="Month" hidden></div>
+    </div>
     <div id="tmPre"></div>
     <div class="tm-controls" id="tmControls">
       <div id="tmViewSwitch" class="tm-switch" role="group" aria-label="Holdings map layout"><button type="button" data-v="all">All holdings</button><button type="button" data-v="groups">By group</button></div>
@@ -2298,7 +2326,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798892165";
+const BUILD_ID = "1798895891";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -6478,17 +6506,20 @@ function perfYear(months, y){
 // One holding instead of the whole portfolio ('' = all; 29 Oct 2026): the same grid for that ticker, its purchases
 // and sales as money in and out, so a month is that holding's own return in ₪.
 let perfTicker = '';
+// The "Show" list (#tmShow, beside the year since 2 Jan 2027) sets perfTicker for the month bars and this table together.
+function perfPicked(all){
+  const broker = brokerNames(all).find(b => 'b:' + b === perfTicker);
+  if(perfTicker && !broker && !all.some(r => r.name === perfTicker)) perfTicker = '';
+  return !perfTicker ? all : broker ? rowsForBroker(all, broker) : all.filter(r => r.name === perfTicker);
+}
+function perfOptions(all){ return `<option value="">All holdings</option>${brokerNames(all).map(b => `<option value="b:${escAttr(b)}">${escAttr(b)}</option>`).join('')}${all.map(r => r.name).sort().map(t => `<option value="${escAttr(t)}">${escAttr(t)}</option>`).join('')}`; }
 // opts (30 Oct 2026): {area, row} draws one holding's grid somewhere else (Market Universe, opened from the heatmap),
 // without the "Show" picker; with no opts it is the table under the holdings map. perfTicker 'b:Meitav' = one broker.
 async function renderPerformanceTab(opts){
   const embedded = !!(opts && opts.area);
   const area = embedded ? opts.area : document.getElementById('tmMonths');
   if(!area) return;
-  const allRows = embedded ? [opts.row] : window.lastRows || [], brokers = embedded ? [] : brokerNames(allRows), broker = brokers.find(b => 'b:' + b === perfTicker);
-  if(!embedded && perfTicker && !broker && !allRows.some(r => r.name === perfTicker)) perfTicker = '';
-  const rows = embedded || !perfTicker ? allRows : broker ? rowsForBroker(allRows, broker) : allRows.filter(r => r.name === perfTicker);
-  const picker = embedded ? '' : `<div class="div-filter"><label>Show <select class="perf-tk" aria-label="Show a broker or one holding"><option value="">All holdings</option>${brokers.map(b => `<option value="b:${escAttr(b)}"${b === broker ? ' selected' : ''}>${escAttr(b)}</option>`).join('')}${allRows.map(r => r.name).sort().map(t => `<option${t === perfTicker ? ' selected' : ''}>${escAttr(t)}</option>`).join('')}</select></label></div>`;
-  const wirePicker = () => { const sel = area.querySelector('.perf-tk'); if(sel) sel.addEventListener('change', e => { perfTicker = e.target.value; renderPerformanceTab(); }); };
+  const rows = embedded ? [opts.row] : perfPicked(window.lastRows || []);
   if(!area.innerHTML) area.innerHTML = '<div class="perf-note">Loading…</div>';
   let ph;
   try{ ph = await fetchPriceHistory(); }
@@ -6503,7 +6534,7 @@ async function renderPerformanceTab(opts){
   const nowV = months.length ? months[months.length - 1].endV : 0;
   const small = m => nowV > 0 && m.endV < nowV / 10;
   const smallMs = months.filter(small), lastSmall = smallMs[smallMs.length - 1];
-  if(!months.length){ area.innerHTML = picker + `<div class="perf-note">${perfTicker && left.has(perfTicker) ? `No matching price history for ${escAttr(perfTicker)} (check its symbol in the History tab).` : 'Not enough price history yet.'}</div>`; wirePicker(); return; }
+  if(!months.length){ area.innerHTML = `<div class="perf-note">${perfTicker && left.has(perfTicker) ? `No matching price history for ${escAttr(perfTicker)} (check its symbol in the History tab).` : 'Not enough price history yet.'}</div>`; return; }
   const fmt = n => (n < 0 ? '−' : '+') + '₪' + Math.round(Math.abs(n)).toLocaleString('en-US');
   const val = n => '₪' + Math.round(n).toLocaleString('en-US');
   const pc = r => Math.abs(r) < 0.05 ? '0.0%' : sgnPct(r, 1);   // true minus, like the rest of the site
@@ -6535,7 +6566,7 @@ async function renderPerformanceTab(opts){
   const done = months.filter(m => !(m.y === nowY && m.m === nowM) && !small(m));
   const best = done.reduce((a, m) => !a || m.ret > a.ret ? m : a, null), worst = done.reduce((a, m) => !a || m.ret < a.ret ? m : a, null);
   const upN = done.filter(m => m.ret >= 0.05).length;   // as displayed: under 0.05% shows "0.0%" (review 19 Nov 2026)
-  area.innerHTML = picker + `<div class="perf-sum">${done.length ? `<b>${upN} of ${done.length}</b> full months were up (${(upN / done.length * 100).toFixed(0)}%) · best: <b class="up">${MON[best.m]} ${best.y} ${pc(best.ret)}</b> · worst: <b class="down">${MON[worst.m]} ${worst.y} ${pc(worst.ret)}</b>` : ''} <span class="has-help perf-how" style="cursor:help; color:var(--muted);">How it's calculated</span></div>
+  area.innerHTML = `<div class="perf-sum">${done.length ? `<b>${upN} of ${done.length}</b> full months were up (${(upN / done.length * 100).toFixed(0)}%) · best: <b class="up">${MON[best.m]} ${best.y} ${pc(best.ret)}</b> · worst: <b class="down">${MON[worst.m]} ${worst.y} ${pc(worst.ret)}</b>` : ''} <span class="has-help perf-how" style="cursor:help; color:var(--muted);">How it's calculated</span></div>
     <div class="perf-wrap"><table class="perf-table"><thead><tr><th></th>${MON.map(m => `<th>${m}</th>`).join('')}<th data-tip="yearHead" class="has-help" style="cursor:help;">Year</th><th data-tip="gainHead" class="has-help" style="cursor:help;">Gain</th></tr></thead><tbody>${body}</tbody></table></div>
     ${lastSmall ? `<div class="perf-note">Faded months (${smallMs.length}, the last in ${MON[lastSmall.m]} ${lastSmall.y}): the portfolio held under a tenth of today's value (${val(Math.max(...smallMs.map(m => m.endV)))} or less), so one holding or one commission moved them a lot. They are left out of the line above.</div>` : ''}
     <div class="perf-note">* = month so far. A purchase counts at the shekels paid that day, so these gains include the dollar's move since each purchase; the chart's year-to-date gain starts at the year's first close, this grid at the last close before the year, so the two differ by that day's move.${left.size ? ` Left out (no matching price history): ${[...left].join(', ')}.` : ''}</div>`;
@@ -6546,7 +6577,6 @@ async function renderPerformanceTab(opts){
   // The method lives in the (i) card, not a paragraph under the grid (29 Oct 2026 redesign).
   const how = area.querySelector('.perf-how');
   if(how) attachHoverTooltip(how, () => `<b>How it's calculated</b>Each month: gain = end value − start value − net new money (a purchase adds the shekels you paid that day, commission included; a sale takes out its value at that day's close).<br>% = gain ÷ (start value + new money for the part of the month it was invested).<br>A month's % is on the money that was in it that month.<br>A year's % is on your money too: its gain ÷ (the value at the start of the year + the money added during it). Each year's tooltip also shows its months chained, which ignores how much was invested.<div style="margin-top:6px; color:var(--muted); font-size:12px;">Values are the share counts in your Holdings Trades sheet × each day's close (the same history as the MAX chart); dividends, paid as cash, aren't included.</div>`);
-  wirePicker();
 }
 
 // Dividends per month, stacked by broker, up to 36 months (the old Dividends tab's chart; owner's request,
@@ -12539,7 +12569,7 @@ function render(rows, totals){
   const usLast = !usSessionStartedToday();
   const tmAll = rows.map(r => usLast && isFinite(r.sessionChange) ? {...r, change: r.sessionChange, lastSession: true} : r).concat(noPriceTiles(rows));
   if(tmColor === 'perf') tmAddYears(tmAll);
-  if(tmColor === 'pre') renderPremarketTab(); else if(tmView === 'groups') drawGroupMap(tmEl, tmAll, bookValue(rows)); else drawAllMap();
+  if(tmColor === 'pre') renderPremarketTab(); else if(tmRanked()) drawRankedBars(tmEl, tmAll); else if(tmView === 'groups') drawGroupMap(tmEl, tmAll, bookValue(rows)); else drawAllMap();
   syncTmControls();
   function drawAllMap(){
   const narrowTm = tmW < 600;
@@ -12549,14 +12579,14 @@ function render(rows, totals){
     // "Other" there, whatever a design review says; only phones fold (under 1.5%), or the owner's own "Group small
     // holdings" checkbox (31 Dec 2026), off by default.
     const minShare = narrowTm || document.getElementById('tmFold').checked ? 0.015 : 0;
-    const tot = tmData.reduce((a, d) => a + d.value, 0) || 1;
-    const small = tmData.filter(d => d.value / tot < minShare);
+    const tot = tmData.reduce((a, d) => a + tmSize(d), 0) || 1;
+    const small = tmData.filter(d => tmSize(d) / tot < minShare);
     if(small.length > 1){
       const priced = small.filter(d => !isNaN(d.change));
       const dayAmt = priced.reduce((a, d) => a + (d.value - d.value / (1 + d.change / 100)), 0);
       const pv = priced.reduce((a, d) => a + d.value, 0);
       const bought = small.filter(d => !isNaN(d.ret)), rv = bought.reduce((a, d) => a + d.value, 0), rc = bought.reduce((a, d) => a + d.value / (1 + d.ret / 100), 0);
-      tmData = tmData.filter(d => d.value / tot >= minShare).concat([{name: `Other ${small.length}`, value: small.reduce((a, d) => a + d.value, 0),
+      tmData = tmData.filter(d => tmSize(d) / tot >= minShare).concat([{name: `Other ${small.length}`, value: small.reduce((a, d) => a + d.value, 0),
         change: pv - dayAmt ? dayAmt / (pv - dayAmt) * 100 : NaN, ret: rv ? (rv / rc - 1) * 100 : NaN, isOther: true, otherList: small, yr: tmYearSum(small)}]);
     }
   }
@@ -12569,11 +12599,11 @@ function render(rows, totals){
   const tmCtx = document.createElement('canvas').getContext('2d');
   tmCtx.font = '600 11px ' + getComputedStyle(document.body).getPropertyValue('--sans');
   const nameFits = n => n.x1 - n.x0 >= tmCtx.measureText(n.data.name).width + 8 && n.y1 - n.y0 >= 16;
-  const tmTot = tmData.reduce((a, d) => a + d.value, 0);
+  const tmTot = tmData.reduce((a, d) => a + tmSize(d), 0) || 1;
   let root, minArea = 0;
   fit: for(; minArea <= 6000; minArea += 50) for(const stretch of TM_STRETCH){
     const floor = tmTot * minArea / (tmW * tmH);
-    root = d3.hierarchy({children: tmData}).sum(d => d.value > 0 ? d.value + floor : 0)
+    root = d3.hierarchy({children: tmData}).sum(d => d.value > 0 ? tmSize(d) + floor : 0)
       .sort((a,b) => (a.data.isOther ? 1 : 0) - (b.data.isOther ? 1 : 0) || b.value - a.value || b.data.value - a.data.value);   // "Other" last
     d3.treemap().size([tmW / stretch, tmH]).paddingInner(2).paddingOuter(1)(root);
     root.each(n => { n.x0 = n.x0 * stretch - (stretch - 1); n.x1 = n.x1 * stretch + (stretch - 1); });   // keeps the gaps near 2 px
@@ -12613,7 +12643,7 @@ function render(rows, totals){
       : '';
     const lastAtTxt = n.data.lastAt ? new Date(n.data.lastAt).toLocaleString('en-US', {timeZone:'Asia/Jerusalem', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23'}) : '';
     const tooltipHtml = n.data.isOther
-      ? `<b>${n.data.otherList.length} smaller holdings</b>${fmt(n.data.value)} together, each under 1.5% of the portfolio${tmColor === 'perf' ? `<br>Performance ${tmPeriod()}: ${tmYearHtml(n.data.yr)}` : ''}<div style="margin-top:6px; max-width:280px; color:var(--muted); font-size:12px;">${n.data.otherList.slice().sort((a, b) => b.value - a.value).map(d => escAttr(d.name)).join(', ')}</div>`
+      ? `<b>${n.data.otherList.length} smaller holdings</b>${fmt(n.data.value)} together, each under 1.5% of ${tmByGain() ? 'all gains and losses' : 'the portfolio'}${tmColor === 'perf' ? `<br>Performance ${tmPeriod()}: ${tmYearHtml(n.data.yr)}` : ''}<div style="margin-top:6px; max-width:280px; color:var(--muted); font-size:12px;">${n.data.otherList.slice().sort((a, b) => b.value - a.value).map(d => escAttr(d.name)).join(', ')}</div>`
       : n.data.noPrice
       ? `<b>${nm}</b>${tName?`<div style="color:var(--muted); font-size:12px; margin:-2px 0 6px;">${tName}</div>`:''}`
         + `<div style="max-width:280px;">No live price from Google Finance right now. Shown in grey at ${n.data.basis === 'last' ? `its last value with a price, ${fmt(n.data.value)} (${lastAtTxt})` : `its cost, ${fmt(n.data.value)}`}.</div>`
@@ -12651,7 +12681,8 @@ function render(rows, totals){
       if(w>84 && h>40 && !isNaN(v)){
         const dayGainAmt = tmColor === 'perf' ? n.data.yr.gain : n.data.value - n.data.value/(1+v/100);
         const amt = ` (${dayGainAmt>=0?'+':'−'}${fmtIlsSmart(dayGainAmt)})`;   // left out where it would not fit
-        inner += `<div style="color:${tc}; font-size:11px; white-space:nowrap;">${sgnPct(v)}${tmCtx.measureText(sgnPct(v) + amt).width <= w - 2 ? amt : ''}</div>`;
+        const first = tmByGain() ? tmIls(dayGainAmt) : sgnPct(v), rest = tmByGain() ? ` (${sgnPct(v)})` : amt;
+        inner += `<div style="color:${tc}; font-size:11px; white-space:nowrap;">${first}${tmCtx.measureText(first + rest).width <= w - 2 ? rest : ''}</div>`;
       }
       if(n.data.noPrice && w>84 && h>40){
         inner += `<div style="color:${tc}; font-size:11px; white-space:nowrap;">no live price</div>`;
@@ -12661,7 +12692,7 @@ function render(rows, totals){
       }
     }
     div.innerHTML = inner;
-    div.setAttribute('aria-label', (n.data.isOther ? n.data.otherList.length + ' smaller holdings' : n.data.name) + (isNaN(v) ? '' : `, ${tmMoveName(n.data)} ` + sgnPct(v)));
+    div.setAttribute('aria-label', (n.data.isOther ? n.data.otherList.length + ' smaller holdings' : n.data.name) + (isNaN(v) ? '' : `, ${tmMoveName(n.data)} ` + tmMoveText(n.data, v)));
     tmEl.appendChild(div);
   });
   }
@@ -12969,13 +13000,22 @@ function tmMoveName(d){ return tmColor === 'perf' ? tmPeriod() + ' performance' 
 let tmYear = new Date(Date.now() - 31 * 86400000).getFullYear(), tmYears = [], tmPh = null;
 // One month of that year instead (owner, 2 Jan 2027), exactly its cell in the month table; -1 = the full year.
 const TM_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-let tmMonth = -1, tmMonths = [], tmTotal = [];   // tmTotal: all holdings together, the figures on the month buttons
+// Performance by percent, or by gain (owner, 2 Jan 2027): by gain, a box is as big as the shekels that holding made or lost and
+// shows them first; the colour stays the percent. Every load opens on percent.
+let tmGain = false;
+let tmBars = false;
+function tmRanked(){ return tmColor === 'perf' && tmBars; }   // ranked bars instead of boxes (owner, 2 Jan 2027), off at every load
+function tmByGain(){ return tmColor === 'perf' && tmGain; }
+function tmSize(d){ return !tmByGain() ? d.value : d.yr ? Math.abs(d.yr.gain) : 0; }
+function tmIls(n, f = fmtIlsSmart){ return (n >= 0 ? '+' : '−') + f(n); }
+function tmMoveText(d, v){ return tmByGain() ? `${tmIls(d.yr.gain)} (${sgnPct(v)})` : sgnPct(v); }
+let tmMonth = -1, tmMonths = [], tmTotal = [];   // tmTotal: the months of what "Show" picks (all holdings, a broker, one ticker), the figures on the month buttons
 function tmPeriod(){ return tmMonth < 0 ? String(tmYear) : TM_MON[tmMonth] + ' ' + tmYear; }
 function tmAddYears(list){
   tmLoadPrices();
   if(!tmPh) return;
   const all = list.filter(r => !r.noPrice).map(r => ({r, months: perfMonthsOf(tmPh, [r]).months}));
-  tmTotal = perfMonthsOf(tmPh, list).months;   // as the month table's All holdings
+  tmTotal = perfMonthsOf(tmPh, perfTicker ? perfPicked(window.lastRows || []) : list).months;   // as the month table
   tmYears = [...new Set(all.flatMap(x => x.months.map(m => m.y)))].sort((a, b) => b - a);
   if(tmYears.length && !tmYears.includes(tmYear)) tmYear = tmYears[0];
   tmMonths = [...new Set(all.flatMap(x => x.months.filter(m => m.y === tmYear).map(m => m.m)))].sort((a, b) => a - b);
@@ -13005,8 +13045,8 @@ function tmGroupOf(r){
   return 'Sectors and real assets';
 }
 function syncTmControls(){
-  const grouped = tmView === 'groups';
-  for(const [id, v] of [['tmViewSwitch', tmView], ['tmColorSwitch', tmColor]])
+  const ranked = tmRanked(), grouped = tmView === 'groups' && !ranked;
+  for(const [id, v] of [['tmViewSwitch', tmView], ['tmColorSwitch', tmColor], ['tmUnitSwitch', tmGain ? 'gain' : 'pct'], ['tmShapeSwitch', tmBars ? 'bars' : 'boxes']])
     document.querySelectorAll(`#${id} button`).forEach(b => { b.classList.toggle('active', b.dataset.v === v); b.setAttribute('aria-pressed', String(b.dataset.v === v)); });
   document.getElementById('tmFoldLabel').hidden = grouped || document.getElementById('treemap').clientWidth < 600;   // phones always fold
   document.getElementById('tmBar').hidden = !grouped;
@@ -13018,8 +13058,11 @@ function syncTmControls(){
   const perf = tmColor === 'perf', years = document.getElementById('tmYearSwitch'), note = document.getElementById('tmPerfNote'), now = new Date().getFullYear();
   document.querySelectorAll('#tmTabs .md-tab').forEach(b => { const on = b.dataset.v === (perf || tmColor === 'pre' ? tmColor : 'map'); b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
   document.getElementById('tmColorSwitch').hidden = perf;
-  document.getElementById('tmViewBtn').hidden = !perf;
+  document.getElementById('tmViewBtn').hidden = document.getElementById('tmUnitSwitch').hidden = document.getElementById('tmShapeSwitch').hidden = !perf;
+  document.getElementById('tmSizeNote').textContent = tmByGain() ? 'the shekels each holding gained or lost' : "the asset's weight in your portfolio";
   years.closest('section').classList.toggle('tm-perf', perf);
+  years.closest('section').classList.toggle('tm-ranked', ranked);
+  years.closest('section').classList.toggle('tm-gain', tmByGain());
   if(tmColor === 'pre') document.querySelectorAll('.tm-when').forEach(e => { e.textContent = 'pre-market or after-hours'; });
   // Pre-Market's tab shows only while there are pre-market or after-hours prices (checked at most every 5 minutes).
   const pmSet = () => { document.querySelector('#tmTabs [data-v=pre]').hidden = tmColor !== 'pre' && !premarketHasData(); };
@@ -13033,38 +13076,66 @@ function syncTmControls(){
   years.hidden = mons.hidden = !perf || !tmYears.length; note.hidden = !perf; document.getElementById('tmMonthsBox').hidden = !perf;
   if(perf){
     if(tmPh) renderPerformanceTab();
-    const had = years.contains(document.activeElement);
-    years.innerHTML = tmYears.map(y => `<button type="button" data-v="${y}" class="${y === tmYear ? 'active' : ''}" aria-pressed="${y === tmYear}">${y}</button>`).join('');
-    if(had) years.querySelector('.active').focus({preventScroll: true});
+    document.getElementById('tmYearNow').textContent = tmYear;
+    for(const [id, step] of [['tmOlder', 1], ['tmNewer', -1]]){ const b = document.getElementById(id), y = tmYears[tmYears.indexOf(tmYear) + step]; b.disabled = !y; b.dataset.v = y || ''; }   // tmYears: newest first
+    const show = document.getElementById('tmShow'), opts = perfOptions(window.lastRows || []);
+    if(show.dataset.o !== opts){ show.innerHTML = opts; show.dataset.o = opts; }
+    show.value = perfTicker;
+    const figure = x => { const r = x ? x.ret : NaN, flat = Math.abs(r) < 0.05; return {cls: isNaN(r) || flat ? '' : r > 0 ? 'up' : 'down', txt: isNaN(r) ? '–' : tmGain ? tmIls(x.gain, fmtIls3) : flat ? '0.0%' : sgnPct(r, 1)}; };
+    const full = document.getElementById('tmFull'), fig = full.querySelector('b'), whole = figure(perfYear(tmTotal, tmYear));
+    document.getElementById('tmFullName').textContent = tmYear === now ? 'Year so far' : 'Full year';
+    fig.textContent = whole.txt; fig.className = whole.cls;
+    full.classList.toggle('active', tmMonth < 0); full.setAttribute('aria-pressed', String(tmMonth < 0));
+    const ms = tmTotal.filter(q => q.y === tmYear && !isNaN(q.ret)), num = q => tmGain ? q.gain : q.ret;   // the bars share one scale: this year's months
+    const hi = Math.max(0, ...ms.map(num)), lo = Math.min(0, ...ms.map(num)), pc = v => hi - lo ? v / (hi - lo) * 100 : 0;
     const hadM = mons.contains(document.activeElement);
-    mons.innerHTML = [-1, ...TM_MON.keys()].map(m => {
-      const x = m < 0 ? perfYear(tmTotal, tmYear) : tmTotal.find(q => q.y === tmYear && q.m === m), r = x ? x.ret : NaN, flat = Math.abs(r) < 0.05;
-      const name = m >= 0 ? TM_MON[m] : tmYear === now ? 'Year so far' : 'Full year', v = isNaN(r) ? '–' : flat ? '0.0%' : sgnPct(r, 1);
-      return `<button type="button" data-v="${m}" class="${m === tmMonth ? 'active' : ''}" aria-pressed="${m === tmMonth}"${m >= 0 && !tmMonths.includes(m) ? ' disabled' : ''}>${name} <b class="${isNaN(r) || flat ? '' : r > 0 ? 'up' : 'down'}">${v}</b></button>`;
+    mons.innerHTML = TM_MON.map((name, m) => {
+      const x = ms.find(q => q.m === m), f = figure(x), v = x ? num(x) : 0;
+      return `<button type="button" data-v="${m}" class="${m === tmMonth ? 'active' : ''}" aria-pressed="${m === tmMonth}"${tmMonths.includes(m) ? '' : ' disabled'}><b class="${f.cls}">${f.txt}</b><span class="tm-col" style="--zero:${pc(hi)}%">${x ? `<i class="${v < 0 ? 'down' : ''}" style="top:${pc(hi - Math.max(v, 0))}%; height:${pc(Math.abs(v))}%"></i>` : ''}</span>${name}</button>`;
     }).join('');
-    if(hadM) mons.querySelector('.active').focus({preventScroll: true});
+    if(hadM) (mons.querySelector('.active') || full).focus({preventScroll: true});
     document.querySelectorAll('.tm-day').forEach(e => { e.textContent = 'in ' + tmPeriod(); });
     document.querySelectorAll('.tm-when').forEach(e => { e.textContent = tmPeriod(); });
-    note.textContent = tmPh ? `${tmPeriod()}${tmYear === now && (tmMonth < 0 || tmMonth === new Date().getMonth()) ? ' so far' : ''}: each holding's gain on the money you had in it that ${tmMonth < 0 ? 'year' : 'month'}, in shekels, the dollar's move included. Grey: not held then. Holdings you have sold are not included. Every month is in the table under the map.` : 'Loading the price history…';
+    note.textContent = tmPh ? `${tmPeriod()}${tmYear === now && (tmMonth < 0 || tmMonth === new Date().getMonth()) ? ' so far' : ''}: each holding's gain on the money you had in it that ${tmMonth < 0 ? 'year' : 'month'}, in shekels, the dollar's move included.${ranked ? '' : ' Grey: not held then.'} Holdings you have sold are not included. Every month is in the table under the map.` : 'Loading the price history…';
   }
 }
 function redrawHoldingsMap(){ document.getElementById('customTooltip').style.display = 'none'; if(window.lastRows && window.lastTotals) render(window.lastRows, window.lastTotals); }
 document.getElementById('tmViewSwitch').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmView = v; tmGroup = ''; redrawHoldingsMap(); });
 document.getElementById('tmColorSwitch').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmColor = tmMapColor = v; redrawHoldingsMap(); });
 document.getElementById('tmTabs').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmColor = v === 'map' ? tmMapColor : v; redrawHoldingsMap(); });
-document.getElementById('tmYearSwitch').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmYear = Number(v); redrawHoldingsMap(); });
+document.getElementById('tmYearSwitch').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; if(b.id === 'tmFull') tmMonth = -1; else tmYear = Number(b.dataset.v); redrawHoldingsMap(); });
+document.getElementById('tmShow').addEventListener('change', e => { perfTicker = e.target.value; redrawHoldingsMap(); });
 document.getElementById('tmMonthSwitch').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; tmMonth = Number(b.dataset.v); redrawHoldingsMap(); });
+document.getElementById('tmUnitSwitch').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmGain = v === 'gain'; redrawHoldingsMap(); });
 document.getElementById('tmViewBtn').addEventListener('click', e => { const b = e.currentTarget; b.setAttribute('aria-expanded', String(b.closest('section').classList.toggle('tm-view'))); });
 document.getElementById('tmFold').addEventListener('change', redrawHoldingsMap);
+document.getElementById('tmShapeSwitch').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmBars = v === 'bars'; redrawHoldingsMap(); });
 document.getElementById('tmBack').addEventListener('click', () => { const g = tmGroup; tmGroup = ''; redrawHoldingsMap(); const h = [...document.querySelectorAll('#treemap .g-head')].find(b => b.dataset.g === g); if(h) h.focus({preventScroll: true}); });
+// Every holding on its own line, best first; Percent / Gain sets the order and the bar. Both figures are the boxes' own (r.yr).
+function drawRankedBars(el, data){
+  const num = r => tmGain ? r.yr.gain : r.yr.ret, held = data.filter(r => r.yr && !isNaN(r.yr.ret)).sort((a, b) => num(b) - num(a)), rest = data.filter(r => !held.includes(r));
+  const hi = Math.max(0, ...held.map(num)), lo = Math.min(0, ...held.map(num)), zero = hi - lo ? -lo / (hi - lo) * 100 : 0;
+  el.style.height = 'auto';
+  held.forEach(r => {
+    const v = num(r), w = hi - lo ? Math.abs(v) / (hi - lo) * 100 : 0, b = document.createElement('button'), pct = sgnPct(r.yr.ret), gain = tmIls(r.yr.gain, fmtIls3), logo = escAttr(r.logoUrl || '');
+    b.type = 'button'; b.className = 'rb-row' + (v < 0 ? ' down' : ''); b.dataset.t = r.name;
+    b.title = (TICKER_NAME_MAP[r.name] ? TICKER_NAME_MAP[r.name] + '. ' : '') + 'Opens its chart';
+    b.innerHTML = `<span class="rb-name">${logo ? `<img src="${logo}" alt="" onerror="this.remove()">` : ''}${escAttr(r.name)}</span><span class="rb-track" style="--zero:${zero}%"><i style="left:${v < 0 ? zero - w : zero}%; width:${w}%"></i></span><b>${tmGain ? gain : pct}</b><small>${tmGain ? pct : gain}</small>`;
+    b.setAttribute('aria-label', `${r.name}, ${tmPeriod()} performance ${pct}, ${gain}`);
+    b.addEventListener('click', () => openUniverseForTicker(r));
+    el.appendChild(b);
+  });
+  if(rest.length && tmPh){ const p = document.createElement('p'); p.className = 'chart-note'; p.textContent = `Not held in ${tmPeriod()}, or no price history: ${rest.map(r => r.name).join(', ')}.`; el.appendChild(p); }
+}
 const TM_STRETCH = [1.5, 1, 1.2, 1.35, 1.65, 1.8, 2, 2.2, 2.5];   // tile shapes tried by both maps, the usual one first
 function drawGroupMap(el, data, book){
   const W = el.clientWidth, phone = W < 600, head = phone ? 44 : 28, by = {};
   const share = v => { const p = v / book * 100; return p < 0.1 ? 'under 0.1%' : p.toFixed(1) + '%'; };
   data.filter(d => d.value > 0).forEach(d => { (by[tmGroupOf(d)] = by[tmGroupOf(d)] || []).push(d); });
   if(!by[tmGroup]) tmGroup = '';
-  const names = Object.keys(by).filter(g => !tmGroup || g === tmGroup), val = g => by[g].reduce((a, d) => a + d.value, 0);
-  const total = names.reduce((a, g) => a + val(g), 0), count = names.reduce((a, g) => a + by[g].length, 0);
+  const names = Object.keys(by).filter(g => !tmGroup || g === tmGroup), val = g => by[g].reduce((a, d) => a + tmSize(d), 0);
+  const headText = g => tmByGain() ? tmIls(by[g].reduce((a, d) => a + (d.yr ? d.yr.gain : 0), 0)) : share(val(g));
+  const total = names.reduce((a, g) => a + val(g), 0) || 1, count = names.reduce((a, g) => a + by[g].length, 0);
   // Phone: the groups stack down the page at full width. Otherwise one screen, growing with the number of holdings.
   const H = tmGroup ? (phone ? 460 : 520) : phone ? Math.max(900, 19 * count) : Math.min(960, Math.max(560, 12 * count));
   const ctx = document.createElement('canvas').getContext('2d');
@@ -13080,7 +13151,7 @@ function drawGroupMap(el, data, book){
   let heads, tiles, height;
   fit: for(let min = 0; min <= 24000; min += 50) for(const outer of phone || tmGroup ? [1.5] : [1.5, 2, 1]) for(const k of TM_STRETCH){
     const floor = total * min / (W * H);
-    const gs = names.map(g => { const items = by[g].map(d => ({row: d, v: d.value, area: d.value + floor})); return {g, items, v: val(g), area: items.reduce((a, d) => a + d.area, 0)}; });
+    const gs = names.map(g => { const items = by[g].map(d => ({row: d, v: tmSize(d), area: tmSize(d) + floor})); return {g, items, v: val(g), area: items.reduce((a, d) => a + d.area, 0)}; });
     let ok = true, places; height = H; heads = []; tiles = [];
     if(tmGroup) places = [{d: gs[0], x: 0, y: 0, w: W, h: H}];
     else if(phone){
@@ -13111,8 +13182,8 @@ function drawGroupMap(el, data, book){
   const at = (b, p) => { b.style.cssText += `left:${p.x}px; top:${p.y}px; width:${Math.max(p.w, 0)}px; height:${Math.max(p.h, 0)}px;`; };
   heads.forEach(p => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'g-head'; b.dataset.g = p.d.g; at(b, p);
-    b.innerHTML = p.d.g + (p.w > tw(p.d.g + share(p.d.v)) * 1.15 + 20 ? `<span>${share(p.d.v)}</span>` : '');
-    b.setAttribute('aria-label', `Open ${p.d.g}, ${share(p.d.v)} of the portfolio`);
+    b.innerHTML = p.d.g + (p.w > tw(p.d.g + headText(p.d.g)) * 1.15 + 20 ? `<span>${headText(p.d.g)}</span>` : '');
+    b.setAttribute('aria-label', `Open ${p.d.g}, ${headText(p.d.g)}${tmByGain() ? '' : ' of the portfolio'}`);
     b.addEventListener('click', () => { tmGroup = p.d.g; tmSel = ''; redrawHoldingsMap(); document.getElementById('tmBack').focus({preventScroll: true}); });
     el.appendChild(b);
   });
@@ -13134,8 +13205,8 @@ function drawGroupMap(el, data, book){
     const fs = Math.max(12, Math.min(phone ? 17 : 22, Math.sqrt(p.w * p.h) / 9, (p.w - 8) / tw(r.name) * 12)), b = document.createElement('button');
     b.type = 'button'; b.className = 'tile g-tile' + (v < 0 ? ' fall' : ''); b.dataset.t = r.name; at(b, p);
     b.style.background = tileColorFor(c); b.style.color = tileTextColorFor(c);
-    b.innerHTML = `<span class="t-name" style="font-size:${fs}px"><span>${escAttr(r.name)}</span></span>` + (p.w > 58 && p.h > 40 && !isNaN(v) ? `<span style="font-size:${Math.max(11, fs * 0.72)}px">${sgnPct(v)}</span>` : '');
-    b.setAttribute('aria-label', `${r.name}, ${share(r.value)} of the portfolio` + (isNaN(v) ? '' : `, ${tmMoveName(r)} ${sgnPct(v)}`));
+    b.innerHTML = `<span class="t-name" style="font-size:${fs}px"><span>${escAttr(r.name)}</span></span>` + (p.w > 58 && p.h > 40 && !isNaN(v) ? `<span style="font-size:${Math.max(11, fs * 0.72)}px">${tmByGain() ? tmIls(r.yr.gain) : sgnPct(v)}</span>` : '');
+    b.setAttribute('aria-label', `${r.name}, ${share(r.value)} of the portfolio` + (isNaN(v) ? '' : `, ${tmMoveName(r)} ${tmMoveText(r, v)}`));
     for(const ev of ['click', 'mouseenter', 'focus']) b.addEventListener(ev, () => pick(r, b));
     b.addEventListener('dblclick', () => openUniverseForTicker(r));
     el.appendChild(b);
