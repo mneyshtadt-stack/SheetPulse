@@ -1295,6 +1295,8 @@
   @media (max-width:860px){ #tmMonthSwitch{flex-basis:100%; grid-template-columns:repeat(6, minmax(0, 1fr));} }
   @media (max-width:600px){ .tm-when-pick{flex:1 1 100%;} .tm-when-pick .tm-switch button{padding:0 10px;} #tmViewBtn{min-height:44px; margin-left:auto;} #tmShow{min-height:44px;} .tm-gain #tmMonthSwitch{grid-template-columns:repeat(4, minmax(0, 1fr));} }   /* shekels need wider months */
   #tmMonthsBox{--paper:var(--panel); margin-top:22px;}
+  #tmWinBox, #tmWinBox .wf-head{margin-top:26px; padding-top:20px; border-top:1px solid var(--line);}
+  #tmWinBox h3{margin:0; font-family:var(--sans); font-size:17px; font-weight:650; color:var(--ink);}
   #tmBar{position:sticky; top:0; z-index:2; display:flex; flex-wrap:wrap; align-items:center; gap:6px 24px; margin-top:12px; padding:10px 14px; border:1px solid var(--line); border-radius:8px; background:var(--hover); font-family:var(--sans); font-variant-numeric:tabular-nums;}
   #tmBar .tb-name{flex:1 1 220px; min-width:0; font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   #tmBar .tb-name b{font-size:20px; color:var(--ink); margin-right:8px;}
@@ -1709,7 +1711,7 @@
     #chartRangeBar::-webkit-scrollbar, #winlosePeriod::-webkit-scrollbar{display:none;}
     #winlosePeriod{-webkit-mask-image:linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image:linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right:24px;}
     .pay-cell{font-size:12px;} .pay-name-in small{font-size:12px;}
-    /* Sector and Role groups open with their top three, so Winners & losers is nearer the top of the phone page. */
+    /* Sector and Role groups open with their top three, to keep the phone page short. */
     .legend-strip:not(.all) .legend-row:nth-child(n+4){display:none;}
   }
   .pay-sub, #diagModal small{font-size:12px;}
@@ -2165,38 +2167,10 @@
     </div>
     <div class="tm-panel"><div id="treemap"></div></div>
     <div id="tmMonthsBox" hidden><div class="hp-label">Month by month</div><div id="tmMonths"></div></div>
-    <div id="customTooltip"></div>
-  </section>
-
-  <section class="psec">
-    <h2 style="display:inline-flex; align-items:center; gap:7px;">Sector allocation
-      <span id="sectorInfoIcon" class="info-icon">?</span>
-    </h2>
-    <div id="sectorsBar" class="segbar"></div>
-    <div class="legend-scroll-wrap">
-      <button type="button" class="legend-arrow" data-target="sectors" data-dir="-1" aria-label="Previous sectors">‹</button>
-      <div class="legend-strip" id="sectors"></div>
-      <button type="button" class="legend-arrow" data-target="sectors" data-dir="1" aria-label="Next sectors">›</button>
-    </div>
-    <button type="button" class="legend-more" data-target="sectors">Show all</button>
-  </section>
-
-  <section class="psec">
-    <h2 style="display:inline-flex; align-items:center; gap:7px;">Role groups
-      <span id="roleInfoIcon" class="info-icon">?</span>
-    </h2>
-    <div id="rolesBar" class="segbar"></div>
-    <div class="legend-scroll-wrap">
-      <button type="button" class="legend-arrow" data-target="roles" data-dir="-1" aria-label="Previous role groups">‹</button>
-      <div class="legend-strip" id="roles"></div>
-      <button type="button" class="legend-arrow" data-target="roles" data-dir="1" aria-label="Next role groups">›</button>
-    </div>
-    <button type="button" class="legend-more" data-target="roles">Show all</button>
-  </section>
-
-  <section class="psec">
+    <!-- Under the month table on the Performance tab, not home-page sections (owner, 2 Jan 2027). -->
+    <div id="tmWinBox" hidden>
     <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px;">
-      <h2 style="margin-bottom:0;" id="winloseTitle">Winners &amp; losers <span class="h2-sub">total return since purchase</span></h2>
+      <h3 id="winloseTitle">Winners &amp; losers <span class="h2-sub">total return since purchase</span></h3>
       <span style="display:flex; gap:8px;">
         <button id="winloseAnalysisBtn" title="Key facts about your winners and losers, worked out on this page (no AI)">Key facts</button>
         <button id="aiAnalysisBtn" title="A written analysis of your portfolio by Google Gemini — only percentages are sent">Ask AI</button>
@@ -2228,13 +2202,10 @@
       </div>
       <div id="aiResult" class="ai-result"></div>
     </div>
-  </section>
-
-  <section class="psec">
     <div class="wf-head">
-      <h2 style="display:inline-flex; align-items:center; gap:7px; margin:0;">Contribution to total return
+      <h3 style="display:inline-flex; align-items:center; gap:7px;">Contribution to total return
         <span id="whyDiffersIcon" class="info-icon" title="">?</span>
-      </h2>
+      </h3>
       <div id="wfSwitch" role="group" aria-label="Weighting"><button type="button" data-wf="cost" class="active" aria-pressed="true">Cost-weighted</button><button type="button" data-wf="current" aria-pressed="false">Today-weighted</button></div>
     </div>
     <!-- One chart with a switch (29 Oct 2026 review), instead of two lookalike charts and an analogy box. -->
@@ -2246,6 +2217,34 @@
       <p class="chart-note">Each bar is a holding's own total return %, weighted by how large it is in the portfolio today — this reflects today's sizing, not your original cost, so it won't sum to the same total as the Cost-weighted chart.</p>
       <div id="waterfallCurrent"></div>
     </div>
+    </div>
+    <div id="customTooltip"></div>
+  </section>
+
+  <section class="psec">
+    <h2 style="display:inline-flex; align-items:center; gap:7px;">Sector allocation
+      <span id="sectorInfoIcon" class="info-icon">?</span>
+    </h2>
+    <div id="sectorsBar" class="segbar"></div>
+    <div class="legend-scroll-wrap">
+      <button type="button" class="legend-arrow" data-target="sectors" data-dir="-1" aria-label="Previous sectors">‹</button>
+      <div class="legend-strip" id="sectors"></div>
+      <button type="button" class="legend-arrow" data-target="sectors" data-dir="1" aria-label="Next sectors">›</button>
+    </div>
+    <button type="button" class="legend-more" data-target="sectors">Show all</button>
+  </section>
+
+  <section class="psec">
+    <h2 style="display:inline-flex; align-items:center; gap:7px;">Role groups
+      <span id="roleInfoIcon" class="info-icon">?</span>
+    </h2>
+    <div id="rolesBar" class="segbar"></div>
+    <div class="legend-scroll-wrap">
+      <button type="button" class="legend-arrow" data-target="roles" data-dir="-1" aria-label="Previous role groups">‹</button>
+      <div class="legend-strip" id="roles"></div>
+      <button type="button" class="legend-arrow" data-target="roles" data-dir="1" aria-label="Next role groups">›</button>
+    </div>
+    <button type="button" class="legend-more" data-target="roles">Show all</button>
   </section>
 
   <footer>
@@ -2326,7 +2325,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798895891";
+const BUILD_ID = "1798898205";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -13073,7 +13072,7 @@ function syncTmControls(){
     fetchUniverseRows().then(r => { universeRows = r; premarketFetchedAt = Date.now(); pmSet(); }).catch(() => {});
   }
   const mons = document.getElementById('tmMonthSwitch');
-  years.hidden = mons.hidden = !perf || !tmYears.length; note.hidden = !perf; document.getElementById('tmMonthsBox').hidden = !perf;
+  years.hidden = mons.hidden = !perf || !tmYears.length; note.hidden = !perf; document.getElementById('tmMonthsBox').hidden = document.getElementById('tmWinBox').hidden = !perf;
   if(perf){
     if(tmPh) renderPerformanceTab();
     document.getElementById('tmYearNow').textContent = tmYear;
