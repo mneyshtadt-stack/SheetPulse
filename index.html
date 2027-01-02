@@ -571,7 +571,7 @@
   #universeQuoteCard .uq-ext-label svg{width:13px; height:13px; flex-shrink:0;}
   @media (max-width:600px){ #universeQuoteCard .uq-ext{margin-left:0; padding-left:0; border-left:none;} }
   #marketDetailSearchWrap{margin-top:16px;}
-  /* Portfolio window: Holdings | Pre-Market tabs under the chart */
+  /* Tabs: Portfolio window (Holdings | Transactions), Holdings map (Map | Performance | Pre-Market) */
   .md-tabs{display:flex; gap:2px; margin-top:18px; border-bottom:1px solid var(--line);}
   .md-tab{
     font-family:var(--sans); font-size:15px; color:var(--muted); background:none; border:none;
@@ -579,7 +579,9 @@
   }
   .md-tab:hover{color:var(--ink);}
   .md-tab.active{color:var(--ink); font-weight:600; border-bottom-color:var(--accent);}
-  #mdPremarketArea{padding-top:12px;}
+  #tmPre{display:none; padding-top:12px;}
+  .tm-pre #tmPre{display:block;}
+  .tm-pre :is(.tm-controls, .legend, .tm-panel, #tmBar){display:none;}
   /* Dividends chart and filters (Transactions tab) */
   .div-legend{display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; font-family:var(--sans); font-size:12px; color:var(--ink); margin:4px 0 6px;}
   .div-legend i{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px;}
@@ -1247,6 +1249,7 @@
   .tm-controls{display:flex; flex-wrap:wrap; gap:8px 12px; margin-top:12px;}
   .tm-controls [hidden], #tmBar[hidden], #tmPerfNote[hidden]{display:none;}
   #tmPerfNote{margin:10px 0 0;}
+  #tmMonthSwitch{flex-wrap:wrap;}
   #tmMonthsBox{--paper:var(--panel); margin-top:22px;}
   #tmBar{position:sticky; top:0; z-index:2; display:flex; flex-wrap:wrap; align-items:center; gap:6px 24px; margin-top:12px; padding:10px 14px; border:1px solid var(--line); border-radius:8px; background:var(--hover); font-family:var(--sans); font-variant-numeric:tabular-nums;}
   #tmBar .tb-name{flex:1 1 220px; min-width:0; font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
@@ -2091,10 +2094,13 @@
       </div>
       <div id="aiDailyResult" class="ai-result"></div>
     </div>
+    <div class="md-tabs" id="tmTabs" role="tablist" aria-label="Holdings map"><button type="button" class="md-tab active" role="tab" aria-selected="true" data-v="map">Map</button><button type="button" class="md-tab" role="tab" aria-selected="false" data-v="perf">Performance</button><button type="button" class="md-tab" role="tab" aria-selected="false" data-v="pre" hidden>Pre-Market</button></div>
+    <div id="tmPre"></div>
     <div class="tm-controls">
       <div id="tmViewSwitch" class="tm-switch" role="group" aria-label="Holdings map layout"><button type="button" data-v="all">All holdings</button><button type="button" data-v="groups">By group</button></div>
-      <div id="tmColorSwitch" class="tm-switch" role="group" aria-label="Color the map by"><button type="button" data-v="day">Day change</button><button type="button" data-v="ret">Total return</button><button type="button" data-v="perf">Performance</button></div>
+      <div id="tmColorSwitch" class="tm-switch" role="group" aria-label="Color the map by"><button type="button" data-v="day">Day change</button><button type="button" data-v="ret">Total return</button></div>
       <div id="tmYearSwitch" class="tm-switch" role="group" aria-label="Year" hidden></div>
+      <div id="tmMonthSwitch" class="tm-switch" role="group" aria-label="Month" hidden></div>
       <label class="usd-check" id="tmFoldLabel" title="Folds every holding under 1.5% of the portfolio into one &quot;Other&quot; tile"><input type="checkbox" id="tmFold"> Group small holdings</label>
       <button type="button" id="tmBack" hidden>All groups</button>
     </div>
@@ -2268,7 +2274,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798886673";
+const BUILD_ID = "1798889094";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -2619,10 +2625,13 @@ const DIAG_CHECKS = [
     const marketOpen = getTaseStatus() || getMarketStatus('America/New_York', 9*60+30, 16*60, ['Mon','Tue','Wed','Thu','Fri']);
     const stale = marketOpen && age > 20 * 60000;
     // Month first like the rest of the site ("Nov 19, 15:45"; the sheet itself is dd/mm, review 19 Nov 2026).
-    const when = `${ts.toLocaleDateString('en-US', {month: 'short', day: 'numeric'})}, ${m[4].padStart(2, '0')}:${m[5]}`;
+    const at = d => `${d.toLocaleDateString('en-US', {month: 'short', day: 'numeric'})}, ${d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}`;
+    // Owner, 2 Jan 2027: the oldest row, its age in days, and why the log starts there (INTRADAY_KEEP_DATES in IntradayLogging.gs).
+    const old = parseSheetTimestamp(String(rows[rows.length - 1][0])), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(old).setHours(0, 0, 0, 0)) / 86400000);
     return {status: stale ? 'warn' : 'ok', ms:r.ms,
-      detail:`${rows.length - 1} row${rows.length === 2 ? '' : 's'}; newest ${when} (${age < 0 ? 'in ' + diagDuration(age) : diagDuration(age) + ' ago'})`
-        + (stale ? ' — a market is open but nothing was logged for 20+ min: check the Apps Script trigger (Executions page).' : '.')};
+      detail:`${rows.length - 1} row${rows.length === 2 ? '' : 's'}; newest ${at(ts)} (${age < 0 ? 'in ' + diagDuration(age) : diagDuration(age) + ' ago'})`
+        + (stale ? ' — a market is open but nothing was logged for 20+ min: check the Apps Script trigger (Executions page).' : '.')
+        + (isNaN(days) ? '' : ` Oldest ${at(old)} (${days} day${days === 1 ? '' : 's'} ago): the log keeps 14 trading days (Mon–Fri), which is 17 to 19 days back counting weekends. Older rows move to the IntradayLogArchive tab and are deleted when they are a month old.`)};
   }},
 
   {name: 'Bank of Israel rate (BOIRate tab)', run: async () => {
@@ -5914,7 +5923,7 @@ async function renderFxBoiOnly(){
 }
 
 // Treemap tile colors by % change -- five shades each way, full strength at ±2.5%. Shared by the
-// main treemap (today's change) and the Portfolio window's Pre-Market map.
+// main treemap (today's change) and its Pre-Market tab.
 function tileColorFor(c){
   const g = ["var(--up-1)","var(--up-2)","var(--up-3)","var(--up-4)","var(--up-5)"];
   const r = ["var(--down-1)","var(--down-2)","var(--down-3)","var(--down-4)","var(--down-5)"];
@@ -5946,7 +5955,7 @@ function closeMarketDetail(){
 
 // ---- Portfolio window: Broker filter ----
 // Tracker column R "Platform" names the broker holding each ticker. Picking one shows only its
-// holdings in the Portfolio window: the headline, tiles, table, range charts and Pre-Market map.
+// holdings in the Portfolio window: the headline, tiles, table and range charts.
 // Its totals come from the holdings themselves (value, cost, each Day Change %), not from
 // IntradayLog, which records the whole portfolio only -- so 1D / 5D stay under All.
 // The main dashboard always shows everything, and the window always opens on All (both brokers);
@@ -6236,7 +6245,6 @@ function renderPortfolioHeader(){
     <!-- Tabs above the chart (13 Nov 2026 review); the chart shows on Holdings only (applyPortfolioTab). -->
     <div class="md-tabs" role="tablist">
       <button type="button" class="md-tab" role="tab" data-tab="holdings">Holdings</button>
-      <button type="button" class="md-tab" role="tab" data-tab="premarket">Pre-Market</button>
       <button type="button" class="md-tab" role="tab" data-tab="transactions">Transactions</button>
     </div>
     <div id="chartRangeBar"></div>
@@ -6245,7 +6253,6 @@ function renderPortfolioHeader(){
     ${PURCHASE_DATE_RATE_BROKERS.includes(broker) ? `<p class="md-broker-note">Total gain is shown ${broker}'s way: US holdings valued at the Bank of Israel representative rate published before today${meitavBoiRate() ? ` (${meitavBoiRate().rate.toFixed(4)}, ${boiDay(meitavBoiRate().date)})` : ''}, cost converted to ₪ at the rate on each purchase date, so it includes the currency gain or loss since then. ${broker} uses its own bank rate, so expect a few tenths of a percent of difference from its app.</p>` : ''}
     ${USD_COST_BROKERS.includes(broker) ? `<p class="md-broker-note">${broker}'s app shows a lower average cost than SheetPulse: it leaves the commission out and subtracts each dividend received (after 25% Israeli tax). SheetPulse keeps what you actually paid, with ₪ at today's rate.</p>` : ''}
     <div id="marketDetailTableArea"></div>
-    <div id="mdPremarketArea" style="display:none;"></div>
     <div id="mdTransactionsArea" style="display:none; padding-top:12px;"></div>
   `;
   populateFxTile(getCombinedDayRangeForDate, ...(pfParts ? [pfParts.prev.day, pfParts.now.day] : []));
@@ -6341,7 +6348,7 @@ function renderPortfolioHeader(){
   return true;
 }
 
-// ---- Portfolio window tabs: Holdings (the table) | Pre-Market (treemap) ----
+// ---- Portfolio window tabs: Holdings (the table) | Transactions ----
 // The header is rebuilt on every background refresh; the chosen tab survives that and is only
 // reset to Holdings when the window is opened again.
 let portfolioTab = 'holdings';
@@ -6350,29 +6357,16 @@ let premarketCheckedAt = 0;
 function premarketHasData(){
   const byKey = {};
   universeRows.forEach(u => { byKey[extSymbolKey(u.ticker)] = u; });
-  return portfolioRows().some(r => { if(ISRAELI_TICKERS.includes(r.name) || !(r.value > 0)) return false; const q = extQuoteFor(byKey[extSymbolKey(r.name)]); return !!q && !isNaN(q.pct); });
+  return (window.lastRows || []).some(r => { if(ISRAELI_TICKERS.includes(r.name) || !(r.value > 0)) return false; const q = extQuoteFor(byKey[extSymbolKey(r.name)]); return !!q && !isNaN(q.pct); });
 }
 function applyPortfolioTab(){
   const table = document.getElementById('marketDetailTableArea');
-  const pre = document.getElementById('mdPremarketArea');
-  if(!table || !pre) return;
+  if(!table) return;
   document.querySelectorAll('#marketDetailBody .md-tab').forEach(b => { b.classList.toggle('active', b.dataset.tab === portfolioTab); b.setAttribute('aria-selected', String(b.dataset.tab === portfolioTab)); });
   table.style.display = portfolioTab === 'holdings' ? '' : 'none';
-  pre.style.display = portfolioTab === 'premarket' ? '' : 'none';
-  // The chart belongs to Holdings; Pre-Market and Transactions start right under the tabs.
+  // The chart belongs to Holdings; Transactions starts right under the tabs.
   const chartOn = portfolioTab === 'holdings';   // review 16 Nov 2026: the 1D chart pushed the month grid 520 px down
   document.querySelectorAll('#marketDetailBody #chartRangeBar, #marketDetailBody #intradayChart, #marketDetailBody .md-broker-note').forEach(e => { if(!e.closest('#mdTransactionsArea')) e.style.display = chartOn ? '' : 'none'; });
-  // Pre-Market's tab shows only while there are pre-market or after-hours prices (checked at most every 5 minutes).
-  const pmBtn = document.querySelector('#marketDetailBody .md-tab[data-tab="premarket"]');
-  const pmSet = () => { const b = document.querySelector('#marketDetailBody .md-tab[data-tab="premarket"]'); if(b) b.hidden = portfolioTab !== 'premarket' && !premarketHasData(); };
-  if(pmBtn){
-    pmSet();
-    if(Date.now() - premarketCheckedAt > 300000){
-      premarketCheckedAt = Date.now();
-      fetchUniverseRows().then(r => { universeRows = r; premarketFetchedAt = Date.now(); pmSet(); }).catch(() => {});
-    }
-  }
-  if(portfolioTab === 'premarket') renderPremarketTab();
   const txArea = document.getElementById('mdTransactionsArea');
   if(txArea) txArea.style.display = portfolioTab === 'transactions' ? '' : 'none';
   if(portfolioTab === 'transactions') renderTransactionsTab();
@@ -6432,7 +6426,7 @@ function perfMonths(points, flows){
     const span = isFinite(from) ? end.t - from : 0;
     const weighted = inMonth.reduce((a, b) => a + b.cost * (span > 0 ? (end.t - b.ms) / span : 1), 0);
     const base = startV + weighted, gain = end.v - startV - newMoney;
-    out.push({y: Math.floor(k / 100), m: k % 100, startV, endV: end.v, newMoney, inflow: inMonth.reduce((a, b) => a + Math.max(0, b.cost), 0), gain, ret: base > 0 ? gain / base * 100 : NaN});
+    out.push({y: Math.floor(k / 100), m: k % 100, startV, endV: end.v, newMoney, base, inflow: inMonth.reduce((a, b) => a + Math.max(0, b.cost), 0), gain, ret: base > 0 ? gain / base * 100 : NaN});
   });
   return out;
 }
@@ -6684,7 +6678,7 @@ function renderTransactionsTab(){
 
   area.innerHTML = `
     <div class="md-stat-tiles tx-tiles">${tile('Purchases', '', 'Buy')}${tile('Sales', '', 'Sell')}${tile('Commission', '')}${tile('Dividends', 'up', 'Dividend')}</div>
-    <div class="div-filter">${pick('act', 'Action', 'All', [['Buy', 'Purchases'], ['Sell', 'Sales'], ['Dividend', 'Dividends']])}${pick('year', 'Year', 'All years', years.map(y => [y, y]))}${pick('tk', 'Ticker', 'All tickers', tks.map(t => [t, t]))}<label class="usd-check" title="Only what you hold now. Untick to add the holdings you have sold."><input type="checkbox" id="txActiveOnly"${txActiveOnly ? ' checked' : ''}> Active holdings only</label><span class="pay-sub">${rows.length} line${rows.length === 1 ? '' : 's'}</span><a class="pay-btn tx-upload" href="${TX_UPLOAD_URL}" target="_blank" rel="noopener" title="Meitav_Transactions_20XX.xlsx, Psagot_Transactions_20XX.xlsx">Upload broker files</a></div>
+    <div class="div-filter">${pick('act', 'Action', 'All', [['Buy', 'Purchases'], ['Sell', 'Sales'], ['Dividend', 'Dividends']])}${pick('year', 'Year', 'All years', years.map(y => [y, y]))}${pick('tk', 'Ticker', 'All tickers', tks.map(t => [t, t]))}<label class="usd-check" title="Only what you hold now. Untick to add the holdings you have sold."><input type="checkbox" id="txActiveOnly"${txActiveOnly ? ' checked' : ''}> Active holdings only</label><span class="pay-sub">${rows.length} line${rows.length === 1 ? '' : 's'}</span><a class="pay-btn tx-upload" href="${TX_UPLOAD_URL}" target="_blank" rel="noopener" title="20XX_Meitav_Transactions.xlsx, 20XX_Psagot_Transactions.xlsx">Upload broker files</a></div>
     <div id="txDivChart"></div>
     ${rows.length ? `<div class="x-scroll tx-scroll"><table class="md-holdings-table tx-table">
       <thead><tr>${cols.map(c => `<th class="${c[2] ? 'num' : ''}${c === sc ? ' sorted' : ''}" data-sk="${c[0]}" aria-sort="${c === sc ? (txSort.dir < 0 ? 'descending' : 'ascending') : 'none'}">${c[1]}${c === sc ? (txSort.dir < 0 ? ' ▼' : ' ▲') : ''}</th>`).join('')}</tr></thead>
@@ -6715,6 +6709,7 @@ function renderTransactionsTab(){
   if(more) more.addEventListener('click', () => { txShown += 100; renderTransactionsTab(); });
 }
 
+// The holdings map's Pre-Market tab (owner, 2 Jan 2027: moved here from the Portfolio window).
 // Treemap of the holdings that have a pre-market (or after-hours) trade right now: box size = the
 // holding's weight in the portfolio, color = its extended-hours % change. Holdings without such a
 // trade -- the TASE funds, quiet ETFs -- get no box; the summary line says how many are shown.
@@ -6726,8 +6721,7 @@ function extHoursIl(h1, m1, h2, m2){
   return t(h1, m1) + '–' + t(h2, m2);
 }
 async function renderPremarketTab(){
-  const area = document.getElementById('mdPremarketArea');
-  if(!area) return;
+  const area = document.getElementById('tmPre');
   // Background refreshes and resizes re-run this; re-read the sheet at most once a minute.
   if(Date.now() - premarketFetchedAt > 60000){
     if(!area.childElementCount) area.innerHTML = `<div class="pm-note">Loading pre-market prices…</div>`;
@@ -6738,13 +6732,13 @@ async function renderPremarketTab(){
       area.innerHTML = `<div class="pm-note">Could not load pre-market prices (${e.message}).</div>`;
       return;
     }
-    if(portfolioTab !== 'premarket' || !document.getElementById('mdPremarketArea')) return;
+    if(tmColor !== 'pre') return;
   }
   drawPremarketTreemap(area);
 }
 
 function drawPremarketTreemap(area){
-  const rows = portfolioRows();   // the Broker filter's holdings (all of them under All)
+  const rows = window.lastRows || [];
   const totals = window.lastTotals;
   const fmt = n => "₪" + Math.round(Math.abs(n)).toLocaleString('en-US');
   const byKey = {};
@@ -12510,6 +12504,7 @@ function render(rows, totals){
 
   const tmEl = document.getElementById('treemap');
   tmEl.innerHTML = '';
+  tmEl.closest('section').classList.toggle('tm-pre', tmColor === 'pre');   // before the map is measured
   const tmW = tmEl.clientWidth;
   // Desktop: 12 px of height per holding, so the map grows with the portfolio (owner, 25 Dec 2026: 66 holdings no longer
   // fitted 480 px), taller still on narrower windows to keep the tiles' area; 480 to 960 px, about one screen.
@@ -12520,7 +12515,7 @@ function render(rows, totals){
   const usLast = !usSessionStartedToday();
   const tmAll = rows.map(r => usLast && isFinite(r.sessionChange) ? {...r, change: r.sessionChange, lastSession: true} : r).concat(noPriceTiles(rows));
   if(tmColor === 'perf') tmAddYears(tmAll);
-  if(tmView === 'groups') drawGroupMap(tmEl, tmAll, bookValue(rows)); else drawAllMap();
+  if(tmColor === 'pre') renderPremarketTab(); else if(tmView === 'groups') drawGroupMap(tmEl, tmAll, bookValue(rows)); else drawAllMap();
   syncTmControls();
   function drawAllMap(){
   const narrowTm = tmW < 600;
@@ -12594,12 +12589,12 @@ function render(rows, totals){
       : '';
     const lastAtTxt = n.data.lastAt ? new Date(n.data.lastAt).toLocaleString('en-US', {timeZone:'Asia/Jerusalem', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23'}) : '';
     const tooltipHtml = n.data.isOther
-      ? `<b>${n.data.otherList.length} smaller holdings</b>${fmt(n.data.value)} together, each under 1.5% of the portfolio${tmColor === 'perf' ? `<br>Performance ${tmYear}: ${tmYearHtml(n.data.yr)}` : ''}<div style="margin-top:6px; max-width:280px; color:var(--muted); font-size:12px;">${n.data.otherList.slice().sort((a, b) => b.value - a.value).map(d => escAttr(d.name)).join(', ')}</div>`
+      ? `<b>${n.data.otherList.length} smaller holdings</b>${fmt(n.data.value)} together, each under 1.5% of the portfolio${tmColor === 'perf' ? `<br>Performance ${tmPeriod()}: ${tmYearHtml(n.data.yr)}` : ''}<div style="margin-top:6px; max-width:280px; color:var(--muted); font-size:12px;">${n.data.otherList.slice().sort((a, b) => b.value - a.value).map(d => escAttr(d.name)).join(', ')}</div>`
       : n.data.noPrice
       ? `<b>${nm}</b>${tName?`<div style="color:var(--muted); font-size:12px; margin:-2px 0 6px;">${tName}</div>`:''}`
         + `<div style="max-width:280px;">No live price from Google Finance right now. Shown in grey at ${n.data.basis === 'last' ? `its last value with a price, ${fmt(n.data.value)} (${lastAtTxt})` : `its cost, ${fmt(n.data.value)}`}.</div>`
         + `<div style="margin-top:6px; color:var(--muted); font-size:12px; max-width:280px;">Back in color on the first refresh with a price.</div>`
-      : `<b>${logoImgHtml}${nm}</b>${tName?`<div style="color:var(--muted); font-size:12px; margin:-2px 0 6px;">${tName}</div>`:''}${fmt(n.data.value)} (${(n.data.value/bookValue(rows)*100).toFixed(2)}% of portfolio)${priceHtml}<br>${n.data.lastSession ? 'Last US session' : 'Today'}: ${changeHtml}<br>Total return: ${retHtml}${tmColor === 'perf' ? `<br>Performance ${tmYear}: ${tmYearHtml(n.data.yr)}` : ''}`;
+      : `<b>${logoImgHtml}${nm}</b>${tName?`<div style="color:var(--muted); font-size:12px; margin:-2px 0 6px;">${tName}</div>`:''}${fmt(n.data.value)} (${(n.data.value/bookValue(rows)*100).toFixed(2)}% of portfolio)${priceHtml}<br>${n.data.lastSession ? 'Last US session' : 'Today'}: ${changeHtml}<br>Total return: ${retHtml}${tmColor === 'perf' ? `<br>Performance ${tmPeriod()}: ${tmYearHtml(n.data.yr)}` : ''}`;
     div.addEventListener('mouseenter', ()=>{
       tt.innerHTML = tooltipHtml;
       tt.style.display = 'block';
@@ -12940,21 +12935,27 @@ function fmtIls3(n){ return "₪" + Math.round(Math.abs(n)).toLocaleString('en-U
 // button on every screen, phones too: hover or tap shows it in the bar above the map, a double click or Open its chart. A group's
 // name opens that group alone.
 // Owner, 28 Dec 2026: every load opens on All holdings / Day change; the last choice is not remembered.
-let tmView = 'all', tmColor = 'day', tmSel = '', tmGroup = '';
-// Both layouts: the move that colours the tiles, and its colour step (return steps: 10, 20, 30 and 40%). No live price: grey.
+let tmView = 'all', tmColor = 'day', tmMapColor = 'day', tmSel = '', tmGroup = '';   // tmMapColor: what the Map tab goes back to after Performance
+// Both layouts: the move that colours the tiles, and its colour step (return steps: 10, 20, 30 and 40%; one month: a quarter of that). No live price: grey.
 function tmMove(d){ return d.noPrice ? NaN : tmColor === 'perf' ? (d.yr ? d.yr.ret : NaN) : tmColor === 'ret' ? d.ret : d.change; }
-function tmShade(v){ return tmColor === 'day' ? v : v / 16; }
-function tmMoveName(d){ return tmColor === 'perf' ? tmYear + ' performance' : tmColor === 'ret' ? 'total return' : d.lastSession ? 'last US session' : 'today'; }
+function tmShade(v){ return tmColor === 'day' ? v : tmColor === 'perf' && tmMonth >= 0 ? v / 4 : v / 16; }
+function tmMoveName(d){ return tmColor === 'perf' ? tmPeriod() + ' performance' : tmColor === 'ret' ? 'total return' : d.lastSession ? 'last US session' : 'today'; }
 // Performance tab (owner, 2 Jan 2027): each holding's result for one calendar year, exactly its Year and Gain in the Performance
 // grid (perfYear). It opens on the running year; in January, when that has barely started, on the year before.
 let tmYear = new Date(Date.now() - 31 * 86400000).getFullYear(), tmYears = [], tmPh = null;
+// One month of that year instead (owner, 2 Jan 2027), exactly its cell in the month table; -1 = the full year.
+const TM_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+let tmMonth = -1, tmMonths = [];
+function tmPeriod(){ return tmMonth < 0 ? String(tmYear) : TM_MON[tmMonth] + ' ' + tmYear; }
 function tmAddYears(list){
   tmLoadPrices();
   if(!tmPh) return;
   const all = list.filter(r => !r.noPrice).map(r => ({r, months: perfMonthsOf(tmPh, [r]).months}));
   tmYears = [...new Set(all.flatMap(x => x.months.map(m => m.y)))].sort((a, b) => b - a);
   if(tmYears.length && !tmYears.includes(tmYear)) tmYear = tmYears[0];
-  all.forEach(x => { x.r.yr = perfYear(x.months, tmYear); });
+  tmMonths = [...new Set(all.flatMap(x => x.months.filter(m => m.y === tmYear).map(m => m.m)))].sort((a, b) => a - b);
+  if(!tmMonths.includes(tmMonth)) tmMonth = -1;
+  all.forEach(x => { x.r.yr = tmMonth < 0 ? perfYear(x.months, tmYear) : x.months.find(m => m.y === tmYear && m.m === tmMonth) || null; });
 }
 function tmYearSum(list){
   const ys = list.map(d => d.yr).filter(y => y && y.base > 0), gain = ys.reduce((a, y) => a + y.gain, 0), base = ys.reduce((a, y) => a + y.base, 0);
@@ -12990,21 +12991,37 @@ function syncTmControls(){
     document.querySelectorAll('.tm-when').forEach(e => { e.textContent = 'total-return'; });
   }
   const perf = tmColor === 'perf', years = document.getElementById('tmYearSwitch'), note = document.getElementById('tmPerfNote'), now = new Date().getFullYear();
-  years.hidden = !perf || !tmYears.length; note.hidden = !perf; document.getElementById('tmMonthsBox').hidden = !perf;
+  document.querySelectorAll('#tmTabs .md-tab').forEach(b => { const on = b.dataset.v === (perf || tmColor === 'pre' ? tmColor : 'map'); b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
+  document.getElementById('tmColorSwitch').hidden = perf;
+  if(tmColor === 'pre') document.querySelectorAll('.tm-when').forEach(e => { e.textContent = 'pre-market or after-hours'; });
+  // Pre-Market's tab shows only while there are pre-market or after-hours prices (checked at most every 5 minutes).
+  const pmSet = () => { document.querySelector('#tmTabs [data-v=pre]').hidden = tmColor !== 'pre' && !premarketHasData(); };
+  pmSet();
+  if(Date.now() - premarketCheckedAt > 300000){
+    premarketCheckedAt = Date.now();
+    fetchUniverseRows().then(r => { universeRows = r; premarketFetchedAt = Date.now(); pmSet(); }).catch(() => {});
+  }
+  const mons = document.getElementById('tmMonthSwitch');
+  years.hidden = mons.hidden = !perf || !tmYears.length; note.hidden = !perf; document.getElementById('tmMonthsBox').hidden = !perf;
   if(perf){
     if(tmPh) renderPerformanceTab();
     const had = years.contains(document.activeElement);
     years.innerHTML = tmYears.map(y => `<button type="button" data-v="${y}" class="${y === tmYear ? 'active' : ''}" aria-pressed="${y === tmYear}">${y}</button>`).join('');
     if(had) years.querySelector('.active').focus({preventScroll: true});
-    document.querySelectorAll('.tm-day').forEach(e => { e.textContent = 'in ' + tmYear; });
-    document.querySelectorAll('.tm-when').forEach(e => { e.textContent = tmYear; });
-    note.textContent = tmPh ? `${tmYear}${tmYear === now ? ' so far' : ''}: each holding's gain on the money you had in it that year, in shekels, the dollar's move included. Grey: not held that year. Holdings you have sold are not included. Every month is in the table under the map.` : 'Loading the price history…';
+    const hadM = mons.contains(document.activeElement);
+    mons.innerHTML = [-1, ...tmMonths].map(m => `<button type="button" data-v="${m}" class="${m === tmMonth ? 'active' : ''}" aria-pressed="${m === tmMonth}">${m < 0 ? 'Full year' : TM_MON[m]}</button>`).join('');
+    if(hadM) mons.querySelector('.active').focus({preventScroll: true});
+    document.querySelectorAll('.tm-day').forEach(e => { e.textContent = 'in ' + tmPeriod(); });
+    document.querySelectorAll('.tm-when').forEach(e => { e.textContent = tmPeriod(); });
+    note.textContent = tmPh ? `${tmPeriod()}${tmYear === now && (tmMonth < 0 || tmMonth === new Date().getMonth()) ? ' so far' : ''}: each holding's gain on the money you had in it that ${tmMonth < 0 ? 'year' : 'month'}, in shekels, the dollar's move included. Grey: not held then. Holdings you have sold are not included. Every month is in the table under the map.` : 'Loading the price history…';
   }
 }
 function redrawHoldingsMap(){ document.getElementById('customTooltip').style.display = 'none'; if(window.lastRows && window.lastTotals) render(window.lastRows, window.lastTotals); }
 document.getElementById('tmViewSwitch').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmView = v; tmGroup = ''; redrawHoldingsMap(); });
-document.getElementById('tmColorSwitch').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmColor = v; redrawHoldingsMap(); });
+document.getElementById('tmColorSwitch').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmColor = tmMapColor = v; redrawHoldingsMap(); });
+document.getElementById('tmTabs').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmColor = v === 'map' ? tmMapColor : v; redrawHoldingsMap(); });
 document.getElementById('tmYearSwitch').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmYear = Number(v); redrawHoldingsMap(); });
+document.getElementById('tmMonthSwitch').addEventListener('click', e => { const v = e.target.dataset.v; if(!v) return; tmMonth = Number(v); redrawHoldingsMap(); });
 document.getElementById('tmFold').addEventListener('change', redrawHoldingsMap);
 document.getElementById('tmBack').addEventListener('click', () => { const g = tmGroup; tmGroup = ''; redrawHoldingsMap(); const h = [...document.querySelectorAll('#treemap .g-head')].find(b => b.dataset.g === g); if(h) h.focus({preventScroll: true}); });
 const TM_STRETCH = [1.5, 1, 1.2, 1.35, 1.65, 1.8, 2, 2.2, 2.5];   // tile shapes tried by both maps, the usual one first
@@ -13076,7 +13093,7 @@ function drawGroupMap(el, data, book){
     bar.innerHTML = `<span class="tb-name"><b>${escAttr(r.name)}</b>${escAttr(TICKER_NAME_MAP[r.name] || tmGroupOf(r))}</span>`
       + f(r.noPrice ? 'Value (no live price)' : 'Value', '₪' + Math.round(r.value).toLocaleString('en-US')) + f('Of portfolio', share(r.value))
       + (r.price > 0 ? f(isNaN(avg) ? 'Price' : `Price (avg cost ${px(avg)})`, `<span class="${isNaN(avg) ? '' : r.price >= avg ? 'up' : 'down'}">${px(r.price)}</span>`) : '')
-      + f(r.lastSession ? 'Last US session' : 'Today', move(r.change)) + f('Total return', move(r.ret)) + (tmColor === 'perf' ? f('Performance ' + tmYear, tmYearHtml(r.yr)) : '') + '<button type="button">Open</button>';
+      + f(r.lastSession ? 'Last US session' : 'Today', move(r.change)) + f('Total return', move(r.ret)) + (tmColor === 'perf' ? f('Performance ' + tmPeriod(), tmYearHtml(r.yr)) : '') + '<button type="button">Open</button>';
     bar.querySelector('button').onclick = () => openUniverseForTicker(r);
   };
   tiles.forEach(p => {
