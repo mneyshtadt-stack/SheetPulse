@@ -787,7 +787,7 @@
   .ct-list{display:flex; flex-direction:column;}
   .ct-item{display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1.2fr) auto; gap:6px 18px; align-items:start; padding:14px 0; border-top:1px solid var(--line);}
   .ct-item:first-child{border-top:0;}
-  .ct-item.ended{opacity:.6;}
+  .ct-item.ended .ct-main b{color:var(--muted);}   /* was opacity .6: 2.3:1 (audit 2 Jan 2027) */
   .ct-main{display:flex; flex-direction:column; gap:3px; min-width:0;}
   .ct-main b{font-size:15px; color:var(--ink); font-weight:600;}
   .ct-main small{font-size:12px; color:var(--muted);}
@@ -819,7 +819,7 @@
   .pay-card-label.ok{color:var(--up-ink);}
   .pay-card-val{font-size:20px; font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums;}
   .pay-card-sub{font-size:13px; color:var(--muted); line-height:1.5;}
-  .perf-table td.perf-small{opacity:.45;}   /* months with under a tenth of today's value (review 24 Nov 2026) */
+  .perf-table td.perf-small{box-shadow:inset 0 0 0 1px var(--line); font-weight:400;}   /* months with under a tenth of today's value (review 24 Nov 2026): outlined, no fill; fading them was 2:1 (audit 2 Jan 2027) */
   /* Bills top row (redesign 24 Nov 2026): the month so far as a light blue tinted card (owner, 24 Nov: not black). */
   .pay-card.pay-hero{background:color-mix(in srgb, var(--accent) 12%, var(--panel)); color:var(--ink); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, var(--panel));}
   .pay-card.pay-hero .pay-card-label, .pay-card.pay-hero .pay-card-sub{color:color-mix(in srgb, var(--ink) 75%, var(--panel));}
@@ -1178,7 +1178,7 @@
   h2{font-size:15px; font-weight:400; color:var(--muted); margin:0 0 16px; font-family:var(--sans); letter-spacing:0.01em;}
   .legend{display:flex; gap:18px; font-family:var(--sans); font-size:12px; color:var(--muted); margin-bottom:14px; flex-wrap:wrap;}
   .legend span{display:inline-flex; align-items:center; gap:5px;}
-  .nw-series-toggle{display:inline-flex; align-items:center; gap:5px; margin-right:16px; cursor:pointer; user-select:none; border-radius:3px;}
+  .nw-series-toggle{display:inline-flex; align-items:center; min-height:24px; gap:5px; margin-right:16px; cursor:pointer; user-select:none; border-radius:3px;}
   .nw-series-toggle:hover{color:var(--ink);}
   .nw-series-toggle:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
   .nw-series-toggle .nw-sw{width:9px; height:9px; border-radius:2px; display:inline-block; background:var(--sw);}
@@ -1266,11 +1266,11 @@
   #tmOlder, #tmNewer{display:flex; align-items:center; justify-content:center; padding:0;}
   .tm-when-row button:disabled{cursor:default;} #tmOlder:disabled, #tmNewer:disabled{opacity:0.3;}
   #tmFull{min-height:72px; padding:6px 2px; font-size:13px; font-variant-numeric:tabular-nums;}
-  #tmFull > span{color:var(--muted);} #tmFull b{display:block; font-size:24px; line-height:1.3; font-weight:650;}
+  #tmFull > span{color:var(--muted);} #tmFull.active > span{color:var(--ink);} #tmFull b{display:block; font-size:24px; line-height:1.3; font-weight:650;}
   #tmSince{grid-column:1 / -1; min-height:44px; font-size:13px; font-variant-numeric:tabular-nums;} #tmSince > span{color:var(--muted);} #tmSince b{margin-left:6px; font-size:15px; font-weight:650;}
   #tmMonthSwitch{flex:999 1 760px; min-width:0; display:grid; grid-template-columns:repeat(12, minmax(0, 1fr)); gap:8px 0; margin-top:12px;}
   #tmMonthSwitch button{min-width:0; padding:6px 0; font-size:13px; line-height:1.4; color:var(--muted); font-variant-numeric:tabular-nums;}
-  #tmMonthSwitch b{display:block; font-size:13px; font-weight:600;}
+  #tmMonthSwitch b{display:block; white-space:nowrap; font-size:13px; font-weight:600;}
   .tm-when-row b.up{color:var(--up-ink);} .tm-when-row b.down{color:var(--down-ink);}
   .tm-when-row button.active{background:color-mix(in srgb, var(--accent) 15%, transparent); box-shadow:inset 0 0 0 2px var(--accent); color:var(--ink);}
   .tm-col{position:relative; display:block; height:64px; margin:4px 0;}
@@ -1293,8 +1293,11 @@
   .rb-row small{font-size:12px; color:var(--muted);}
   @media (max-width:600px){ #treemap .rb-row{grid-template-columns:88px minmax(0, 1fr) 58px 58px; gap:6px; min-height:44px; padding:0 2px;} }
   @media (min-width:601px){ #tmYearSwitch{max-width:360px;} }
-  @media (max-width:860px){ #tmMonthSwitch{flex-basis:100%; grid-template-columns:repeat(6, minmax(0, 1fr));} }
+  .tm-gain #tmMonthSwitch{flex-basis:960px;}   /* +₪22,125.18 needs 80 px a month: a row of its own when there is less */
+  @media (max-width:1060px){ .tm-gain #tmMonthSwitch{grid-template-columns:repeat(6, minmax(0, 1fr));} }
+  @media (max-width:860px){ #tmMonthSwitch, .tm-gain #tmMonthSwitch{flex-basis:100%; grid-template-columns:repeat(6, minmax(0, 1fr));} }
   @media (max-width:600px){ .tm-when-pick{flex:1 1 100%;} .tm-when-pick .tm-switch button{padding:0 10px;} #tmViewBtn{min-height:44px; margin-left:auto;} #tmShow{min-height:44px;} .tm-gain #tmMonthSwitch{grid-template-columns:repeat(4, minmax(0, 1fr));} }   /* shekels need wider months */
+  @media (max-width:360px){ #tmMonthSwitch{grid-template-columns:repeat(4, minmax(0, 1fr));} .tm-gain #tmMonthSwitch{grid-template-columns:repeat(3, minmax(0, 1fr));} }
   #tmMonthsBox{--paper:var(--panel); margin-top:22px;}
   #tmWinBox, #tmWinBox .wf-head{margin-top:26px; padding-top:20px; border-top:1px solid var(--line);}
   #tmWinBox h3{margin:0; font-family:var(--sans); font-size:17px; font-weight:650; color:var(--ink);}
@@ -1414,6 +1417,8 @@
     cursor:help; flex-shrink:0;   /* outlined like the (i) badges, readable in both themes (29 Oct 2026) */
   }
   .info-icon:hover{background:var(--accent); color:var(--on-accent);}
+  .info-icon{position:relative;} .info-icon::after{content:''; position:absolute; inset:-14px;}   /* a 44 px tap area */
+  .info-icon:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
   footer{margin-top:28px; font-family:var(--sans); font-size:12px; color:var(--muted); border-top:1px solid var(--line); padding-top:16px; line-height:1.6;}
   @media (max-width:720px){ .cards{grid-template-columns:repeat(2,1fr);} }
   .wrap{display:none;}
@@ -1627,7 +1632,7 @@
     .md-tab, .diagTab, .pay-view-btn{font-size:13px; margin-right:16px; flex:none; white-space:nowrap;}
   }
   /* 31 Oct 2026 review fixes. */
-  .pf-expand-btn{position:relative;} .pf-expand-btn::after{content:''; position:absolute; inset:-10px -12px;}   /* bigger hit area */
+  .pf-expand-btn{position:relative; min-width:24px; min-height:24px;} .pf-expand-btn::after{content:''; position:absolute; inset:-8px -6px;}   /* bigger hit area */
   .mstrip .mlink.m-closed #gaugeIlSub, .mstrip .mlink.m-closed #gaugeUsSub{display:block; margin:0; font-size:12px;}   /* ids: beat the strip's hide rule */
   .perf-table td.perf-y, .perf-table thead th:first-child{position:sticky; left:0; z-index:1; background:var(--paper);}
   .md-tabs .md-tab:last-child{margin-right:0;}
@@ -2326,7 +2331,7 @@
 // stale cached/back-forward-cached copy of this page. Replaced with a real timestamp by the deploy
 // script on every push, so it changes on every deploy. Silently checks the live server copy on load
 // (bypassing cache) and force-reloads via a fresh URL if what's actually deployed is newer.
-const BUILD_ID = "1798901360";
+const BUILD_ID = "1798906166";
 
 // Shows which build is currently loaded AND a content fingerprint that's independent of the
 // build timestamp -- the timestamp alone only proves *when* something was deployed, not that the
@@ -3059,7 +3064,9 @@ document.getElementById('diagRerun').addEventListener('click', runDiagnostics);
 document.getElementById('diagReload').addEventListener('click', () => location.replace(location.pathname + '?v=' + Date.now() + location.hash));
 document.getElementById('diagModal').addEventListener('click', e => { if(e.target.id === 'diagModal') closeDiagnostics(); });
 function vrDay(ymd){ const d = new Date(String(ymd) + 'T12:00:00'); return isNaN(d) ? String(ymd) : d.toLocaleDateString('en-US', {month: 'short', day: 'numeric'}); }   // "Nov 18", month first like the site
-function vrIls(n){ return (n < 0 ? '−' : '') + '₪' + Math.abs(Math.round(n)).toLocaleString('en-US'); }
+// Every ₪ and $ amount, on every page: 2 decimals (owner, 2 Jan 2027). Rates keep 4, share counts as they are.
+function m2(n){ return (+n || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+function vrIls(n){ return (n <= -0.005 ? '−' : '') + '₪' + m2(Math.abs(n)); }
 // Keyboard and screen readers (review 16 Nov 2026): heatmap tiles, Winners & losers rows and sortable column headers can be
 // reached with Tab, and each chart has a name. One debounced pass after the page changes, instead of a line in every renderer.
 (function(){
@@ -3071,7 +3078,10 @@ function vrIls(n){ return (n < 0 ? '−' : '') + '₪' + Math.abs(Math.round(n))
     document.querySelectorAll('.wlrow:not([tabindex]), #treemap > div:not([tabindex]), thead th[data-key]:not([tabindex])').forEach(e => { e.tabIndex = 0; if(e.parentElement.id === 'treemap') e.setAttribute('role', 'button'); });
     document.querySelectorAll('svg:not([role]):not([aria-hidden])').forEach(g => { const host = g.id && CHARTS[g.id] ? g : g.closest('[id]'); const name = host && CHARTS[host.id];
       if(name){ g.setAttribute('role', 'img'); g.setAttribute('aria-label', name + ' chart'); } });
+    sorts();
   };
+  // Sorted column and direction (audit 2 Jan 2027); the arrow in the header is the source.
+  const sorts = () => document.querySelectorAll('thead th[data-key]').forEach(e => e.setAttribute('aria-sort', /▲\s*$/.test(e.textContent) ? 'ascending' : /▼\s*$/.test(e.textContent) ? 'descending' : 'none'));
   new MutationObserver(() => { if(!t) t = setTimeout(pass, 400); }).observe(document.body, {childList: true, subtree: true});
   document.addEventListener('keydown', e => {
     if(e.key !== 'Enter' || !e.target.matches) return;
@@ -4235,13 +4245,13 @@ function universeGlanceHtml(r){
   const ret = !isNaN(r.totalGain) && r.value - r.totalGain > 0 ? r.totalGain / (r.value - r.totalGain) * 100 : r.ret;
   const p = pulseCheck[String(r.name).toUpperCase()];
   const isFund = /\b(ETF|Fund)\b/i.test((universeRows.find(u => u.ticker === r.name) || {}).category || '');
-  const ils = n => '₪' + Math.round(n).toLocaleString('en-US');
+  const ils = n => '₪' + m2(n);
   return `<div class="ug-row">
     <div class="ug-box"><div class="ug-k">Where the price sits (1 year)</div><div class="ug-range"><span class="ug-wait">Loading…</span></div></div>
     <div class="ug-box"><div class="ug-k">Your position</div>
       <div class="ug-big">${r.value > 0 ? ils(r.value) : '—'}</div>
-      ${isFinite(ret) ? `<div class="ug-sub ${ret >= 0 ? 'up' : 'down'}">${sgnPct(ret, 1)} since purchase</div>` : ''}
-      <div class="ug-sub">${open.length} open ${open.length === 1 ? 'buy' : 'buys'}${isNaN(last) ? '' : ' · last ' + new Date(last).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'})}${isFinite(share) ? ' · ' + share.toFixed(1) + '% of portfolio' : ''}</div></div>
+      ${isFinite(ret) ? `<div class="ug-sub ${ret >= 0 ? 'up' : 'down'}">${sgnPct(ret)} since purchase</div>` : ''}
+      <div class="ug-sub">${open.length} open ${open.length === 1 ? 'buy' : 'buys'}${isNaN(last) ? '' : ' · last ' + new Date(last).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'})}${isFinite(share) ? ' · ' + share.toFixed(2) + '% of portfolio' : ''}</div></div>
     <div class="ug-box"><div class="ug-k">Pulse Check</div>
       ${p ? `<div class="ug-pills">${pulseBadgeHtml(p)}</div><div class="ug-sub">Checked ${pulseAsOfLabel(p)}; details below</div>` : `<div class="ug-sub">${isFund ? 'Fund: Pulse Check covers single companies only' : 'Not researched yet'}</div>`}</div>
   </div>`;
@@ -4250,7 +4260,7 @@ function universeGlanceHtml(r){
 // and a ring for your average cost, both in the ticker's own currency.
 async function fillUniverseRange(box, r){
   if(!box) return;
-  const money = n => (ISRAELI_TICKERS.includes(r.name) ? '' : '$') + n.toLocaleString('en-US', {maximumFractionDigits: 2}) + (ISRAELI_TICKERS.includes(r.name) ? ' ILA' : '');
+  const money = n => (ISRAELI_TICKERS.includes(r.name) ? '' : '$') + m2(n) + (ISRAELI_TICKERS.includes(r.name) ? ' ILA' : '');
   let closes = [];
   try{
     const ph = await fetchPriceHistory(), col = ph.cols[r.name] || [], from = Date.now() - 365 * 86400000;
@@ -4287,17 +4297,17 @@ function companyFiguresHtml(r){
   if(!f || !f['Fig Period']) return wrap(`<p class="cf-note">${f ? 'No figures: the data source has none for this company.' : 'Not read yet: 3 companies are read each day, so all are in within about 9 days.'}</p>`);
   const v = k => { const t = String(f['Fig ' + k] || '').replace(/,/g, ''); return t === '' ? NaN : Number(t); }, pair = k => [v(k + ' 2Y ago'), v(k)];
   const cur = f['Fig Currency'] === 'USD' ? '$' : f['Fig Currency'] + ' ', sign = n => n < 0 ? '−' : '';
-  const big = n => { const a = Math.abs(n); return sign(n) + cur + (a >= 1e9 ? (a / 1e9).toFixed(1) + 'B' : Math.round(a / 1e6) + 'M'); };
+  const big = n => { const a = Math.abs(n); return sign(n) + cur + (a >= 1e9 ? (a / 1e9).toFixed(2) + 'B' : m2(a / 1e6) + 'M'); };
   const per = n => sign(n) + '$' + Math.abs(n).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const rev = pair('Revenue'), net = pair('Net income'), eps = pair('EPS');
   const price = [v('Price 2Y ago'), r.price > 0 ? r.price : NaN], pe = price.map((p, i) => p / eps[i]);
   // Change in %, only between two positive numbers; percentages change in points; P/E is colored by neither good nor bad.
-  const pct = ([a, b]) => a > 0 && b > 0 ? {t: sgnPct((b / a - 1) * 100, 0), c: b >= a ? 'up' : 'down'} : {t: '—', c: ''};
+  const pct = ([a, b]) => a > 0 && b > 0 ? {t: sgnPct((b / a - 1) * 100), c: b >= a ? 'up' : 'down'} : {t: '—', c: ''};
   const margin = net.map((n, i) => n / rev[i] * 100), pts = margin[1] - margin[0];
   const rows = [['Share price', price, per, pct(price)], ['Revenue', rev, big, pct(rev)], ['Net income', net, big, pct(net)],
-    ['Net margin', margin, n => sign(n) + Math.abs(n).toFixed(1) + '%', isFinite(pts) ? {t: (pts < 0 ? '−' : '+') + Math.abs(pts).toFixed(1) + ' pts', c: pts >= 0 ? 'up' : 'down'} : {t: '—', c: ''}],
+    ['Net margin', margin, n => sign(n) + Math.abs(n).toFixed(2) + '%', isFinite(pts) ? {t: (pts < 0 ? '−' : '+') + Math.abs(pts).toFixed(2) + ' pts', c: pts >= 0 ? 'up' : 'down'} : {t: '—', c: ''}],
     ['Free cash flow', pair('Free cash flow'), big, pct(pair('Free cash flow'))], ['EPS', eps, per, pct(eps), 1],
-    ['P/E', pe, n => n > 0 ? n.toFixed(1) + 'x' : 'loss', {...pct(pe), c: ''}, 1]].filter(x => x[1].some(isFinite));
+    ['P/E', pe, n => n > 0 ? n.toFixed(2) + 'x' : 'loss', {...pct(pe), c: ''}, 1]].filter(x => x[1].some(isFinite));
   const month = t => /^\d{4}-\d\d$/.test(t) ? new Date(t + '-15').toLocaleDateString('en-US', {month: 'short', year: 'numeric'}) : '—';
   return wrap(`<table class="cf-table"><thead><tr><th></th><th>2 years ago</th><th>Now</th><th>Change</th></tr></thead><tbody>${rows.map(([k, p, fmt, ch, key]) =>
     `<tr${key ? ' class="cf-key"' : ''}><th scope="row"><span class="has-help" style="cursor:help;" data-cftip="${k}">${k}</span></th>${p.map(n => `<td>${isFinite(n) ? fmt(n) : '—'}</td>`).join('')}<td class="${ch.c}">${ch.t}</td></tr>`).join('')}</tbody></table>
@@ -4322,7 +4332,7 @@ function universeRolesHtml(){
   const list = [...groups.values()].sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
   const max = Math.max(...list.map(g => g.value), 1);
   const chip = (u, isHeld) => {
-    const pc = isHeld && total ? ` <small>${(held[u.ticker] / total * 100).toFixed(1)}%</small>` : '';
+    const pc = isHeld && total ? ` <small>${(held[u.ticker] / total * 100).toFixed(2)}%</small>` : '';
     return `<button type="button" class="ur-chip${isHeld ? '' : ' watch'}" data-t="${escAttr(u.ticker)}" title="${escAttr((u.roleName ? u.roleName + ': ' : '') + (u.name || ''))}${isHeld ? '' : ' (watchlist)'}">${escAttr(u.ticker)}${pc}</button>`;
   };
   return `<p class="ur-intro">Grouped by the Role Group in your Tracker. Bars are each role's share of what you hold; grey tickers are on the watchlist only.</p>`
@@ -4334,7 +4344,7 @@ function universeRolesHtml(){
         <div class="ur-name"><b>${escAttr(g.name)}</b>${g.helps.length ? `<small title="${escAttr(g.helps.join('; '))}">Helps in: ${escAttr(g.helps[0])}</small>` : ''}</div>
         <div class="ur-mid"><div class="ur-bar"><i style="width:${(g.value / max * 100).toFixed(1)}%"></i></div>
           <div class="ur-chips">${g.held.sort((a, b) => held[b.ticker] - held[a.ticker]).map(u => chip(u, true)).join('')}${g.watch.map(u => chip(u, false)).join('')}</div></div>
-        <div class="ur-pct"><b>${total ? (g.value / total * 100).toFixed(1) + '%' : '—'}</b>${flag}</div>
+        <div class="ur-pct"><b>${total ? (g.value / total * 100).toFixed(2) + '%' : '—'}</b>${flag}</div>
       </div>`;
     }).join('');
 }
@@ -4373,7 +4383,7 @@ function universeMatrixHtml(){
 // Nothing is ever ordered.
 function uniTargets(){ try{ const t = JSON.parse(localStorage.getItem('sp_uniTargets') || '{}'); return t && typeof t === 'object' ? t : {}; } catch(_){ return {}; } }
 function saveUniTargets(t){ try{ localStorage.setItem('sp_uniTargets', JSON.stringify(t)); } catch(_){} }
-function uniMoney(t, n){ const il = ISRAELI_TICKERS.includes(t); return (il ? '' : '$') + n.toLocaleString('en-US', {maximumFractionDigits: 2}) + (il ? ' ILA' : ''); }
+function uniMoney(t, n){ const il = ISRAELI_TICKERS.includes(t); return (il ? '' : '$') + m2(n) + (il ? ' ILA' : ''); }
 // Latest close of the past 10 days (a holiday week fits); older means the History tab stopped following the ticker.
 function uniLastClose(t){
   const ph = _priceHistoryCache && _priceHistoryCache.data, col = ph && ph.cols[t];
@@ -4397,7 +4407,7 @@ function universeTargetsHtml(){
       <td>${p ? pulseBadgeHtml(p) : '<span class="pulse-none">—</span>'}</td>
       <td class="num">${r.px > 0 ? uniMoney(r.t, r.px) : '—'}${r.closeAt ? `<div class="pay-sub">close ${new Date(r.closeAt).toLocaleDateString('en-US', {day: 'numeric', month: 'short'})}</div>` : ''}</td>
       <td class="num">${uniMoney(r.t, r.target)}</td>
-      <td><div class="ut-dist"><div class="ur-bar"><i class="${reached ? 'hit' : ''}" style="width:${w.toFixed(0)}%"></i></div><span class="${reached ? 'up' : ''}">${isNaN(r.gap) ? '<span title="Not in the Tracker, and no recent close in PriceHistory: add the ticker to the History tab">no price</span>' : reached ? 'Reached' : r.gap.toFixed(1) + '% to go'}</span></div></td>
+      <td><div class="ut-dist"><div class="ur-bar"><i class="${reached ? 'hit' : ''}" style="width:${w.toFixed(0)}%"></i></div><span class="${reached ? 'up' : ''}">${isNaN(r.gap) ? '<span title="Not in the Tracker, and no recent close in PriceHistory: add the ticker to the History tab">no price</span>' : reached ? 'Reached' : r.gap.toFixed(2) + '% to go'}</span></div></td>
       <td class="ut-why">${escAttr(r.why)}</td>
       <td><button type="button" class="ut-del" data-del="${escAttr(r.t)}" aria-label="Remove the ${escAttr(r.t)} target">Remove</button></td>
     </tr>`;
@@ -4699,7 +4709,7 @@ async function renderUniverseCompareChart(row, range, height){
   });
   if(dates.length < 2){ el.innerHTML = msgHtml('Not enough history for this range yet.'); return; }
 
-  const w = Math.max(el.clientWidth || 900, 280), h = height || 240, padL = 52, padR = 16, padT = 12, padB = 26;
+  const w = Math.max(el.clientWidth || 900, 280), h = height || 240, padL = 62, padR = 16, padT = 12, padB = 26;
   const all = series.flatMap(s => s.pct.filter(v => !isNaN(v))).concat(0);
   const minV = Math.min(...all), maxV = Math.max(...all), spread = (maxV - minV) || 1;
   // Round gridline values (review 19 Nov 2026: -5.14% | -3.33% | ...): d3's nice ticks over the padded range.
@@ -4710,9 +4720,9 @@ async function renderUniverseCompareChart(row, range, height){
   const pctStr = v => isNaN(v) ? '—' : sgnPct(v);
   const font = `font-family="system-ui,-apple-system,'Segoe UI Variable Text','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"`;
   const yGrid = yTicks.map(v => {
-    const y = yFor(v), dec = yTicks.every(t => Number.isInteger(Math.round(t * 1e6) / 1e6)) ? 0 : 1;
+    const y = yFor(v);
     return `<line x1="${padL}" x2="${w - padR}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`
-      + `<text x="${padL - 8}" y="${(y + 3).toFixed(1)}" font-size="11" fill="var(--muted)" text-anchor="end" ${font}>${Math.abs(v) < 1e-9 ? '0%' : sgnPct(v, dec)}</text>`;
+      + `<text x="${padL - 8}" y="${(y + 3).toFixed(1)}" font-size="11" fill="var(--muted)" text-anchor="end" ${font}>${sgnPct(v)}</text>`;
   }).join('');
   const longRange = ['1Y', '5Y', 'MAX'].includes(range);
   const label = t => new Date(t).toLocaleDateString('en-US', longRange ? {month: 'short', year: 'numeric'} : {month: 'short', day: 'numeric'});
@@ -4832,7 +4842,7 @@ const IL_SPLIT_PALETTE = ['var(--cmp-2)', 'var(--cmp-1)'];   // orange / blue: a
 
 // TASE quotes are in agorot; the card shows the price in shekels, the agorot in its title (30 Oct 2026).
 function renderIlTickerCards(enriched){
-  const fmt = n => "₪" + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const fmt = n => "₪" + m2(Math.abs(n));
   const totalValue = enriched.reduce((a,r)=>a+r.value,0) || 1;
   const sorted = enriched.slice().sort((a,b)=>b.value-a.value);
 
@@ -5277,9 +5287,9 @@ function pfUsdDayHtml(r, part){
 // the total gain. Tapping a card opens the same row and purchases the table shows (built on first tap, in a small table of
 // its own that scrolls sideways), so nothing is lost. The table stays the layout above 600 px.
 function pfCardHtml(r, ccy){
-  // Under half a shekel rounds to 0: no sign, so a −0.40% on a ₪105 holding reads "₪0", not "−₪0" (4 Dec 2026).
-  const ils = n => (n < 0 && Math.round(Math.abs(n)) ? '−' : '') + (ccy || '₪') + Math.round(Math.abs(n)).toLocaleString('en-US');
-  const signed = n => (n >= 0 && Math.round(n) ? '+' : '') + ils(n);
+  // An amount that shows as 0.00 has no sign (4 Dec 2026).
+  const ils = n => (n <= -0.005 ? '−' : '') + (ccy || '₪') + m2(Math.abs(n));
+  const signed = n => (n >= 0.005 ? '+' : '') + ils(n);
   const pct = n => `${sgnPct(n)}`;
   const day = !isNaN(r.dayGain) ? `<span class="${r.dayGain >= 0 ? 'up' : 'down'}"><i>${signed(r.dayGain)}</i>${!isNaN(r.change) ? ` <i>(${pct(r.change)})</i>` : ''}</span>` : '<span>n/a</span>';
   const gain = !isNaN(r.totalGain) ? `<span class="${r.totalGain >= 0 ? 'up' : 'down'}"><i>${signed(r.totalGain)}</i>${!isNaN(r.ret) ? ` <i>(${pct(r.ret)})</i>` : ''}</span>` : '<span>—</span>';
@@ -5474,7 +5484,7 @@ function safeLabel(s){ return String(s || '').trim().replace(/[<>"'`]/g, ''); }
 
 function renderMarketDetailTable(){
   const marketKey = marketDetailState.marketKey;
-  const fmt = n => "₪" + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const fmt = n => "₪" + m2(Math.abs(n));
 
   // enrich each row with derived sort fields, computed once
   // Before the US opens, a US holding shows its own last-session move, as the heatmap does (owner, 3 Dec 2026: every row
@@ -5498,7 +5508,7 @@ function renderMarketDetailTable(){
 
   // "Market values in USD" (31 Oct 2026): the holdings in dollars too -- value, today's move, and gain over the purchases' dollar cost.
   const inUsd = marketKey === 'us' && usaUsd;
-  const money = n => (inUsd ? '$' : '₪') + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const money = n => (inUsd ? '$' : '₪') + m2(Math.abs(n));
   const rowsCcy = !inUsd ? enriched : enriched.map(r => {
     const v = r.valueUsd, costUsd = (r.lots || []).reduce((a, l) => a + (isFinite(l.costNative) ? l.costNative : 0), 0);
     const dayGain = isFinite(v) && !isNaN(r.change) ? v - v / (1 + r.change / 100) : NaN;
@@ -5617,7 +5627,7 @@ function renderMarketDetailHeader(marketKey){
     const hms = new Date().toLocaleTimeString('en-GB', {timeZone: 'Asia/Jerusalem', hourCycle:'h23'});
     if (usLastSessionFreeze()) {
       const today = dayKeyOf(Date.now());
-      const past = Object.keys(window.usDayLast).filter(k => k < today).sort();
+      const past = usSessionDays(window.usDayLast, today);
       if (past.length >= 2) {
         const val = window.usDayLast[past[past.length - 1]], prior = usPrevIls(past[past.length - 2], past[past.length - 1]);
         seg = {...seg, value: val, gain: val - prior, pct: prior ? (val - prior) / prior * 100 : 0};
@@ -5637,7 +5647,7 @@ function renderMarketDetailHeader(marketKey){
   hideBrokerFilter();
   hideNwYearSwitcher();
 
-  const fmt = n => "₪" + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const fmt = n => "₪" + m2(Math.abs(n));
   const body = document.getElementById('marketDetailBody');
   const isMarketClosed = marketKey === 'il' ? !getTaseStatus() : !getMarketStatus('America/New_York', 9*60+30, 16*60, ['Mon','Tue','Wed','Thu','Fri']);
   // USA's own Market Value (USD) tile uses the genuine live sum of each holding's own Current
@@ -5664,7 +5674,7 @@ function renderMarketDetailHeader(marketKey){
   // "Market values in USD" ticked (31 Oct 2026): the whole window in dollars -- headline, day change against the previous close's
   // dollar value, total gain over the purchases' dollar cost -- and the shekel figures in the third tile for reference.
   const inUsd = marketKey === 'us' && usaUsd && todayUsd !== null;
-  const fmtUsd = n => '$' + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const fmtUsd = n => '$' + m2(Math.abs(n));
   let usdStatsHtml = '';
   if(inUsd){
     const dcU = usdChange !== null ? dayChange(usdChange, usdChangePct, fmtUsd) : null, dcI = dayChange(seg.gain, seg.pct, fmt);
@@ -5723,12 +5733,12 @@ function renderMarketDetailHeader(marketKey){
       </div>
       <div class="md-stat-tile">
         <div class="md-stat-tile-label">Market value (USD)</div>
-        <div class="md-stat-tile-val" id="mdUsdVal">${todayUsd !== null ? "$" + Math.round(todayUsd).toLocaleString('en-US') : (window.lastFxRate ? "$" + Math.round(seg.value / window.lastFxRate).toLocaleString('en-US') : '—')}</div>
+        <div class="md-stat-tile-val" id="mdUsdVal">${todayUsd !== null ? "$" + m2(todayUsd) : (window.lastFxRate ? "$" + m2(seg.value / window.lastFxRate) : '—')}</div>
         <div class="md-stat-tile-sub ${(usdChange !== null ? usdChange : seg.gain)>=0?'up':'down'}" id="mdUsdSub">${usdChange !== null
-          ? `${usdChange>=0?'▲ ':'▼ '}$${Math.round(Math.abs(usdChange)).toLocaleString('en-US')} (${sgnPct(usdChangePct)}) vs previous close`
-          : (window.lastFxRate ? `${seg.gain>=0?'▲ ':'▼ '}$${Math.round(Math.abs(seg.gain/window.lastFxRate)).toLocaleString('en-US')} (${sgnPct(seg.pct)}) vs previous close` : 'rate unavailable')}</div>
+          ? `${usdChange>=0?'▲ ':'▼ '}$${m2(Math.abs(usdChange))} (${sgnPct(usdChangePct)}) vs previous close`
+          : (window.lastFxRate ? `${seg.gain>=0?'▲ ':'▼ '}$${m2(Math.abs(seg.gain/window.lastFxRate))} (${sgnPct(seg.pct)}) vs previous close` : 'rate unavailable')}</div>
         <div class="md-stat-tile-sub has-help" id="mdUsdRate" style="${(typeof window.lastCloseUSD === 'number' && typeof window.lastCloseFxRate === 'number') ? 'cursor:help;' : ''}">${(typeof window.lastCloseUSD === 'number' && typeof window.lastCloseFxRate === 'number')
-          ? `Prev. close $${Math.round(window.lastCloseUSD).toLocaleString('en-US')} · ${dayChangeAsOf}`
+          ? `Prev. close $${m2(window.lastCloseUSD)} · ${dayChangeAsOf}`
           : (window.lastFxRate ? fxRateLine(window.lastFxRate) : '')}</div>
       </div>
       ${fxTileHtml()}
@@ -5757,7 +5767,7 @@ function renderMarketDetailHeader(marketKey){
   }
   if(marketKey === 'us' && !inUsd && typeof window.lastCloseUSD === 'number' && typeof window.lastCloseFxRate === 'number'){
     attachHoverTooltip(document.getElementById('mdUsdRate'), () => {
-      const fmtUsd = n => "$" + Math.round(n).toLocaleString('en-US');
+      const fmtUsd = n => "$" + m2(n);
       return `<b>How market value (USD) is calculated</b>
         <div>Today's total: ${fmtUsd(todayUsd)}</div>
         <div>&minus; Prev. close: ${fmtUsd(window.lastCloseUSD)}</div>
@@ -6087,7 +6097,7 @@ function applyPurchaseDateGainTile(broker, rows, totals){
     if(isNaN(pd.cost)) missing = missing || r.name; else cost += pd.cost;
   });
   if(missing || !cost) return;   // keeps today's-rate figure (the holding's own cell says why)
-  const fmt = n => '₪' + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const fmt = n => '₪' + m2(Math.abs(n));
   const boi = meitavBoiRate(), valueB = rows.reduce((a, r) => a + boiValueIls(r, r.value), 0);
   const gain = valueB - cost, pct = gain / cost * 100;
   const cls = n => n >= 0 ? 'up' : 'down';
@@ -6115,7 +6125,7 @@ function applyBrokerAvgGainTile(broker, rows, totals){
   if(!parts.length || parts.some(p => !p || !isFinite(p.ils))) return;
   const usd = parts.reduce((a, p) => a + p.usd, 0), ils = parts.reduce((a, p) => a + p.ils, 0), costUsd = parts.reduce((a, p) => a + p.costUsd, 0);
   const pct = usd / costUsd * 100, cls = n => n >= 0 ? 'up' : 'down';
-  const I = n => '₪' + Math.round(Math.abs(n)).toLocaleString('en-US'), $ = n => '$' + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const I = n => '₪' + m2(Math.abs(n)), $ = n => '$' + m2(Math.abs(n));
   val.className = 'md-stat-tile-val ' + cls(ils);
   val.textContent = (ils >= 0 ? '+' : '−') + I(ils);
   sub.className = 'md-stat-tile-sub ' + cls(usd);
@@ -6215,7 +6225,7 @@ function renderPortfolioHeader(){
   hideNwYearSwitcher();
   renderBrokerFilter(allRows, broker);
 
-  const fmt = n => "₪" + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const fmt = n => "₪" + m2(Math.abs(n));
   const body = document.getElementById('marketDetailBody');
   const isMarketClosed = !getTaseStatus() && !getMarketStatus('America/New_York', 9*60+30, 16*60, ['Mon','Tue','Wed','Thu','Fri']);
 
@@ -6286,12 +6296,12 @@ function renderPortfolioHeader(){
       </div>
       <div class="md-stat-tile">
         <div class="md-stat-tile-label">Market value (USD)</div>
-        <div class="md-stat-tile-val" id="mdUsdVal">${todayUsdTotal !== null ? "$" + Math.round(todayUsdTotal).toLocaleString('en-US') : (window.lastFxRate ? "$" + Math.round(totals.totalValue / window.lastFxRate).toLocaleString('en-US') : '—')}</div>
+        <div class="md-stat-tile-val" id="mdUsdVal">${todayUsdTotal !== null ? "$" + m2(todayUsdTotal) : (window.lastFxRate ? "$" + m2(totals.totalValue / window.lastFxRate) : '—')}</div>
         <div class="md-stat-tile-sub ${(portfolioUsdChange !== null ? portfolioUsdChange : totals.dayGain)>=0?'up':'down'}" id="mdUsdSub">${portfolioUsdChange !== null
-          ? `${portfolioUsdChange>=0?'▲ ':'▼ '}$${Math.round(Math.abs(portfolioUsdChange)).toLocaleString('en-US')} (${sgnPct(portfolioUsdChangePct)}) vs previous close`
-          : (window.lastFxRate ? `${totals.dayGain>=0?'▲ ':'▼ '}$${Math.round(Math.abs(totals.dayGain/window.lastFxRate)).toLocaleString('en-US')} (${sgnPct(totals.dayGainPct)}) vs previous close` : 'rate unavailable')}</div>
+          ? `${portfolioUsdChange>=0?'▲ ':'▼ '}$${m2(Math.abs(portfolioUsdChange))} (${sgnPct(portfolioUsdChangePct)}) vs previous close`
+          : (window.lastFxRate ? `${totals.dayGain>=0?'▲ ':'▼ '}$${m2(Math.abs(totals.dayGain/window.lastFxRate))} (${sgnPct(totals.dayGainPct)}) vs previous close` : 'rate unavailable')}</div>
         <div class="md-stat-tile-sub has-help" id="mdUsdRate" style="${yesterdayUsdTotal !== null ? 'cursor:help;' : ''}">${yesterdayUsdTotal !== null
-          ? `Prev. close $${Math.round(yesterdayUsdTotal).toLocaleString('en-US')} · ${allPrevCloseLabel()}`
+          ? `Prev. close $${m2(yesterdayUsdTotal)} · ${allPrevCloseLabel()}`
           : (window.lastFxRate ? fxRateLine(window.lastFxRate) : '')}</div>
       </div>
       ${fxTileHtml()}
@@ -6372,13 +6382,13 @@ function renderPortfolioHeader(){
       <div style="margin-top:6px; color:var(--muted); font-size:12px;">Prev. close is each market's closing value from IntradayLog: USA's close row, frozen at that moment (never recalculated with today's live rate), and TASE's official close.</div>${usTradesNote()}`;
   });
   if(yesterdayUsdTotal !== null) attachHoverTooltip(document.getElementById('mdUsdRate'), () => {
-    const fmtUsd = n => "$" + Math.round(n).toLocaleString('en-US');
+    const fmtUsd = n => "$" + m2(n);
     const todayIlUsd = window.lastFxRate ? split.il.value / window.lastFxRate : null;
     const yesterdayIlUsd = (typeof window.lastCloseIL === 'number' && typeof window.lastCloseFxRate === 'number' && window.lastCloseFxRate) ? window.lastCloseIL / window.lastCloseFxRate : null;
     const breakdown = (todayIlUsd !== null && yesterdayIlUsd !== null) ? `
       <div style="margin-top:6px; padding-top:6px; border-top:1px solid var(--line);">
         <div>Israeli (TASE): ${fmtUsd(todayIlUsd)} &rarr; was ${fmtUsd(yesterdayIlUsd)} (&divide; USD/ILS ${window.lastFxRate.toFixed(4)} today, ${window.lastCloseFxRate.toFixed(4)} at close)</div>
-        <div>USA: ${fmtUsd(todayUsdTotal - todayIlUsd)} &rarr; was $${Math.round(window.lastCloseUSD).toLocaleString('en-US')} (at the close)</div>
+        <div>USA: ${fmtUsd(todayUsdTotal - todayIlUsd)} &rarr; was ${fmtUsd(yesterdayUsdTotal - yesterdayIlUsd)} (at the close)</div>
       </div>` : '';
     return `<b>How market value (USD) is calculated</b>
       <div>Today's total: ${fmtUsd(todayUsdTotal)}</div>
@@ -6533,22 +6543,22 @@ async function renderPerformanceTab(opts){
   const {months, left} = perfMonthsOf(ph, rows);   // ends at Home's value, like the map above it
   // Months that ended with under a tenth of today's value (review 24 Nov 2026): with ₪90-₪27,000 in it, one holding or one
   // commission swung a month by 15-23% (All: GDX alone until 2025; Psagot: a ₪106 first buy), and those months led the
-  // best / worst line. They stay in the grid, faded, and out of that line.
+  // best / worst line. They stay in the grid, outlined, and out of that line.
   const nowV = months.length ? months[months.length - 1].endV : 0;
   const small = m => nowV > 0 && m.endV < nowV / 10;
   const smallMs = months.filter(small), lastSmall = smallMs[smallMs.length - 1];
   if(!months.length){ area.innerHTML = `<div class="perf-note">${perfTicker && left.has(perfTicker) ? `No matching price history for ${escAttr(perfTicker)} (check its symbol in the History tab).` : 'Not enough price history yet.'}</div>`; return; }
-  const fmt = n => (n < 0 ? '−' : '+') + '₪' + Math.round(Math.abs(n)).toLocaleString('en-US');
-  const val = n => '₪' + Math.round(n).toLocaleString('en-US');
-  const pc = r => Math.abs(r) < 0.05 ? '0.0%' : sgnPct(r, 1);   // true minus, like the rest of the site
+  const fmt = n => (n < 0 ? '−' : '+') + '₪' + m2(Math.abs(n));
+  const val = n => '₪' + m2(n);
+  const pc = r => sgnPct(r);
   const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const years = [...new Set(months.map(m => m.y))].sort((a, b) => b - a);
   const nowY = today.getFullYear(), nowM = today.getMonth();
-  // Shade by size in five steps (29 Oct 2026 redesign): under 1%, 2.5%, 5%, 10%, and above; under 0.05% is flat. The two
+  // Shade by size in five steps (29 Oct 2026 redesign): under 1%, 2.5%, 5%, 10%, and above; under 0.005% (shown 0.00%) is flat. The two
   // strongest steps carry white text, the lighter ones the tile ink, so a -0.1% month no longer shouts like a -20% one.
   const cell = r => {
     const a = Math.abs(r), k = a < 1 ? 1 : a < 2.5 ? 2 : a < 5 ? 3 : a < 10 ? 4 : 5, side = r >= 0 ? 'up' : 'down';
-    if(a < 0.05) return 'background:var(--flat); color:var(--tile-ink-flat);';
+    if(a < 0.005) return 'background:var(--flat); color:var(--tile-ink-flat);';
     return `background:var(--${side}-${k}); color:var(--${side}-ink-${k});`;
   };
   const yearOf = y => perfYear(months, y);
@@ -6563,15 +6573,15 @@ async function renderPerformanceTab(opts){
       if(!x) return '<td class="perf-empty"></td>';
       const id = y + '-' + m, partial = y === nowY && m === nowM;
       tips[id] = `<b>${MON[m]} ${y}${partial ? ' so far' : ''}</b>Start ${val(x.startV)}<br>${x.newMoney ? `${x.newMoney > 0 ? 'New money' : 'Sold'} ${val(Math.abs(x.newMoney))}<br>` : ''}End ${val(x.endV)}<br>Gain ${fmt(x.gain)} = <span class="${x.ret >= 0 ? 'up' : 'down'}">${pc(x.ret)}</span>`;
-      return `<td data-tip="${id}" style="${cell(x.ret)}"${small(x) ? ' class="perf-small"' : ''}>${pc(x.ret)}${partial ? '*' : ''}</td>`;
+      return `<td data-tip="${id}" style="${small(x) ? `background:none; color:var(--${Math.abs(x.ret) < 0.005 ? 'muted' : x.ret > 0 ? 'up-ink' : 'down-ink'});` : cell(x.ret)}"${small(x) ? ' class="perf-small"' : ''}>${pc(x.ret)}${partial ? '*' : ''}</td>`;
     }).join('') + `<td class="perf-tot ${yr.ret >= 0 ? 'up' : 'down'}" data-tip="y${y}">${pc(yr.ret)}<span class="perf-bar"><i style="width:${Math.min(100, Math.abs(yr.ret)).toFixed(0)}%; background:var(--${yr.ret >= 0 ? 'up' : 'down'}-4);"></i></span></td><td data-tip="y${y}" class="${yr.gain >= 0 ? 'up' : 'down'}" style="background:none; font-weight:600;">${fmt(yr.gain)}</td></tr>`;
   }).join('');
   const done = months.filter(m => !(m.y === nowY && m.m === nowM) && !small(m));
   const best = done.reduce((a, m) => !a || m.ret > a.ret ? m : a, null), worst = done.reduce((a, m) => !a || m.ret < a.ret ? m : a, null);
-  const upN = done.filter(m => m.ret >= 0.05).length;   // as displayed: under 0.05% shows "0.0%" (review 19 Nov 2026)
-  area.innerHTML = `<div class="perf-sum">${done.length ? `<b>${upN} of ${done.length}</b> full months were up (${(upN / done.length * 100).toFixed(0)}%) · best: <b class="up">${MON[best.m]} ${best.y} ${pc(best.ret)}</b> · worst: <b class="down">${MON[worst.m]} ${worst.y} ${pc(worst.ret)}</b>` : ''} <span class="has-help perf-how" style="cursor:help; color:var(--muted);">How it's calculated</span></div>
+  const upN = done.filter(m => m.ret >= 0.005).length;   // as displayed: under 0.005% shows "0.00%" (review 19 Nov 2026)
+  area.innerHTML = `<div class="perf-sum">${done.length ? `<b>${upN} of ${done.length}</b> full months were up (${(upN / done.length * 100).toFixed(2)}%) · best: <b class="up">${MON[best.m]} ${best.y} ${pc(best.ret)}</b> · worst: <b class="down">${MON[worst.m]} ${worst.y} ${pc(worst.ret)}</b>` : ''} <span class="has-help perf-how" style="cursor:help; color:var(--muted);">How it's calculated</span></div>
     <div class="perf-wrap"><table class="perf-table"><thead><tr><th></th>${MON.map(m => `<th>${m}</th>`).join('')}<th data-tip="yearHead" class="has-help" style="cursor:help;">Year</th><th data-tip="gainHead" class="has-help" style="cursor:help;">Gain</th></tr></thead><tbody>${body}</tbody></table></div>
-    ${lastSmall ? `<div class="perf-note">Faded months (${smallMs.length}, the last in ${MON[lastSmall.m]} ${lastSmall.y}): the portfolio held under a tenth of today's value (${val(Math.max(...smallMs.map(m => m.endV)))} or less), so one holding or one commission moved them a lot. They are left out of the line above.</div>` : ''}
+    ${lastSmall ? `<div class="perf-note">Outlined months (${smallMs.length}, the last in ${MON[lastSmall.m]} ${lastSmall.y}): the portfolio held under a tenth of today's value (${val(Math.max(...smallMs.map(m => m.endV)))} or less), so one holding or one commission moved them a lot. They are left out of the line above.</div>` : ''}
     <div class="perf-note">* = month so far. A purchase counts at the shekels paid that day, so these gains include the dollar's move since each purchase; the chart's year-to-date gain starts at the year's first close, this grid at the last close before the year, so the two differ by that day's move.${left.size ? ` Left out (no matching price history): ${[...left].join(', ')}.` : ''}</div>`;
   tips.yearHead = `<b>Year %</b>What you made on your money: the year's gain ÷ (the value at the start of the year + the money you added during it).<div style="margin-top:6px; color:var(--muted); font-size:12px;">Money added late in a year still counts in full, so that year's % looks smaller. It is not the months multiplied together; that figure is in each year's tooltip.</div>`;
   tips.gainHead = `<b>Gain</b>The year's gain in shekels: end value − start value − net new money. A purchase counts at the shekels you paid that day, commission included (a USA purchase: its dollar cost × that day's USD/ILS).<div style="margin-top:6px; color:var(--muted); font-size:12px;">So it includes the dollar's move against the shekel since each purchase. The heatmap's "Total return" leaves the currency out (it prices your dollar cost at today's rate), which is why the two can differ for a USA holding, even in sign.</div>`;
@@ -6604,7 +6614,7 @@ function drawDividendChart(box, pays){
     return {k, list, per, total: sum(list)};
   });
   const stackOrder = [...new Set(pays.map(p => p.broker))].sort((a, b) => brokers.indexOf(a) - brokers.indexOf(b));
-  const w = Math.max(280, box.clientWidth || 760), h = 210, padL = 48, padR = 8, padT = 10, padB = 24;
+  const w = Math.max(280, box.clientWidth || 760), h = 210, padL = 62, padR = 8, padT = 10, padB = 24;
   const max = Math.max(...byMonth.map(m => m.total), 1);
   const step = Math.max(max > 200 ? 100 : max > 100 ? 50 : max > 40 ? 20 : max > 20 ? 10 : 5, niceStep(max));
   const top = Math.ceil(max / step) * step;
@@ -6613,7 +6623,7 @@ function drawDividendChart(box, pays){
   let grid = '';
   for(let v = 0; v <= top; v += step){
     grid += `<line x1="${padL}" x2="${w - padR}" y1="${yOf(v).toFixed(1)}" y2="${yOf(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`
-      + `<text x="${padL - 6}" y="${(yOf(v) + 3).toFixed(1)}" font-size="11" fill="var(--muted)" text-anchor="end" font-family="system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif">$${v}</text>`;
+      + `<text x="${padL - 6}" y="${(yOf(v) + 3).toFixed(1)}" font-size="11" fill="var(--muted)" text-anchor="end" font-family="system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif">$${m2(v)}</text>`;
   }
   // As many month labels as fit, about 48 px each ("Dec 23" at 11 px), at most 12 (29 Oct 2026: on a phone 12 overlapped).
   const every = Math.ceil(months.length / Math.max(2, Math.min(12, Math.floor((w - padL - padR) / 48))));
@@ -6797,7 +6807,7 @@ async function renderPremarketTab(){
 function drawPremarketTreemap(area){
   const rows = window.lastRows || [];
   const totals = window.lastTotals;
-  const fmt = n => "₪" + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const fmt = n => "₪" + m2(Math.abs(n));
   const byKey = {};
   universeRows.forEach(u => { byKey[extSymbolKey(u.ticker)] = u; });
   const usRows = rows.filter(r => !ISRAELI_TICKERS.includes(r.name) && r.value > 0);
@@ -6952,7 +6962,7 @@ const NW_LIABILITY_ITEMS = [
 let NW_FEES = {};
 // The fee as a small chip beside the account name (29 Oct 2026 redesign), so it's visible without hovering.
 function nwFeeChip(f){
-  const pc = n => n.toFixed(2).replace(/\.?0+$/, '') + '%';
+  const pc = n => n.toFixed(2) + '%';
   const t = [typeof f.dep === 'number' ? pc(f.dep) + ' of deposits' : '', typeof f.acc === 'number' ? pc(f.acc) + ' of balance' : ''].filter(Boolean).join(' · ');
   return t ? `<span class="nw-fee-chip">fee ${t}</span>` : '';
 }
@@ -7044,7 +7054,7 @@ function parseNetWorthTable(table){
   return {assetItems, liabilityItems, months, fees};
 }
 
-function nwFmt(n){ return "₪" + Math.round(Math.abs(n)).toLocaleString('en-US'); }
+function nwFmt(n){ return "₪" + m2(Math.abs(n)); }
 
 // A single "▲ ₪X (+Y%) vs <label>" line, reused for both "vs previous month" and
 // "vs <first tracked month>" (year-to-date) comparisons across the hero and every
@@ -7112,7 +7122,7 @@ function buildNetWorthTileTooltip(kind, nw, m){
   const pct = coreAssets ? (m.liabilitiesTotal/coreAssets*100) : 0;
   return `<b>Debt-to-asset</b>`
     + `<div style="margin-top:6px;">Liabilities ${nwFmt(m.liabilitiesTotal)} ÷ Assets ${nwFmt(coreAssets)} × 100</div>`
-    + `<div style="margin-top:4px; padding-top:4px; border-top:1px solid var(--line);">= <b>${pct.toFixed(1)}%</b></div>`;
+    + `<div style="margin-top:4px; padding-top:4px; border-top:1px solid var(--line);">= <b>${pct.toFixed(2)}%</b></div>`;
 }
 
 // The trend charts are drawn at the window's real width (29 Oct 2026): a fixed 780-wide drawing shrunk to a phone-width
@@ -7125,7 +7135,7 @@ function nwChartWidth(){
   return cw > 0 ? Math.max(300, Math.min(1100, cw)) : 780;
 }
 // Net Worth trend axes (29 Oct 2026 review): three round values on the left, the latest value at the line's end.
-function nwShort(v){ const a = Math.abs(v); return (v < 0 ? '−' : '') + '₪' + (a >= 1e6 ? (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : Math.round(a)); }
+function nwShort(v){ const a = Math.abs(v); return (v < 0 ? '−' : '') + '₪' + (a >= 1e6 ? m2(a / 1e6) + 'M' : a >= 1e3 ? m2(a / 1e3) + 'k' : m2(a)); }
 function nwAxisSvg(min, max, h, pad, w, padL){
   const range = (max - min) || 1, yFor = v => h - pad - ((v - min) / range) * (h - 2 * pad);
   return niceTicks(min, max, 3).map(v => `<line x1="${padL}" x2="${w - 70}" y1="${yFor(v).toFixed(1)}" y2="${yFor(v).toFixed(1)}" stroke="var(--line)" stroke-width="1" opacity="0.6"/>`
@@ -7146,7 +7156,7 @@ function nwYearMarksSvg(months, xFor, h, pad){
 }
 function buildNwTrendChart(opts){
   const {title, svgId, color, months, getValue, hasIncompleteHistory, foot} = opts;
-  const w = nwChartWidth(), h = 150, pad = 30, padL = 60, padR = 70;   // room for the axis values and the last value (29 Oct 2026)
+  const w = nwChartWidth(), h = 150, pad = 30, padL = 66, padR = 74;   // room for the axis values and the last value (29 Oct 2026)
   // A year view with last year behind it (15 Dec 2026): twelve calendar slots, each month at its own month, last year dashed.
   const behind = opts.behind && months.every(m => nwMonthIdx(m) >= 0) ? opts.behind.months.filter(m => nwMonthIdx(m) >= 0) : null;
   const vals = months.map(getValue), behindVals = behind ? behind.map(getValue).filter(isFinite) : [];
@@ -7201,7 +7211,7 @@ function buildNwMultiTrendChart(opts){
   const {title, svgId, months, series, hasIncompleteHistory} = opts;
   const hidden = nwHiddenSeries[svgId] || new Set();
   const visible = series.filter(s => !hidden.has(s.key));
-  const w = nwChartWidth(), h = 170, pad = 30, padL = 60, padR = 70;
+  const w = nwChartWidth(), h = 170, pad = 30, padL = 66, padR = 74;
   const allVals = visible.flatMap(s => months.map(s.getValue));
   const min = Math.min(...allVals), max = Math.max(...allVals);
   const range = (max - min) || 1;
@@ -7346,7 +7356,7 @@ function wireNetWorthTileTooltips(nw, latest){
 
 function renderNetWorth(nw, crossYearPrev){
   const area = document.getElementById('marketDetailTableArea');
-  const fmt = n => "₪" + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const fmt = n => "₪" + m2(Math.abs(n));
   const latest = nw.months[nw.months.length-1];
 
   const groupTotals = {};
@@ -7477,7 +7487,7 @@ function wireNetWorthGroupTooltips(nw, latest, totalForBar){
 function renderNetWorthBody(nw, crossYearPrev, crossYearAgo, opts){
   const multi = !!(opts && opts.multi);   // Last 12 months / All: compare with a year ago (crossYearAgo), not the window's first month
   const body = document.getElementById('marketDetailBody');
-  const fmt = n => "₪" + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const fmt = n => "₪" + m2(Math.abs(n));
   const latest = nw.months[nw.months.length-1];
   const first = nw.months[0];
   const prev = nw.months.length>1 ? nw.months[nw.months.length-2] : (crossYearPrev || null);
@@ -7510,7 +7520,7 @@ function renderNetWorthBody(nw, crossYearPrev, crossYearAgo, opts){
       </div>
       <div class="md-stat-tile" id="nwTileDebt" style="cursor:help;">
         <div class="md-stat-tile-label">Debt-to-asset</div>
-        <div class="md-stat-tile-val">${debtToAsset.toFixed(1)}%</div>
+        <div class="md-stat-tile-val">${debtToAsset.toFixed(2)}%</div>
       </div>
       <div class="md-stat-tile" id="nwTilePension" style="cursor:help;">
         <div class="md-stat-tile-label">Pension</div>
@@ -7823,7 +7833,8 @@ function payTabBadge(v){
   if(v === 'contracts' && contractsList && !contractsList.error){
     const soon = contractsSoonCount(contractsList);
     const hidden = new Set(ctHiddenGet());
-    return soon ? {t: soon + ' ends soon', c: 'warn'} : {t: String(contractsList.filter(k => !hidden.has(ctKey(k))).length), c: ''};
+    const lapsed = contractsList.filter(k => !hidden.has(ctKey(k)) && ctLapsed(k, contractsList)).length;
+    return lapsed ? {t: lapsed + ' ended', c: 'warn'} : soon ? {t: soon + ' ends soon', c: 'warn'} : {t: String(contractsList.filter(k => !hidden.has(ctKey(k))).length), c: ''};
   }
   if(v === 'receipts' && receiptsList && !receiptsList.error){
     const hid = new Set(rcHiddenGet()), all = receiptsMerged().filter(x => x.kind !== 'hidden' && !hid.has(x.id)), ask = all.filter(x => !x.product && x.kind !== 'skip' && rcGroupOf(x) === 'product').length;
@@ -7934,6 +7945,8 @@ function ctRenewal(k, list){
   if(isNaN(k.end)) return null;
   return list.find(o => o !== k && o.type === k.type && /חידוש|renew/i.test((o.name || '') + ' ' + (o.notes || '')) && !isNaN(o.start) && o.start > k.start && o.start >= k.end - 60 * 86400000) || null;
 }
+// Ended in the last 90 days with no renewal (audit 2 Jan 2027: the home insurance's end passed without a word). A warranty just runs out.
+function ctLapsed(k, list, now = Date.now()){ return !isNaN(k.end) && k.end < now && now - k.end <= 90 * 86400000 && k.type !== 'Warranty' && !ctRenewal(k, list); }
 function contractsSoonCount(list){
   const now = Date.now(), hidden = new Set(ctHiddenGet());
   return list.filter(k => !hidden.has(ctKey(k)) && !isNaN(k.end) && k.end >= now && k.end - now <= 90 * 86400000 && !(k.start > now) && !ctRenewal(k, list)).length;
@@ -7945,7 +7958,7 @@ let contractsLayout = (() => { const dflt = window.matchMedia && window.matchMed
 const CT_TYPE_LOOK = {Insurance: ['INS', 'var(--accent)'], Warranty: ['WAR', 'var(--up-4)'], 'Utility plan': ['UTL', 'var(--warn)'], Subscription: ['SUB', 'var(--cmp-5)'], Investment: ['INV', 'var(--muted)'], Loan: ['LN', 'var(--down-4)'], 'Service plan': ['SRV', 'var(--cmp-3)']};
 function renderContracts(area){
   const esc = s => String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
-  const fmt = n => '₪' + Math.round(n).toLocaleString('en-US');
+  const fmt = n => '₪' + m2(n);
   const fmt2 = n => '₪' + n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const day = ms => new Date(ms).toLocaleDateString('en-US', {day: 'numeric', month: 'short', year: 'numeric'});
   const DAY = 86400000, now = Date.now();
@@ -7991,6 +8004,7 @@ function renderContracts(area){
   everything.forEach(k => { if(k.state !== 'soon') return; const r = ctRenewal(k, everything); if(r){ k.renewedBy = r; k.state = 'active'; } });   // already renewed
   const live = all.filter(k => k.state !== 'ended');
   const soon = all.filter(k => k.state === 'soon').sort((a, b) => a.end - b.end);
+  const lapsed = all.filter(k => ctLapsed(k, everything, now));
   const monthly = live.reduce((a, k) => a + k.monthly, 0);
   const nextEnd = live.filter(k => !isNaN(k.end) && !k.renewedBy).sort((a, b) => a.end - b.end)[0];
   const renewedTxt = k => `renewed: ${esc(k.renewedBy.name)} from ${day(k.renewedBy.start)}`;   // review 24 Nov 2026
@@ -8006,7 +8020,7 @@ function renderContracts(area){
   const bar = k => {
     if(isNaN(k.start) || isNaN(k.end) || k.end <= k.start) return '';
     const f = Math.max(0, Math.min(1, (now - k.start) / (k.end - k.start)));
-    return `<div class="ct-bar" title="${Math.round(f * 100)}% of the way through"><i style="width:${(f * 100).toFixed(1)}%"></i></div>`;
+    return `<div class="ct-bar" title="${(f * 100).toFixed(2)}% of the way through"><i style="width:${(f * 100).toFixed(1)}%"></i></div>`;
   };
   const noteBtn = k => `<button type="button" class="shop-note-btn ct-note-btn" data-key="${esc(ctKey(k))}">Edit</button>`;
   const hideBtn = k => `<button type="button" class="pay-icon-btn ct-hide" data-key="${esc(ctKey(k))}" aria-label="Hide ${esc(k.name)}" title="Hide: not relevant any more">${PAY_ICONS.hide}</button>`;
@@ -8040,6 +8054,9 @@ function renderContracts(area){
     <div class="pay-top">${payViewSwitch()}<div class="pay-seg" role="group" aria-label="Layout">${[['timeline', 'Timeline'], ['list', 'List']].map(([v, t]) => `<button type="button" class="${contractsLayout === v ? 'on' : ''}" data-ctlayout="${v}" aria-pressed="${contractsLayout === v}">${t}</button>`).join('')}</div><button type="button" class="pay-btn primary ct-add">${PAY_ICONS.plus}Add a contract</button></div>
     ${contractsList.error ? `<div class="pm-note">The Contracts tab isn't there yet (${contractsList.error}): run <b>setupContractsTab()</b> in the Payments spreadsheet's Apps Script. It creates the tab and fills it from the Gmail label payments-contracts.</div>` : ''}
     <div class="pay-cards">
+      ${lapsed.length ? `<div class="pay-card wait ct-lapsed"><div class="pay-card-label">Ended, not renewed · ${lapsed.length}</div>
+        <div class="pay-card-val">${lapsed.map(k => `${esc(k.name)} · ${day(k.end)}`).join('<br>')}</div>
+        <div class="pay-card-sub">Renewed? Add the new contract with “renewal” in its name. Not needed? Hide it in the list.</div></div>` : ''}
       <div class="pay-card${soon.length ? ' wait' : ''}"><div class="pay-card-label">${soon.length ? 'Ends within 3 months · ' + soon.length : 'Next to end'}</div>
         <div class="pay-card-val">${soon.length ? soon.map(k => `${esc(k.name)} · ${left(k.end)}`).join('<br>') : nextEnd ? `${esc(nextEnd.name)} · ${left(nextEnd.end)}` : 'Nothing has an end date'}</div>
         <div class="pay-card-sub">${soon.length ? soon.map(k => day(k.end)).join(', ') + '. Compare offers before it renews.' : nextEnd ? day(nextEnd.end) : 'Add end dates to see what ends when.'}</div></div>
@@ -8254,8 +8271,8 @@ function rcCoverFor(x){
 }
 function renderReceipts(area){
   const esc = s => String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
-  const fmt = n => '₪' + Math.round(n).toLocaleString('en-US');
-  const short = n => n >= 99500 ? '₪' + Math.round(n / 1000) + 'K' : n >= 1000 ? '₪' + (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : '₪' + Math.round(n);
+  const fmt = n => '₪' + m2(n);
+  const short = n => '₪' + (n >= 1000 ? m2(n / 1000) + 'K' : m2(n));
   const day = ms => new Date(ms).toLocaleDateString('en-US', {day: 'numeric', month: 'short', year: 'numeric'});
   const ymdOf = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const money = (n, cur) => (cur === 'USD' ? '$' : cur === 'EUR' ? '€' : '₪') + n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -8312,7 +8329,7 @@ function renderReceipts(area){
   const yTotal = total(counted);
   const top = counted.filter(x => ils(x) > 0).sort((a, b) => ils(b) - ils(a))[0];
   const withoutTop = top && counted.length > 1 && ils(top) / yTotal >= 0.5
-    ? `Biggest buy: ${esc(top.product || top.from)}, ${Math.round(ils(top) / yTotal * 100)}% of ${allYears ? 'the total' : 'the year'} · everything else <b class="rc-mono">${fmt(yTotal - ils(top))}</b>` : '';
+    ? `Biggest buy: ${esc(top.product || top.from)}, ${(ils(top) / yTotal * 100).toFixed(2)}% of ${allYears ? 'the total' : 'the year'} · everything else <b class="rc-mono">${fmt(yTotal - ils(top))}</b>` : '';
   // Month by month (or year by year for All): darker = more spent; the number is how many receipts.
   const level = v => !v ? 0 : v > 10000 ? 3 : v > RC_BIG ? 2 : 1;
   const tiles = allYears
@@ -8887,7 +8904,7 @@ function renderPayments(){
   if(!area || !paymentsList) return;
   if(paymentsView === 'contracts'){ renderContracts(area); return; }
   const esc = s => String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
-  const fmt = n => '₪' + Math.round(n).toLocaleString('en-US');
+  const fmt = n => '₪' + m2(n);
   const fmt2 = n => '₪' + n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const day = ms => new Date(ms).toLocaleDateString('en-US', {day: 'numeric', month: 'short', year: 'numeric'});
   const dayShort = ms => new Date(ms).toLocaleDateString('en-US', {day: 'numeric', month: 'short'});
@@ -8935,14 +8952,18 @@ function renderPayments(){
   // Status cards: missing, to be charged, paid this month, last 12 months.
   const paidNow = past.filter(p => monthKey(p.charge) === thisM).sort((a, b) => a.charge - b.charge);
   const paidPrev = sum(past.filter(p => monthKey(p.charge) === thisM - 1));
-  const last12 = sum(past.filter(in12)), prev12 = sum(past.filter(inPrev12));
+  const last12 = sum(past.filter(in12));
+  // The month just started is not a month yet (audit 2 Jan 2027: the average read 8% low on 2 January): averages and the
+  // comparison use the 11 finished months, against the same 11 a year earlier.
+  const inDone = p => in12(p) && monthKey(p.charge) < thisM, inPrevDone = p => inPrev12(p) && monthKey(p.charge) < thisM - 12;
+  const done11 = sum(past.filter(inDone)), prev11 = sum(past.filter(inPrevDone));
   // Review 16 Nov 2026: compare with the year before only when the records cover most of it (a partial year gave +1,308%).
   // The earlier year must be about as well recorded as this one: 10 of its months for the total, 60% as many bills for a category.
   const prevArr = past.filter(inPrev12);
   // And every payee that matters (5% of the year or more) had its bills then too (QA 31 Dec 2026: +65% on 1 January, most payees new).
   const nOf = (arr, payee) => arr.filter(p => p.payee === payee).length, arr12 = past.filter(in12);
   const samePayees = [...new Set(arr12.map(p => p.payee))].every(x => sum(arr12.filter(p => p.payee === x)) < last12 * 0.05 || nOf(prevArr, x) >= nOf(arr12, x) * 0.6);
-  const vs12 = prev12 && samePayees && new Set(prevArr.map(p => monthKey(p.charge))).size >= 10 ? (last12 - prev12) / prev12 * 100 : NaN;
+  const vs12 = prev11 && samePayees && new Set(prevArr.map(p => monthKey(p.charge))).size >= 10 ? (done11 - prev11) / prev11 * 100 : NaN;
   // Top row (redesign 24 Nov 2026, canvas "Bills & Contracts redesign"): what you spent this month, what you pay next,
   // whether anything is missing, and the last 12 months. Each figure comes from the same lists as the panels below.
   const ups = paidNow.map(p => { const prev = past.filter(x => x.payee === p.payee && x.charge < p.charge).sort((a, b) => b.charge - a.charge)[0];
@@ -8957,7 +8978,7 @@ function renderPayments(){
       <div class="pay-card pay-hero" data-sum="${sum(paidNow).toFixed(2)}"><div class="pay-card-label">${monthName(thisM)} so far</div>
         <div class="pay-card-val">${fmt2(sum(paidNow))}</div>
         <div class="pay-card-sub">${paidNow.length ? `${paidNow.length} bill${paidNow.length === 1 ? '' : 's'}` : 'Nothing charged yet'}${paidPrev ? ` · ${monthName(thisM - 1)} was ${fmt2(paidPrev)}` : ''}</div>
-        ${ups.slice(0, 2).map(x => `<div class="pay-hero-up"><span>${esc(x.p.payee)} went up</span><b>+${fmt2(x.d)}</b></div><div class="pay-card-sub">${fmt2(x.p.amount)} vs ${fmt2(x.prev.amount)} on ${dayShort(x.prev.charge)} (+${(x.d / x.prev.amount * 100).toFixed(0)}%)</div>`).join('')}</div>
+        ${ups.slice(0, 2).map(x => `<div class="pay-hero-up"><span>${esc(x.p.payee)} went up</span><b>+${fmt2(x.d)}</b></div><div class="pay-card-sub">${fmt2(x.p.amount)} vs ${fmt2(x.prev.amount)} on ${dayShort(x.prev.charge)} (+${(x.d / x.prev.amount * 100).toFixed(2)}%)</div>`).join('')}</div>
       ${nextUp ? `<div class="pay-card due pay-next" data-sum="${(nextUp.amount || 0).toFixed(2)}"><div class="pay-card-label">Next up · ${daysTo(nextUp.charge)}</div>
         <div class="pay-card-val">${nextUp.amount > 0 ? fmt2(nextUp.amount) : '—'}</div>
         <div class="pay-card-sub">${esc(nextUp.category)} · ${esc(nextUp.payee)}<br>${nextUp.routine ? 'Routine bill' : 'Invoice in'}, card charge on ${dayShort(nextUp.charge)}${ahead.length > 1 ? `<br>and ${ahead.length - 1} more ahead: ${fmt2(sum(ahead.slice(1)))}` : ''}</div></div>`
@@ -8970,7 +8991,7 @@ function renderPayments(){
             <div class="pay-card-sub">${st.awaiting.length ? `No bill yet this month: ${st.awaiting.map(x => esc(x.payee) + (x.byPeriod ? ` (${monthName(x.k)} bill)` : '')).join(', ')}.` : `Every bill expected in the past 12 months is in Gmail or marked paid${st.late.length ? `; ${st.late.length} came a month late` : ''}.`}</div></div>`}
       <div class="pay-card"><div class="pay-card-label">Last 12 months</div>
         <div class="pay-card-val">${fmt(last12)}</div>
-        <div class="pay-card-sub">${fmt(last12 / 12)} a month on average${isNaN(vs12) ? '' : ` · ${Math.abs(vs12) < 0.5 ? 'about the same as the year before' : (vs12 > 0 ? '+' : '−') + Math.abs(vs12).toFixed(0) + '% vs the year before'}`}</div></div>
+        <div class="pay-card-sub">${fmt(done11 / 11)} a month on average, without ${monthName(thisM)}${isNaN(vs12) ? '' : ` · ${sgnPct(vs12)} vs the year before`}</div></div>
     </div>`;
 
   // Bill check grid over the chosen range, plus the months ahead with a bill or an expected one.
@@ -9001,15 +9022,15 @@ function renderPayments(){
   // Categories, last 12 months vs the 12 before.
   const catRows = cats.map(cat => {
     const all = past.filter(p => p.category === cat);
-    const y = all.filter(in12), yPrev = all.filter(inPrev12);
-    const amts = y.map(p => p.amount), same = amts.length && amts.every(a => Math.abs(a - amts[0]) < 0.5);
+    const y = all.filter(in12), yDone = all.filter(inDone), yPrev = all.filter(inPrevDone);
+    const amts = y.map(p => p.amount), same = amts.length && amts.every(a => Math.abs(a - amts[0]) < 0.005);
     return {cat, payees: [...new Set(all.map(p => p.payee))].join(', '), n: y.length, total: sum(y),
       per: y.length ? (same ? fmt(amts[0]) + ' each' : fmt(sum(y) / y.length) + ' avg') : '',
-      vs: yPrev.length && yPrev.length >= 0.6 * y.length ? (sum(y) - sum(yPrev)) / sum(yPrev) * 100 : NaN};
+      vs: yPrev.length && yPrev.length >= 0.6 * yDone.length ? (sum(yDone) - sum(yPrev)) / sum(yPrev) * 100 : NaN};
   }).sort((a, b) => b.total - a.total);
   const catHtml = catRows.map(r => `<div class="pay-cat-item">${dot(r.cat)}
       <div class="pay-cat-main"><b>${esc(r.cat)}</b><small>${esc(r.payees)} · ${r.n} bill${r.n === 1 ? '' : 's'}${r.per ? ' · ' + r.per : ''}</small></div>
-      <div class="pay-cat-num"><b>${fmt(r.total)}</b><small class="${isNaN(r.vs) ? '' : r.vs > 0.5 ? 'down' : r.vs < -0.5 ? 'up' : ''}">${isNaN(r.vs) ? 'no year before' : (r.vs > 0 ? '+' : r.vs < 0 ? '−' : '') + Math.abs(r.vs).toFixed(0) + '% vs year before'}</small></div></div>`).join('');
+      <div class="pay-cat-num"><b>${fmt(r.total)}</b><small class="${isNaN(r.vs) ? '' : r.vs > 0.5 ? 'down' : r.vs < -0.5 ? 'up' : ''}">${isNaN(r.vs) ? 'no year before' : sgnPct(r.vs) + ' vs year before'}</small></div></div>`).join('');
 
   // All bills: table on wider screens, cards on phones; category chips filter both.
   const billHay = p => [p.payee, p.category, p.period, p.card, p.note || p.sheetNote || '', day(p.charge), new Date(p.charge).toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'}), p.amount > 0 ? p.amount.toFixed(2) + ' ' + fmt2(p.amount) : '', p.routine ? 'routine' : '', p.manual ? 'marked paid' : ''].join(' ');
@@ -9084,7 +9105,7 @@ function renderPayments(){
   const months = []; for(let k = thisM - paymentsRange + 1; k <= lastK; k++) months.push(k);
   const byMonth = months.map(k => { const ps = list.filter(p => monthKey(p.charge) === k && p.amount > 0 && !chartHidden.has(p.category)); const per = {};
     ps.forEach(p => { per[p.category] = (per[p.category] || 0) + p.amount; }); return {k, ps, per, total: sum(ps)}; });
-  const w = Math.max(280, box.clientWidth || 600), h = 220, padL = 50, padR = 4, padT = 10, padB = 24;
+  const w = Math.max(280, box.clientWidth || 600), h = 220, padL = 68, padR = 4, padT = 10, padB = 24;
   const max = Math.max(...byMonth.map(m => m.total), 1);
   const step = Math.max([100, 200, 250, 500, 1000, 2000, 2500, 5000].find(s => max / s <= 5) || 10000, niceStep(max));
   const top = Math.ceil(max / step) * step;
@@ -9094,7 +9115,7 @@ function renderPayments(){
   let grid = '', bars = '', labels = '', hits = '';
   for(let v = 0; v <= top; v += step)
     grid += `<line x1="${padL}" x2="${w - padR}" y1="${yOf(v).toFixed(1)}" y2="${yOf(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`
-      + `<text x="${padL - 6}" y="${(yOf(v) + 3).toFixed(1)}" font-size="11" fill="var(--muted)" text-anchor="end" ${font}>₪${v.toLocaleString('en-US')}</text>`;
+      + `<text x="${padL - 6}" y="${(yOf(v) + 3).toFixed(1)}" font-size="11" fill="var(--muted)" text-anchor="end" ${font}>₪${m2(v)}</text>`;
   const every = Math.max(Math.ceil(months.length / 12), Math.ceil(46 / slot));
   byMonth.forEach((m, i) => {
     const x = padL + slot * i + (slot - bw) / 2;
@@ -9513,7 +9534,7 @@ function renderShopping(){
   if(!area || !shoppingOrders) return;
   if(shoppingView === 'receipts'){ renderReceipts(area); return; }
   const esc = s => String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
-  const fmt = n => '₪' + Math.round(n).toLocaleString('en-US');
+  const fmt = n => '₪' + m2(n);
   const sym = {USD: '$', EUR: '€', GBP: '£', ILS: '₪'};
   const money = (n, cur) => (sym[cur] || '') + n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + (sym[cur] ? '' : ' ' + cur);
   const day = ms => new Date(ms).toLocaleDateString('en-US', {day: 'numeric', month: 'short', year: 'numeric'});
@@ -9568,9 +9589,10 @@ function renderShopping(){
   const yearAgo = now - 365 * DAY, thisYear = new Date(new Date().getFullYear(), 0, 1).getTime();
   // Review 16 Nov 2026: the same 12 calendar months as the chart and By store (a rolling 365 days gave a total the list didn't add up to).
   const last12 = all.filter(o => monthKey(o.first) > thisM - 12 && o.ils > 0), ytd = all.filter(o => o.first >= thisYear && o.ils > 0);
-  const prev12 = all.filter(o => monthKey(o.first) > thisM - 24 && monthKey(o.first) <= thisM - 12 && o.ils > 0);
+  // Averages and the comparison: the 11 finished months, against the same 11 a year earlier (audit 2 Jan 2027, as in Bills).
+  const done11 = spent(last12.filter(o => monthKey(o.first) < thisM)), prev11 = spent(all.filter(o => monthKey(o.first) > thisM - 24 && monthKey(o.first) < thisM - 12 && o.ils > 0));
   // No "vs the year before" unless the records reach back through most of that year (a partial year gave +84%).
-  const vs = spent(prev12) && all.some(o => monthKey(o.first) <= thisM - 22) ? (spent(last12) - spent(prev12)) / spent(prev12) * 100 : NaN;
+  const vs = prev11 && all.some(o => monthKey(o.first) <= thisM - 22) ? (done11 - prev11) / prev11 * 100 : NaN;
   const label = o => o.items || o.note || (o.trk.length ? 'Package ' + o.trk[0] : o.no ? 'Order ' + o.no : 'Order');
   const moneyCards = `
     <div class="pay-cards">
@@ -9579,7 +9601,7 @@ function renderShopping(){
         <div class="pay-card-sub">${ytd.length} order${ytd.length === 1 ? '' : 's'} with a price</div></div>
       <div class="pay-card"><div class="pay-card-label">Last 12 months</div>
         <div class="pay-card-val">${fmt(spent(last12))}</div>
-        <div class="pay-card-sub">${fmt(spent(last12) / 12)} a month${isNaN(vs) ? '' : ` · ${Math.abs(vs) < 0.5 ? 'about the same as the year before' : (vs > 0 ? '+' : '−') + Math.abs(vs).toFixed(0) + '% vs the year before'}`}</div></div>
+        <div class="pay-card-sub">${fmt(done11 / 11)} a month, without ${new Date().toLocaleDateString('en-US', {month: 'long'})}${isNaN(vs) ? '' : ` · ${sgnPct(vs)} vs the year before`}</div></div>
     </div>`;
 
   const pillCls = st => st === 'delivered' ? 'paid' : st === 'pickup' ? 'wait' : ['issue', 'dispute', 'canceled', 'lost'].includes(st) ? 'bad' : st === 'return' ? 'wait' : st === 'refunded' ? 'muted' : 'due';
@@ -9732,7 +9754,7 @@ function renderShopping(){
   const box = document.getElementById('shopChartBox');
   const byMonth = months.map(k => { const os = inRange.filter(o => monthKey(o.first) === k); const per = {};
     os.forEach(o => { const g = groupOf(o.brand); per[g] = (per[g] || 0) + o.ils; }); return {k, os, per, total: spent(os)}; });
-  const w = Math.max(280, (box && box.clientWidth) || 600), h = 220, padL = 50, padR = 4, padT = 10, padB = 24;
+  const w = Math.max(280, (box && box.clientWidth) || 600), h = 220, padL = 68, padR = 4, padT = 10, padB = 24;
   const max = Math.max(...byMonth.map(m => m.total), 1);
   const step = Math.max([100, 200, 250, 500, 1000, 2000, 2500, 5000].find(s => max / s <= 5) || 10000, niceStep(max));
   const topV = Math.ceil(max / step) * step;
@@ -9742,7 +9764,7 @@ function renderShopping(){
   let grid = '', bars = '', labels = '', hits = '';
   for(let v = 0; v <= topV; v += step)
     grid += `<line x1="${padL}" x2="${w - padR}" y1="${yOf(v).toFixed(1)}" y2="${yOf(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`
-      + `<text x="${padL - 6}" y="${(yOf(v) + 3).toFixed(1)}" font-size="11" fill="var(--muted)" text-anchor="end" ${font}>₪${v.toLocaleString('en-US')}</text>`;
+      + `<text x="${padL - 6}" y="${(yOf(v) + 3).toFixed(1)}" font-size="11" fill="var(--muted)" text-anchor="end" ${font}>₪${m2(v)}</text>`;
   const every = Math.max(Math.ceil(months.length / 12), Math.ceil(46 / slot));
   byMonth.forEach((m, i) => {
     const x = padL + slot * i + (slot - bw) / 2;
@@ -10075,7 +10097,7 @@ async function openNetWorthDetail(){
 // Read back what the page shows and test the rules that must always hold. Results go to Diagnostics -> Value rules,
 // and a red dot on the Diagnostics button marks a failure, so a broken rule shows up the moment it happens.
 const valueChecks = {page: [], windows: {}, at: null};
-const shownIls = t => { const m = String(t || '').match(/₪([\d,]+)/); return m ? Number(m[1].replace(/,/g, '')) : NaN; };
+const shownIls = t => { const m = String(t || '').match(/₪([\d,]+(?:\.\d+)?)/); return m ? Number(m[1].replace(/,/g, '')) : NaN; };
 const stripSigned = id => { const e = document.getElementById(id); if(!e) return NaN; const n = shownIls(e.textContent);
   return e.classList.contains('flat') ? 0 : e.classList.contains('down') ? -n : n; };
 const mdDay = t => { const m = String(t || '').match(/([A-Z][a-z]{2}) (\d{1,2})/); if(!m) return null; const y = new Date().getFullYear();
@@ -10137,10 +10159,10 @@ function renderValueChecks(){
 // A day change for display: up (green ▲ +), down (red ▼ −), or flat when it rounds to ₪0 and 0.00% (grey –, no sign,
 // 27 Oct 2026). fmtAbs formats the size without a sign.
 // "+1.23%" / "−1.23%" with a true minus sign, as Market Universe shows it (review 19 Nov 2026).
-function sgnPct(p, d = 2){ return +Math.abs(p).toFixed(d) === 0 ? (0).toFixed(d) + '%' : (p >= 0 ? '+' : '−') + Math.abs(p).toFixed(d) + '%'; }   // no "-0.00%"
+function sgnPct(p){ const t = Math.abs(p).toFixed(2); return +t === 0 ? '0.00%' : (p >= 0 ? '+' : '−') + t + '%'; }   // owner, 2 Jan 2027: every % with 2 decimals; no "-0.00%"
 function signCls(v){ return Math.abs(v) < 0.005 ? 'flat' : v >= 0 ? 'up' : 'down'; }
 function dayChange(diff, pct, fmtAbs){
-  if(Math.round(Math.abs(diff)) === 0 && Math.abs(pct) < 0.005) return {cls: 'flat', text: `– ${fmtAbs(0)} (0.00%)`, sign: '', pctText: '0.00%'};
+  if(Math.abs(diff) < 0.005 && Math.abs(pct) < 0.005) return {cls: 'flat', text: `– ${fmtAbs(0)} (0.00%)`, sign: '', pctText: '0.00%'};
   const up = diff >= 0;
   return {cls: up ? 'up' : 'down', text: `${up ? '▲' : '▼'} ${fmtAbs(Math.abs(diff))} (${sgnPct(pct)})`, sign: up ? '+' : '−', pctText: sgnPct(pct)};
 }
@@ -10154,7 +10176,7 @@ function renderGauge(rows, totals){
 
   const value = totals.dayGainPct;
   const split = snapSplit(rows);
-  const fmt = n => "₪" + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const fmt = n => "₪" + m2(Math.abs(n));
 
   const taseOpen = getTaseStatus();
   const usOpen = getMarketStatus('America/New_York', 9*60+30, 16*60, ['Mon','Tue','Wed','Thu','Fri']);
@@ -10220,7 +10242,7 @@ function pickLatestGaugePoint(raw, todayRange, dayRangeForDate){
 // value stays exactly what the Tracker-based render already set, and only an "as of" timestamp
 // (from the last real intraday tick) gets appended as pure context — never changing the number.
 async function syncGaugeToIntraday(split, totals){
-  const fmt = n => "₪" + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const fmt = n => "₪" + m2(Math.abs(n));
   const applyLive = (valEl, subEl, latest, prevClose) => {
     if(!valEl || !subEl) return;
     const diff = latest - prevClose;
@@ -10336,7 +10358,7 @@ function usaTipHtml(){
   const rate = window.lastFxRate, closeRate = window.usCloseFx;
   const closeLbl = window.usCloseTs ? formatPrevCloseLabel(window.usCloseTs) : prevCloseReferenceLabel();
   const fmtUsd = n => '$' + n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-  const ils = n => '₪' + Math.round(n).toLocaleString('en-US');
+  const ils = n => '₪' + m2(n);
   const hasClose = typeof closeRate === 'number' && isFinite(usd);
   const closeUsd = typeof window.usCloseUsd === 'number' ? window.usCloseUsd : usd;   // the closing reading's dollars
   const closeIls = hasClose ? closeUsd * closeRate : NaN;
@@ -10401,7 +10423,7 @@ function totalTipHtml(){
   const usIls = usd * rate;
   const total = il + usIls;
   const log = window.lastLogRow || {};
-  const ils = n => '₪' + Math.round(n).toLocaleString('en-US');
+  const ils = n => '₪' + m2(n);
   const usdF = n => '$' + n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const logB = typeof log.il === 'number' ? log.il : null;
   const logD = typeof log.us === 'number' ? log.us : null;
@@ -10433,7 +10455,7 @@ function fxTipHtml(){
 function ilTipHtml(){
   const actual = window.snap && window.snap.split && window.snap.split.il ? window.snap.split.il.value : NaN;
   const closeIls = window.ilCloseIls;
-  const ils = n => '₪' + Math.round(n).toLocaleString('en-US');
+  const ils = n => '₪' + m2(n);
   const hasClose = typeof closeIls === 'number' && isFinite(closeIls);
   const col = hasClose ? vsCloseColour(actual, closeIls, 0) : 'inherit';
   const closeLbl = window.ilCloseTs ? ilCloseLabel() : marketPrevCloseReferenceLabel(getTaseDayRangeForDate, window.lastCloseILTs);
@@ -10750,10 +10772,10 @@ function getCombinedDayRangeForDate(y, m, d){
   return {open: Math.min(tase.open, us.open), close: Math.max(tase.close, us.close)};
 }
 // Walks a Y/M/D back to the nearest Mon-Fri date on or before it (TASE and USA are both closed
-// Sat/Sun now, so "trading day" is the same Mon-Fri definition for either market).
-function nearestTradingDayOnOrBefore(y, m, d){
+// Sat/Sun now); with a market ('us' / 'il'), past that market's holidays too.
+function nearestTradingDayOnOrBefore(y, m, d, market){
   let dt = new Date(y, m-1, d);
-  while(dt.getDay() === 0 || dt.getDay() === 6) dt = new Date(dt.getTime() - 86400000);
+  while(dt.getDay() === 0 || dt.getDay() === 6 || (market && isMarketHoliday(market, dt.toLocaleDateString('en-CA')))) dt = new Date(dt.getTime() - 86400000);
   return {y: dt.getFullYear(), m: dt.getMonth()+1, d: dt.getDate()};
 }
 // The "Today" card's prevClose figure (totals.totalValue - totals.dayGain) is whatever the price
@@ -10769,10 +10791,13 @@ function nearestTradingDayOnOrBefore(y, m, d){
 // One rule for the USA "last session" freeze (22 Oct 2026): until the USA market opens (09:30 New York), the last session stays.
 // The USA previous close (dollars and label) for the current moment (22 Oct 2026): recomputed at each render, so it
 // switches from the 20 Oct to the 21 Oct reading when the USA opens (16:30), not only when the log loads.
+// The logged days before today on which the USA traded (2 Jan 2027: a US holiday has rate-only rows, and counting it made the
+// USA window measure the last session from its own close until the next open).
+function usSessionDays(log, today){ return Object.keys(log || {}).filter(k => k < today && !isMarketHoliday('us', k)).sort(); }
 function refreshUsPrevFromLog(){
   const today = new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Jerusalem'});
-  const pk = Object.keys(window.usdDayLast || {}).filter(k => k < today).sort();
-  const idx = usLastSessionFreeze() && pk.length >= 2 ? pk.length - 2 : pk.length - 1;
+  const frozen = usLastSessionFreeze(), pk = frozen ? usSessionDays(window.usdDayLast, today) : Object.keys(window.usdDayLast || {}).filter(k => k < today).sort();
+  const idx = frozen && pk.length >= 2 ? pk.length - 2 : pk.length - 1;
   if (idx >= 0) { window.lastCloseUSD = usPrevDollars(pk[idx], pk[idx + 1] || today); window.lastCloseUSTs = new Date(window.usdDayLastT[pk[idx]]); }
 }
 function usLastSessionFreeze(){
@@ -10791,7 +10816,7 @@ function currentSessionDateLabel(market){
   const now = new Date();
   const frozen = market === 'il' ? taseLastSessionFreeze() : usLastSessionFreeze();
   const ref = frozen ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1) : now;
-  const sessionDay = nearestTradingDayOnOrBefore(ref.getFullYear(), ref.getMonth()+1, ref.getDate());
+  const sessionDay = nearestTradingDayOnOrBefore(ref.getFullYear(), ref.getMonth()+1, ref.getDate(), market);
   return new Date(sessionDay.y, sessionDay.m-1, sessionDay.d).toLocaleDateString('en-US', {weekday:'long', month:'short', day:'numeric'});
 }
 function headlineAsOfHtml(isClosed, market){
@@ -10833,6 +10858,8 @@ function allPrevCloseLabel(){
   const today = new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Jerusalem'});
   const past = Object.keys(window.usdDayLastT || {}).filter(k => k < today).sort();
   if (!taseLastSessionFreeze() && past.length) return formatPrevCloseLabel(new Date(window.usdDayLastT[past[past.length - 1]]));
+  const both = past.filter(k => (window.ilDaySettle || {})[k] !== undefined);   // the replayed day's own previous close, as the header (a US holiday counts here)
+  if (both.length >= 2) return formatPrevCloseLabel(new Date(window.usdDayLastT[both[both.length - 2]]));
   return prevCloseReferenceLabel();
 }
 function prevCloseReferenceLabel(){
@@ -11041,7 +11068,7 @@ async function fetchCombinedIntradayLogRaw(usBaseline){
 // separately from the Day Change/Total Gain tiles below, which should keep showing the real
 // current numbers rather than whatever point the mouse happens to be over.
 function updateHeadlineDisplay(v, prevClose){
-  const fmt = n => "₪" + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const fmt = n => "₪" + m2(Math.abs(n));
   const headlineEl = document.getElementById('mdHeadlineVal');
   if(headlineEl) headlineEl.textContent = fmt(v);
   const changeEl = document.getElementById('mdHeadlineChange');
@@ -11058,7 +11085,7 @@ function syncHeaderToIntraday(latest, prevClose, cost, isUsSegment){
   // a log point here made each window disagree with them. Hovering the chart still shows the hovered point.
   return;
   updateHeadlineDisplay(latest, prevClose);
-  const fmt = n => "₪" + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const fmt = n => "₪" + m2(Math.abs(n));
   const diff = latest - prevClose;
   const diffPct = prevClose ? diff/prevClose*100 : 0;
   const dcCls = diff>=0 ? 'up' : 'down';
@@ -11071,7 +11098,7 @@ function syncHeaderToIntraday(latest, prevClose, cost, isUsSegment){
   const usdValEl = document.getElementById('mdUsdVal');
   const usdSubEl = document.getElementById('mdUsdSub');
   if(fxRate && usdValEl && usdSubEl){
-    const fmtUsd = n => "$" + Math.round(Math.abs(n)).toLocaleString('en-US');
+    const fmtUsd = n => "$" + m2(Math.abs(n));
     const todayUsd = latest / fxRate;
     usdValEl.textContent = fmtUsd(todayUsd);
     // USA's own tile compares today's $ value against the real USA dollar value recorded at the previous close
@@ -11099,7 +11126,7 @@ function syncHeaderToIntraday(latest, prevClose, cost, isUsSegment){
       if(usdRateEl){
         if(typeof window.lastCloseUSD === 'number' && typeof window.lastCloseFxRate === 'number'){
           const asOf = window.lastCloseUSTs ? window.lastCloseUSTs.toLocaleString('en-US', {timeZone:'Asia/Jerusalem', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', hourCycle:'h23'}) : '';
-          usdRateEl.innerHTML = `Prev. close $${Math.round(window.lastCloseUSD).toLocaleString('en-US')}${asOf ? ` &middot; ${asOf}` : ''}`;
+          usdRateEl.innerHTML = `Prev. close $${m2(window.lastCloseUSD)}${asOf ? ` &middot; ${asOf}` : ''}`;
         } else {
           usdRateEl.textContent = fxRateLine(fxRate);
         }
@@ -11409,8 +11436,8 @@ async function renderIntradayChart(prevClose, fetchRawFn, dayRange, cost, dayRan
     // Before today's USA close has happened, the last closing reading is the previous session's (22 Oct 2026).
     let closeRef = closeMs;
     if(!isIl && Date.now() < closeMs){
-      const now = new Date(), sd = nearestTradingDayOnOrBefore(now.getFullYear(), now.getMonth()+1, now.getDate());
-      const db = new Date(sd.y, sd.m-1, sd.d-1), pd = nearestTradingDayOnOrBefore(db.getFullYear(), db.getMonth()+1, db.getDate());
+      const now = new Date(), sd = nearestTradingDayOnOrBefore(now.getFullYear(), now.getMonth()+1, now.getDate(), 'us');
+      const db = new Date(sd.y, sd.m-1, sd.d-1), pd = nearestTradingDayOnOrBefore(db.getFullYear(), db.getMonth()+1, db.getDate(), 'us');
       closeRef = getUsDayRangeForDate(pd.y, pd.m, pd.d).close;
     }
     // USA's close is the last reading of its Israel day (the real end of day, 23:59), the same as the USA window (22 Oct 2026).
@@ -11440,7 +11467,7 @@ async function renderIntradayChart(prevClose, fetchRawFn, dayRange, cost, dayRan
   // widths a fixed 900:300 viewBox no longer matches the CSS box's aspect ratio, and the browser's
   // default preserveAspectRatio="meet" then letterboxes the chart (blank bands top and bottom)
   // instead of filling it.
-  const w = Math.max(el.clientWidth || 900, 280), h = intradayChartHeight(el, !!(sessionLabel || singlePoint)), padL = 66, padR = 20, padT = 30;
+  const w = Math.max(el.clientWidth || 900, 280), h = intradayChartHeight(el, !!(sessionLabel || singlePoint)), padL = 82, padR = 20, padT = 30;
   // The move strip sits between the line area and the time labels.
   const axisH = 26, bandH = singlePoint ? 0 : moveBandHeight(h), padB = axisH + bandH;
   const vals = log.map(p=>p.v);
@@ -11461,7 +11488,7 @@ async function renderIntradayChart(prevClose, fetchRawFn, dayRange, cost, dayRan
   const points = (lineLog || log).map(p=>({x: xFor(p.t), y: yFor(p.v)}));
   const linePath = points.map((p,i)=>(i===0?'M':'L')+p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ');
 
-  const fmt = usdMode ? usdMode.fmt : n => "₪" + Math.round(n).toLocaleString('en-US');
+  const fmt = usdMode ? usdMode.fmt : n => "₪" + m2(n);
   const yTickVals = niceTicks(yMin, yMax, 4);
   const yGridLines = yTickVals.map(v=>{
     const y = yFor(v);
@@ -11686,7 +11713,7 @@ let chartRange = '1D';
 let chartCtx = null;
 // USA window, "Market values in USD": the charts in dollars, the holdings' own price moves without the exchange rate (31 Oct 2026).
 let usaUsd = false;
-const fmtUsd0 = n => '$' + Math.round(n).toLocaleString('en-US');
+const fmtUsd0 = n => '$' + m2(n);
 // A replayed USA session's previous close in dollars: the previous Israel day's last dollar reading (as findPriorClose does in ₪).
 function priorUsdClose(y, m, d){
   const pad = n => String(n).padStart(2, '0'), key = `${y}-${pad(m)}-${pad(d)}`;
@@ -11923,8 +11950,8 @@ async function renderRangeChart(ctx, range){
   if(seq !== null && seq !== chartRenderSeq) return;
   if(!pts || pts.length < 2){ el.innerHTML = msgHtml('Not enough history for this range yet.'); return; }
 
-  const fmt = ctx.fmtValue || (n => "₪" + Math.round(n).toLocaleString('en-US'));
-  const w = Math.max(el.clientWidth || 900, 280), h = ctx.height || intradayChartHeight(el, true), padL = 66, padR = 20;
+  const fmt = ctx.fmtValue || (n => "₪" + m2(n));
+  const w = Math.max(el.clientWidth || 900, 280), h = ctx.height || intradayChartHeight(el, true), padL = 82, padR = 20;
   // Portfolio value charts get the move strip between the line and the dates; a single ticker's or
   // USD/ILS's own price chart (ctx.priceColumn) doesn't.
   const axisH = 26, bandH = ctx.priceColumn ? 0 : moveBandHeight(h), padB = axisH + bandH;
@@ -12176,7 +12203,7 @@ async function renderHomeDay(rows, totals){
   // the headline show the same day change (the logger's last point can be a few minutes older, with its own rates).
   if(!label && open && log.length) log = log.concat([{t: Date.now(), v: totals.totalValue}]);
   const last = log[log.length-1], chg = last.v - prevClose, pct = prevClose ? chg / prevClose * 100 : 0;
-  const fmt = n => '₪' + Math.round(Math.abs(n)).toLocaleString('en-US'), dcNow = dayChange(chg, pct, fmt);
+  const fmt = n => '₪' + m2(Math.abs(n)), dcNow = dayChange(chg, pct, fmt);
   const hm = t => new Date(t).toLocaleTimeString('en-GB', {timeZone:'Asia/Jerusalem', hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
   // After today's session the line ends at the USA close while the headline keeps following the live rate, so the two can
   // differ: say which is which, and give the headline's figure too (29 Oct 2026 review).
@@ -12212,11 +12239,11 @@ function renderHomeAlloc(rows){
   const el = document.getElementById('homeAlloc');
   if(!el) return;
   const total = rows.reduce((a, r) => a + r.value, 0) || 1;
-  const fmt = n => '₪' + Math.round(n).toLocaleString('en-US');
+  const fmt = n => '₪' + m2(n);
   const block = (title, parts) => `<div class="al-block"><div class="hp-label">${title}</div>`
     + `<div class="al-bar">${parts.map(p => `<span style="width:${p.value / total * 100}%; background:${p.color}"></span>`).join('')}</div>`
     + parts.map(p => `<div class="al-row"><span class="dot" style="background:${p.color}"></span><span>${p.name}</span>`
-      + `<span class="al-v"><b>${(p.value / total * 100).toFixed(1)}%</b> ${fmt(p.value)} <span class="${p.pct >= 0 ? 'up' : 'down'}">${sgnPct(p.pct)}</span></span></div>`).join('')
+      + `<span class="al-v"><b>${(p.value / total * 100).toFixed(2)}%</b> ${fmt(p.value)} <span class="${p.pct >= 0 ? 'up' : 'down'}">${sgnPct(p.pct)}</span></span></div>`).join('')
     + `</div>`;
   const split = snapSplit(rows);
   let html = block('By market', [
@@ -12274,7 +12301,7 @@ function usTradesAtClose(after, upTo){
 // Day `b`'s closing USA value as the previous close of day `a`: in ₪ at b's rate, and in dollars.
 const usPrevIls = (b, a) => window.usDayLast[b] + usTradesAtClose(b, a) * ((window.usDayLastFx || {})[b] || 0);
 const usPrevDollars = (b, a) => window.usdDayLast[b] + usTradesAtClose(b, a);
-const usTradesNote = () => Math.abs(window.usCloseTrades || 0) >= 1 ? `<div style="margin-top:4px; color:var(--muted); font-size:12px;">The USA close includes ${window.usCloseTrades > 0 ? '+' : '−'}$${Math.round(Math.abs(window.usCloseTrades)).toLocaleString('en-US')} for shares bought or sold since, at their previous close, so that money isn't counted as gain.</div>` : '';
+const usTradesNote = () => Math.abs(window.usCloseTrades || 0) >= 1 ? `<div style="margin-top:4px; color:var(--muted); font-size:12px;">The USA close includes ${window.usCloseTrades > 0 ? '+' : '−'}$${m2(Math.abs(window.usCloseTrades))} for shares bought or sold since, at their previous close, so that money isn't counted as gain.</div>` : '';
 function taseSessionStartedToday(){
   const wd = new Intl.DateTimeFormat('en-US', {timeZone: 'Asia/Jerusalem', weekday: 'short'}).format(new Date());
   return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(wd) && !isMarketHoliday('il') && Date.now() >= getTaseDayRangeMs().open;
@@ -12347,7 +12374,7 @@ function brokerDayGains(rows){
 function usSplitLine(rows, cls, lead){
   const g = usdSplitGains(rows);
   if(!g) return '';
-  const part = v => `<span class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '+' : '−'}₪${Math.round(Math.abs(v)).toLocaleString('en-US')}</span>`;
+  const part = v => `<span class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '+' : '−'}₪${m2(Math.abs(v))}</span>`;
   return `<div class="${cls || 'ph-sub'}" style="margin-top:4px;">${lead === undefined ? 'USA: ' : lead}share prices ${part(g.price)} · dollar ${part(g.dollar)} (USD/ILS ${g.prevRate.toFixed(4)} → ${window.lastFxRate.toFixed(4)})</div>`;
 }
 function brokerSplitHtml(rows){
@@ -12392,9 +12419,9 @@ function noDollarTipHtml(rows, totals, fmt){
 }
 // "Meitav −₪3,174 · Psagot −₪379": named parts of the day change.
 function gainPartsHtml(parts){
-  const fmt = n => '₪' + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const fmt = n => '₪' + m2(Math.abs(n));
   return '<div class="bsplit">' + parts.map(([b, d]) => {
-    return Math.round(d) === 0 ? `<span class="flat">${b} ${fmt(0)}</span>` : `<span class="${d >= 0 ? 'up' : 'down'}">${b} ${d >= 0 ? '+' : '−'}${fmt(d)}</span>`;
+    return Math.abs(d) < 0.005 ? `<span class="flat">${b} ${fmt(0)}</span>` : `<span class="${d >= 0 ? 'up' : 'down'}">${b} ${d >= 0 ? '+' : '−'}${fmt(d)}</span>`;
   }).join('<span style="color:var(--muted)">·</span>') + '</div>';
 }
 // Phone only (CSS shows it at <=600px): today's change as one big number. Counts up the first time
@@ -12472,7 +12499,7 @@ function usdSplitGains(rows){
 function renderPhoneHero(rows, totals){
   const el = document.getElementById('phoneHero');
   if(!el) return;
-  const fmt = n => '₪' + Math.round(Math.abs(n)).toLocaleString('en-US');
+  const fmt = n => '₪' + m2(Math.abs(n));
   const dcHero = dayChange(totals.dayGain, totals.dayGainPct, fmt), cls = dcHero.cls, sign = dcHero.sign;
   // The total gets its own line on top (30 Oct 2026): at the end of the coloured line it was easy to miss.
   el.innerHTML = `<div class="ph-total"><span class="ph-label">Total value</span> <b>${fmt(totals.totalValue)}</b></div><div class="ph-label">Today, so far</div><div class="ph-num ${cls}" id="phoneHeroNum">${sign}${fmt(totals.dayGain)}</div>`
@@ -12500,7 +12527,7 @@ function render(rows, totals){
   updateTargetDot();
   window.snap = {rows, split: splitByMarket(rows)};
   renderGauge(rows, totals);
-  const fmt = n => "₪" + n.toLocaleString('en-US',{maximumFractionDigits:0});
+  const fmt = n => "₪" + m2(n);
   const cardsEl = document.getElementById('cards');
   // Home in two rows (31 Oct 2026): the markets strip, then Total value | Today | Total gain | Holdings.
   cardsEl.innerHTML = '';
@@ -12556,7 +12583,7 @@ function render(rows, totals){
 
   const colorFor = tileColorFor, textColorFor = tileTextColorFor;
   function fmtShort(n){
-    return "₪" + n.toLocaleString('en-US',{maximumFractionDigits:0});
+    return "₪" + m2(n);
   }
 
   const tmEl = document.getElementById('treemap');
@@ -12752,7 +12779,7 @@ function render(rows, totals){
     el.innerHTML = '';
     data.forEach(d=>{
       const row = document.createElement('div'); row.className='legend-row';
-      const pct = (d.value/bookValue(rows)*100).toFixed(1);
+      const pct = (d.value/bookValue(rows)*100).toFixed(2);
       row.innerHTML = `<span class="legend-swatch" style="background:${d.color}"></span>`
         + `<span class="legend-name">${d.label}</span>`
         + `<span class="legend-val">${fmt(d.value)} (${pct}%)</span>`;
@@ -12988,7 +13015,7 @@ document.querySelectorAll('#wfSwitch button').forEach(b => b.addEventListener('c
   if(typeof wlSrc !== 'undefined' && wlSrc) renderContributionWaterfalls(wlSrc);
 }));
 
-function fmtIls3(n){ return "₪" + Math.round(Math.abs(n)).toLocaleString('en-US'); }
+function fmtIls3(n){ return "₪" + m2(Math.abs(n)); }
 // Holdings map, second layout "By group" (owner, 25 Dec 2026: two options, the map as it was and this one). Every ticker is a
 // button on every screen, phones too: hover or tap shows it in the bar above the map, a double click or Open its chart. A group's
 // name opens that group alone.
@@ -13087,7 +13114,7 @@ function syncTmControls(){
     const show = document.getElementById('tmShow'), opts = perfOptions(window.lastRows || []);
     if(show.dataset.o !== opts){ show.innerHTML = opts; show.dataset.o = opts; }
     show.value = perfTicker;
-    const figure = x => { const r = x ? x.ret : NaN, flat = Math.abs(r) < 0.05; return {cls: isNaN(r) || flat ? '' : r > 0 ? 'up' : 'down', txt: isNaN(r) ? '–' : tmGain ? tmIls(x.gain, fmtIls3) : flat ? '0.0%' : sgnPct(r, 1)}; };
+    const figure = x => { const r = x ? x.ret : NaN, flat = Math.abs(r) < 0.005; return {cls: isNaN(r) || flat ? '' : r > 0 ? 'up' : 'down', txt: isNaN(r) ? '–' : tmGain ? tmIls(x.gain, fmtIls3) : sgnPct(r)}; };
     const full = document.getElementById('tmFull'), fig = full.querySelector('b'), whole = figure(perfYear(tmTotal, tmYear));
     document.getElementById('tmFullName').textContent = tmYear === now ? 'Year so far' : 'Full year';
     fig.textContent = whole.txt; fig.className = whole.cls;
@@ -13138,7 +13165,7 @@ function drawRankedBars(el, data){
 const TM_STRETCH = [1.5, 1, 1.2, 1.35, 1.65, 1.8, 2, 2.2, 2.5];   // tile shapes tried by both maps, the usual one first
 function drawGroupMap(el, data, book){
   const W = el.clientWidth, phone = W < 600, head = phone ? 44 : 28, by = {};
-  const share = v => { const p = v / book * 100; return p < 0.1 ? 'under 0.1%' : p.toFixed(1) + '%'; };
+  const share = v => { const p = v / book * 100; return p < 0.01 ? 'under 0.01%' : p.toFixed(2) + '%'; };
   data.filter(d => d.value > 0).forEach(d => { (by[tmGroupOf(d)] = by[tmGroupOf(d)] || []).push(d); });
   if(!by[tmGroup]) tmGroup = '';
   const names = Object.keys(by).filter(g => !tmGroup || g === tmGroup), val = g => by[g].reduce((a, d) => a + tmSize(d), 0);
@@ -13203,7 +13230,7 @@ function drawGroupMap(el, data, book){
     const f = (label, v) => `<span class="tb-f"><small>${label}</small><span>${v}</span></span>`;
     const bar = document.getElementById('tmBar');
     bar.innerHTML = `<span class="tb-name"><b>${escAttr(r.name)}</b>${escAttr(TICKER_NAME_MAP[r.name] || tmGroupOf(r))}</span>`
-      + f(r.noPrice ? 'Value (no live price)' : 'Value', '₪' + Math.round(r.value).toLocaleString('en-US')) + f('Of portfolio', share(r.value))
+      + f(r.noPrice ? 'Value (no live price)' : 'Value', '₪' + m2(r.value)) + f('Of portfolio', share(r.value))
       + (r.price > 0 ? f(isNaN(avg) ? 'Price' : `Price (avg cost ${px(avg)})`, `<span class="${isNaN(avg) ? '' : r.price >= avg ? 'up' : 'down'}">${px(r.price)}</span>`) : '')
       + f(r.lastSession ? 'Last US session' : 'Today', move(r.change)) + f('Total return', move(r.ret)) + (tmColor === 'perf' && !tmSince ? f('Performance ' + tmPeriod(), tmYearHtml(r.yr)) : '') + '<button type="button">Open</button>';
     bar.querySelector('button').onclick = () => openUniverseForTicker(r);
@@ -13223,10 +13250,7 @@ function drawGroupMap(el, data, book){
   });
 }
 function fmtIlsSmart(n){
-  const abs = Math.abs(n);
-  if(abs < 0.005) return "₪0";
-  if(abs < 10) return "₪" + abs.toFixed(2);
-  return "₪" + Math.round(abs).toLocaleString('en-US');
+  return "₪" + m2(Math.abs(n));
 }
 
 function formatHoldingPeriod(buyDateStr){
@@ -13259,8 +13283,8 @@ function renderWinLoseHeadline(rows, meta){
   const bigWinner = sorted[0];
   const bigLoser = sorted[sorted.length-1];
 
-  let html = !meta || meta[0] === 'buy' ? `<b>${winners.length} of ${withRet.length}</b> holdings are profitable (${winRate.toFixed(1)}%)`
-    : `<b>${winners.length} of ${withRet.length}</b> holdings are up ${meta[0] === '1D' ? 'today' : meta[0] === 'YTD' ? 'this year' : 'over the ' + meta[2]} (${winRate.toFixed(1)}%)`;
+  let html = !meta || meta[0] === 'buy' ? `<b>${winners.length} of ${withRet.length}</b> holdings are profitable (${winRate.toFixed(2)}%)`
+    : `<b>${winners.length} of ${withRet.length}</b> holdings are up ${meta[0] === '1D' ? 'today' : meta[0] === 'YTD' ? 'this year' : 'over the ' + meta[2]} (${winRate.toFixed(2)}%)`;
   if(bigWinner && bigLoser && bigWinner !== bigLoser){
     html += ` — best: <b class="${signCls(bigWinner.ret)}">${bigWinner.name} ${sgnPct(bigWinner.ret)}</b>, worst: <b class="${signCls(bigLoser.ret)}">${bigLoser.name} ${sgnPct(bigLoser.ret)}</b>`;
   }
@@ -13309,7 +13333,7 @@ function renderWinLoseInsights(rows, totals){
   // Overall tilt
   if(winners.length && losers.length){
     const winRate = winners.length/withRet.length*100;
-    notes.push(`Overall, ${winners.length} of ${withRet.length} positions (${winRate.toFixed(1)}%) are profitable — ${winRate>=60?'a healthy hit rate suggesting your selection process is working more often than not':'a reminder that a meaningful share of individual picks are underwater' + (totals.totalGain >= 0 ? ' even while the total portfolio is up, since a few big winners are carrying the average' : '')}.`);
+    notes.push(`Overall, ${winners.length} of ${withRet.length} positions (${winRate.toFixed(2)}%) are profitable — ${winRate>=60?'a healthy hit rate suggesting your selection process is working more often than not':'a reminder that a meaningful share of individual picks are underwater' + (totals.totalGain >= 0 ? ' even while the total portfolio is up, since a few big winners are carrying the average' : '')}.`);
   }
 
   if(!notes.length){ el.innerHTML = ''; return; }
@@ -13457,7 +13481,7 @@ function renderWaterfall(containerId, items, totalTooltip){
     .style('fill','var(--muted)');
 }
 
-function fmtIls2(n){ return "₪" + Math.round(n).toLocaleString('en-US'); }
+function fmtIls2(n){ return "₪" + m2(n); }
 
 function renderContributionWaterfalls(rows){
   const totalCost = rows.reduce((a,r)=>a+(r.cost||0),0);
@@ -13755,7 +13779,7 @@ const AUTO_REFRESH_KEY = 'pf_autoRefreshMin2';
   });
 })();
 
-function fmtIls(n){ return "₪" + Math.round(Math.abs(n)).toLocaleString('en-US'); }
+function fmtIls(n){ return "₪" + m2(Math.abs(n)); }
 function pct(n){ return sgnPct(n); }
 
 function buildDigest(){
@@ -13779,7 +13803,7 @@ function buildDigest(){
   const overallCls = totals.totalGain >= 0 ? 'up' : 'down';
 
   let html = '';
-  html += `<p><b>Portfolio: ₪${Math.round(totals.totalValue).toLocaleString('en-US')}</b> — `
+  html += `<p><b>Portfolio: ₪${m2(totals.totalValue)}</b> — `
         + `today's move is <span class="${dayCls}">${totals.dayGain>=0?'+':'−'}${fmtIls(totals.dayGain)} (${pct(totals.dayGainPct)})</span>, `
         + `overall gain since purchase stands at <span class="${overallCls}">${totals.totalGain>=0?'+':'−'}${fmtIls(totals.totalGain)} (${pct(totals.totalGainPct)})</span>.</p>`;
 
@@ -13938,7 +13962,7 @@ const whyDiffersHtml = `<b>Cost-weighted or today-weighted?</b>`
   + `Current-weighted: A is now \u2154 of the book, B is \u2153 \u2192 (\u2154 \u00d7 100%) + (\u2153 \u00d7 0%) = <b style="color:var(--ink)">+67%</b> — inflated, because the winner's outsized current weight pulls the average up.`
   + `</div>`;
 
-function wireInfoIcon(iconId, html){
+function wireInfoIcon(iconId, html, label){
   const icon = document.getElementById(iconId);
   if(!icon) return;
   const tt = document.getElementById('customTooltip');
@@ -13957,9 +13981,23 @@ function wireInfoIcon(iconId, html){
   icon.addEventListener('mouseleave', ()=>{
     tt.style.display = 'none';
   });
+  // Keyboard and tap too (audit 2 Jan 2027): Enter, Space or a tap opens it under the icon; again, Escape or leaving closes it.
+  icon.tabIndex = 0; icon.setAttribute('role', 'button'); icon.setAttribute('aria-label', label);
+  let open = false;
+  const close = () => { if(open){ open = false; tt.style.display = 'none'; } };
+  const toggle = () => {
+    if(open) return close();
+    open = true; tt.innerHTML = html; tt.style.display = 'block';
+    const r = icon.getBoundingClientRect();
+    tt.style.left = Math.max(8, Math.min(r.left, window.innerWidth - tt.offsetWidth - 8)) + 'px';
+    tt.style.top = (r.bottom + 8 + tt.offsetHeight > window.innerHeight ? Math.max(8, r.top - tt.offsetHeight - 8) : r.bottom + 8) + 'px';
+  };
+  icon.addEventListener('click', toggle);
+  icon.addEventListener('blur', close);
+  icon.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(); } else if(e.key === 'Escape' && open){ e.stopPropagation(); close(); } });
 }
 
-wireInfoIcon('whyDiffersIcon', whyDiffersHtml);
+wireInfoIcon('whyDiffersIcon', whyDiffersHtml, 'Why the two figures differ');
 
 const sectorInfoHtml = `<b>Sector allocation</b>`
   + `The standard industry classification (Technology, Financials, Healthcare, Energy, etc.) \u2014 tells you what the underlying companies actually <i>do</i>.`;
@@ -13971,8 +14009,8 @@ const roleInfoHtml = `<b>Role group breakdown</b>`
   + `Sector answers "what industry is this?" \u2014 Role Group answers "why do I own this?"`
   + `</div>`;
 
-wireInfoIcon('sectorInfoIcon', sectorInfoHtml);
-wireInfoIcon('roleInfoIcon', roleInfoHtml);
+wireInfoIcon('sectorInfoIcon', sectorInfoHtml, 'What Sector allocation means');
+wireInfoIcon('roleInfoIcon', roleInfoHtml, 'What Role groups means');
 
 document.querySelectorAll('.legend-more').forEach(btn => btn.addEventListener('click', () => {
   const strip = document.getElementById(btn.dataset.target);
@@ -14060,6 +14098,13 @@ const AI_DAILY_QUESTION = "Write today's daily brief for my portfolio, about 150
 function setAiControlsDisabled(disabled){
   document.querySelectorAll('#aiRun, #aiPanel .ai-chip, #aiDailyRerun').forEach(b => { b.disabled = disabled; });
 }
+// What went wrong, in words that say what to do (audit 2 Jan 2027: "Failed to fetch", "HTTP 200").
+function aiErrText(e){
+  const m = String(e && e.message || '');
+  return e && e.name === 'AbortError' ? 'No answer after 100 seconds. Try again.'
+    : e instanceof TypeError ? 'Could not reach the server. Check your connection, then try again.'
+    : /^HTTP 2\d\d$/.test(m) ? 'The answer could not be read. Try again.' : m.replace(/[<>&]/g, '');
+}
 async function askAi(question, out, waitText){
   if(aiBusy) return;
   const payload = buildAiPayload();
@@ -14084,7 +14129,7 @@ async function askAi(question, out, waitText){
     out.innerHTML = renderAiMarkdown(data.text)
       + `<div class="ai-foot">${modelName} · ${data.usedToday} of ${data.limit} today · ${new Date().toLocaleTimeString('en-GB', {timeZone:'Asia/Jerusalem', hour:'2-digit', minute:'2-digit', hourCycle:'h23'})}. AI can get things wrong — check the numbers. Not financial advice.</div>`;
   } catch(e){
-    out.innerHTML = `<p class="ai-err">${e.name === 'AbortError' ? 'No answer after 100 seconds — try again.' : String(e.message).replace(/[<>&]/g, '')}</p>`;
+    out.innerHTML = `<p class="ai-err">${aiErrText(e)}</p>`;
   } finally {
     clearTimeout(timer); aiBusy = false; setAiControlsDisabled(false);
   }
@@ -14130,7 +14175,7 @@ async function loadAiDaily(date){
     res = await fetch(PROXY_BASE_URL + '/ai/brief' + (date ? '?date=' + encodeURIComponent(date) : ''), {cache: 'no-store', headers: aiAuthHeaders()});
     try{ data = await res.json(); } catch(e){}
   } catch(e){
-    out.innerHTML = `<p class="ai-err">Could not reach the server (${String(e.message).replace(/[<>&]/g, '')}).</p>`;
+    out.innerHTML = `<p class="ai-err">${aiErrText(e)}</p>`;
     return;
   }
   if(res.status === 401){ out.innerHTML = `<p class="ai-err">Your sign-in has expired — sign out and sign in again.</p>`; return; }
@@ -14156,7 +14201,7 @@ async function refreshAiDaily(){
     if(!res.ok || !data.brief) throw new Error(data.error || ('HTTP ' + res.status));
     renderAiBrief(data.brief, data.dates);
   } catch(e){
-    out.innerHTML = `<p class="ai-err">${e.name === 'AbortError' ? 'No answer after 100 seconds — try again.' : String(e.message).replace(/[<>&]/g, '')}</p>`;
+    out.innerHTML = `<p class="ai-err">${aiErrText(e)}</p>`;
   } finally {
     clearTimeout(timer); aiBusy = false; setAiControlsDisabled(false);
     if(legacy) runAiDailyLegacy();
